@@ -81,4 +81,97 @@ class GyroSensorTest {
         assertEquals(beforeFb, afterZero.tiltFb.value, 0.5f)
         assertTrue(kotlin.math.abs(afterZero.tiltLr.value) < 1f)
     }
+
+    @Test
+    fun purePitchAfterZeroDoesNotProduceRollRegardlessOfMountYaw() {
+        val baselines = listOf(
+            quaternionMultiply(rotationZ(90f), rotationX(90f)),
+            quaternionMultiply(rotationZ(35f), rotationX(70f)),
+        )
+        for (baseline in baselines) {
+            val sensor = GyroSensor(RuntimeEnvironment.getApplication())
+            sensor.zero()
+            sensor.applyOrientation(baseline)
+            assertEquals(0f, sensor.tiltLr.value, 0.01f)
+            assertEquals(0f, sensor.tiltFb.value, 0.01f)
+
+            // Condongkan ponsel maju-mundur murni sekitar sumbu X lokal, tanpa roll.
+            for (pitchDeg in listOf(10f, 25f, -20f)) {
+                val current = quaternionMultiply(baseline, rotationX(pitchDeg))
+                sensor.applyOrientation(current)
+                assertEquals("pitch=$pitchDeg roll harus 0", 0f, sensor.tiltLr.value, 0.01f)
+                assertTrue("pitch=$pitchDeg harus menggerakkan tiltFb", kotlin.math.abs(sensor.tiltFb.value) > 5f)
+            }
+        }
+    }
+
+    @Test
+    fun screenTiltedUpTowardsSkyMovesHorizonToGround() {
+        val sensor = GyroSensor(RuntimeEnvironment.getApplication())
+        val upright = rotationX(90f)
+        sensor.zero()
+        sensor.applyOrientation(upright)
+        assertEquals(0f, sensor.tiltFb.value, 0.01f)
+
+        // Layar makin menghadap ke atas (mobil turunan) -> pitch negatif (ground).
+        val tiltedUp = quaternionMultiply(upright, rotationX(-15f))
+        sensor.applyOrientation(tiltedUp)
+        assertEquals(-15f, sensor.tiltFb.value, 0.1f)
+        assertEquals(0f, sensor.tiltLr.value, 0.01f)
+
+        // Layar makin menghadap ke bawah (mobil tanjakan) -> pitch positif (sky).
+        val tiltedDown = quaternionMultiply(upright, rotationX(15f))
+        sensor.applyOrientation(tiltedDown)
+        assertEquals(15f, sensor.tiltFb.value, 0.1f)
+        assertEquals(0f, sensor.tiltLr.value, 0.01f)
+    }
+
+    @Test
+    fun leftRightTiltSignMatchesTiltDirection() {
+        val sensor = GyroSensor(RuntimeEnvironment.getApplication())
+        val upright = rotationX(90f)
+        sensor.zero()
+        sensor.applyOrientation(upright)
+
+        // Miring ke kanan -> roll positif.
+        val tiltedRight = quaternionMultiply(upright, rotationZ(-15f))
+        sensor.applyOrientation(tiltedRight)
+        assertEquals(15f, sensor.tiltLr.value, 0.1f)
+        assertEquals(0f, sensor.tiltFb.value, 0.01f)
+
+        // Miring ke kiri -> roll negatif.
+        val tiltedLeft = quaternionMultiply(upright, rotationZ(15f))
+        sensor.applyOrientation(tiltedLeft)
+        assertEquals(-15f, sensor.tiltLr.value, 0.1f)
+        assertEquals(0f, sensor.tiltFb.value, 0.01f)
+    }
+
+    private fun rotationX(degrees: Float): FloatArray {
+        val rad = Math.toRadians(degrees.toDouble())
+        val s = kotlin.math.sin(rad / 2).toFloat()
+        return floatArrayOf(s, 0f, 0f, kotlin.math.cos(rad / 2).toFloat())
+    }
+
+    private fun rotationZ(degrees: Float): FloatArray {
+        val rad = Math.toRadians(degrees.toDouble())
+        val s = kotlin.math.sin(rad / 2).toFloat()
+        return floatArrayOf(0f, 0f, s, kotlin.math.cos(rad / 2).toFloat())
+    }
+
+    private fun quaternionMultiply(a: FloatArray, b: FloatArray): FloatArray {
+        val ax = a[0]
+        val ay = a[1]
+        val az = a[2]
+        val aw = a[3]
+        val bx = b[0]
+        val by = b[1]
+        val bz = b[2]
+        val bw = b[3]
+        return floatArrayOf(
+            aw * bx + ax * bw + ay * bz - az * by,
+            aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw,
+            aw * bw - ax * bx - ay * by - az * bz,
+        )
+    }
 }

@@ -76,38 +76,56 @@ class GyroSensor(private val context: Context) {
             baselineMatrix = rotationMatrix.copyOf()
         }
 
+        val current = gravityTilt(rotationMatrix)
         val base = baselineMatrix
         if (base == null) {
             // Sebelum zero: tampilkan tilt absolut berbasis gravitasi.
-            val gx = rotationMatrix[INDEX_GRAVITY_X]
-            val gy = rotationMatrix[INDEX_GRAVITY_Y]
-            val gz = rotationMatrix[INDEX_GRAVITY_Z]
-            val safeGy = if (kotlin.math.abs(gy) < MIN_GZ) (if (gy >= 0f) MIN_GZ else -MIN_GZ) else gy
-            val roll = Math.toDegrees(kotlin.math.atan2(gx.toDouble(), safeGy.toDouble())).toFloat()
-            val pitch = Math.toDegrees(kotlin.math.atan2(gz.toDouble(), safeGy.toDouble())).toFloat()
-            if (roll.isFinite() && pitch.isFinite()) {
-                _tiltLr.value = roll.coerceIn(-MAX_TILT, MAX_TILT)
-                _tiltFb.value = pitch.coerceIn(-MAX_TILT, MAX_TILT)
-            }
+            updateTilt(current)
             return
         }
 
-        // Relatif terhadap baseline: R_rel = R_current * R_baseline^T
-        val rel = multiplyMatrix(rotationMatrix, transpose(base))
-        val r20 = rel[2 * MATRIX_DIM + 0]
-        val r21 = rel[2 * MATRIX_DIM + 1]
-        val r22 = rel[2 * MATRIX_DIM + 2]
-        // Sama seperti sebelum zero: kiri-kanan = roll (sumbu Y, r20),
-        // depan-belakang = pitch (sumbu X, r21/r22).
-        val rollRad = kotlin.math.atan2(r20.toDouble(), kotlin.math.sqrt((r21 * r21 + r22 * r22).toDouble()))
-        val pitchRad = kotlin.math.atan2((-r21).toDouble(), r22.toDouble())
-        val roll = Math.toDegrees(rollRad).toFloat()
-        val pitch = Math.toDegrees(pitchRad).toFloat()
-        if (pitch.isFinite() && roll.isFinite()) {
-            _tiltLr.value = roll.coerceIn(-MAX_TILT, MAX_TILT)
-            _tiltFb.value = pitch.coerceIn(-MAX_TILT, MAX_TILT)
+        // Relatif terhadap baseline: selisih sudut roll/pitch gravitasi.
+        // Heading/yaw tidak memengaruhi gravitasi di koordinat perangkat, jadi
+        // condong maju-mundur murni tidak menghasilkan roll tambahan.
+        val baseline = gravityTilt(base)
+        updateTilt(
+            Tilt(
+                roll = wrapDegrees(current.roll - baseline.roll),
+                pitch = wrapDegrees(current.pitch - baseline.pitch),
+            ),
+        )
+    }
+
+    private fun gravityTilt(rotationMatrix: FloatArray): Tilt {
+        val gx = rotationMatrix[INDEX_GRAVITY_X]
+        val gy = rotationMatrix[INDEX_GRAVITY_Y]
+        val gz = rotationMatrix[INDEX_GRAVITY_Z]
+        val safeGy = if (kotlin.math.abs(gy) < MIN_GZ) (if (gy >= 0f) MIN_GZ else -MIN_GZ) else gy
+        // Miring ke kanan (searah jarum jam dilihat pengguna) = roll positif.
+        val roll = -Math.toDegrees(kotlin.math.atan2(gx.toDouble(), safeGy.toDouble())).toFloat()
+        // Layar makin menghadap ke atas (condong depan / mobil turunan) = pitch negatif
+        // agar horizon bergerak ke ground (cokelat), bukan ke sky (biru).
+        val pitch = -Math.toDegrees(kotlin.math.atan2(gz.toDouble(), safeGy.toDouble())).toFloat()
+        return Tilt(roll, pitch)
+    }
+
+    private fun updateTilt(tilt: Tilt) {
+        if (tilt.pitch.isFinite() && tilt.roll.isFinite()) {
+            _tiltLr.value = tilt.roll.coerceIn(-MAX_TILT, MAX_TILT)
+            _tiltFb.value = tilt.pitch.coerceIn(-MAX_TILT, MAX_TILT)
         }
     }
+
+    private fun wrapDegrees(degrees: Float): Float {
+        val wrapped = degrees % FULL_CIRCLE
+        return when {
+            wrapped > HALF_CIRCLE -> wrapped - FULL_CIRCLE
+            wrapped < -HALF_CIRCLE -> wrapped + FULL_CIRCLE
+            else -> wrapped
+        }
+    }
+
+    private data class Tilt(val roll: Float, val pitch: Float)
 
     fun stop() {
         sensorEventListener?.let { sensorManager.unregisterListener(it) }
@@ -118,37 +136,14 @@ class GyroSensor(private val context: Context) {
         _tiltFb.value = 0f
     }
 
-    private fun multiplyMatrix(a: FloatArray, b: FloatArray): FloatArray {
-        val r = FloatArray(ROTATION_MATRIX_SIZE)
-        for (i in 0 until MATRIX_DIM) {
-            for (j in 0 until MATRIX_DIM) {
-                var s = 0f
-                for (k in 0 until MATRIX_DIM) {
-                    s += a[i * MATRIX_DIM + k] * b[k * MATRIX_DIM + j]
-                }
-                r[i * MATRIX_DIM + j] = s
-            }
-        }
-        return r
-    }
-
-    private fun transpose(m: FloatArray): FloatArray {
-        val r = FloatArray(ROTATION_MATRIX_SIZE)
-        for (i in 0 until MATRIX_DIM) {
-            for (j in 0 until MATRIX_DIM) {
-                r[j * MATRIX_DIM + i] = m[i * MATRIX_DIM + j]
-            }
-        }
-        return r
-    }
-
     private companion object {
         const val ROTATION_MATRIX_SIZE = 9
-        const val MATRIX_DIM = 3
         const val INDEX_GRAVITY_X = 6
         const val INDEX_GRAVITY_Y = 7
         const val INDEX_GRAVITY_Z = 8
         const val MIN_GZ = 0.1f
         const val MAX_TILT = 90f
+        const val FULL_CIRCLE = 360f
+        const val HALF_CIRCLE = 180f
     }
 }
