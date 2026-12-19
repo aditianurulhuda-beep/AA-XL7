@@ -1,5 +1,6 @@
 package dev.caraalink.sensor
 
+import android.view.Surface
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -164,10 +165,73 @@ class GyroSensorTest {
         assertEquals(0f, sensor.tiltFb.value, 0.01f)
     }
 
+    @Test
+    fun landscapeTiltMatchesPortraitForBothRotations() {
+        val context = RuntimeEnvironment.getApplication()
+        val upright = rotationX(90f)
+        data class LandscapeCase(
+            val rotation: Int,
+            val base: FloatArray,
+            val pitchRotation: FloatArray,
+        )
+        val cases = listOf(
+            // Ponsel diputar 90° berlawanan arah jarum jam: sumbu X layar = -sumbu Y perangkat.
+            LandscapeCase(
+                rotation = Surface.ROTATION_90,
+                base = quaternionMultiply(upright, rotationZ(90f)),
+                pitchRotation = rotationY(15f),
+            ),
+            // Ponsel diputar 90° searah jarum jam: sumbu X layar = sumbu Y perangkat.
+            LandscapeCase(
+                rotation = Surface.ROTATION_270,
+                base = quaternionMultiply(upright, rotationZ(-90f)),
+                pitchRotation = rotationY(-15f),
+            ),
+        )
+
+        for (case in cases) {
+            val sensor = GyroSensor(context)
+            sensor.zero()
+            sensor.applyOrientation(case.base, case.rotation)
+            assertEquals("rotation=${case.rotation} baseline roll", 0f, sensor.tiltLr.value, 0.01f)
+            assertEquals("rotation=${case.rotation} baseline pitch", 0f, sensor.tiltFb.value, 0.01f)
+
+            // Miring ke kanan relatif terhadap layar landscape -> roll positif.
+            sensor.applyOrientation(quaternionMultiply(case.base, rotationZ(-15f)), case.rotation)
+            assertEquals("rotation=${case.rotation} roll kanan", 15f, sensor.tiltLr.value, 0.1f)
+            assertEquals("rotation=${case.rotation} roll kanan pitch", 0f, sensor.tiltFb.value, 0.01f)
+
+            // Layar menghadap atas (turunan) -> pitch negatif, tanpa roll.
+            sensor.applyOrientation(quaternionMultiply(case.base, case.pitchRotation), case.rotation)
+            assertEquals("rotation=${case.rotation} pitch roll", 0f, sensor.tiltLr.value, 0.01f)
+            assertEquals("rotation=${case.rotation} pitch negatif", -15f, sensor.tiltFb.value, 0.1f)
+        }
+    }
+
+    @Test
+    fun rotatingFromPortraitToLandscapeKeepsZeroBaseline() {
+        val sensor = GyroSensor(RuntimeEnvironment.getApplication())
+        val upright = rotationX(90f)
+        sensor.zero()
+        sensor.applyOrientation(upright, Surface.ROTATION_0)
+
+        // Ponsel diputar 90° ke landscape sambil tetap tegak; zero tidak berubah.
+        val landscape = quaternionMultiply(upright, rotationZ(90f))
+        sensor.applyOrientation(landscape, Surface.ROTATION_90)
+        assertEquals(0f, sensor.tiltLr.value, 0.01f)
+        assertEquals(0f, sensor.tiltFb.value, 0.01f)
+    }
+
     private fun rotationX(degrees: Float): FloatArray {
         val rad = Math.toRadians(degrees.toDouble())
         val s = kotlin.math.sin(rad / 2).toFloat()
         return floatArrayOf(s, 0f, 0f, kotlin.math.cos(rad / 2).toFloat())
+    }
+
+    private fun rotationY(degrees: Float): FloatArray {
+        val rad = Math.toRadians(degrees.toDouble())
+        val s = kotlin.math.sin(rad / 2).toFloat()
+        return floatArrayOf(0f, s, 0f, kotlin.math.cos(rad / 2).toFloat())
     }
 
     private fun rotationZ(degrees: Float): FloatArray {

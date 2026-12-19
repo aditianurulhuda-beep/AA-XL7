@@ -5,9 +5,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.os.Build
-import android.view.Surface
-import android.view.WindowManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -80,44 +77,13 @@ class CompassSensor(private val context: Context) {
             // Rotation matrix sensor memakai sumbu perangkat (natural portrait),
             // jadi remap sumbu ke orientasi layar (display rotation) agar atas
             // layar di portrait maupun landscape menunjuk arah fisik yang sama.
-            val adjustedMatrix = remapToDisplay(rotationMatrix)
+            val adjustedMatrix = remapToDisplay(rotationMatrix, displayRotation(context))
             // Sumbu X perangkat hampir vertikal (ponsel dijepit menyamping): arah
             // maju di bidang Y-Z ~0, jadi pertahankan heading sebelumnya.
             if (hasUsableHeading(adjustedMatrix)) {
                 _heading.value = filter.update(headingFromRotationMatrix(adjustedMatrix))
             }
         }
-    }
-
-    private fun remapToDisplay(rotationMatrix: FloatArray): FloatArray {
-        val remapped = FloatArray(ROTATION_MATRIX_SIZE)
-        val rotation = displayRotation()
-        val ok = when (rotation) {
-            Surface.ROTATION_90 ->
-                SensorManager.remapCoordinateSystem(
-                    rotationMatrix, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, remapped,
-                )
-            Surface.ROTATION_180 ->
-                SensorManager.remapCoordinateSystem(
-                    rotationMatrix, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, remapped,
-                )
-            Surface.ROTATION_270 ->
-                SensorManager.remapCoordinateSystem(
-                    rotationMatrix, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remapped,
-                )
-            else -> return rotationMatrix
-        }
-        return if (ok) remapped else rotationMatrix
-    }
-
-    /** [Context.getDisplay] butuh API 30; di API 29 pakai WindowManager (deprecated). */
-    @Suppress("DEPRECATION")
-    private fun displayRotation(): Int {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return context.display?.rotation ?: Surface.ROTATION_0
-        }
-        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        return windowManager.defaultDisplay.rotation
     }
 
     fun stop() {
