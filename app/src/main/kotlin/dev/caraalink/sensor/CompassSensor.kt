@@ -1,11 +1,11 @@
 package dev.caraalink.sensor
 
 import android.content.Context
-import android.content.res.Configuration
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Build
 import android.view.Surface
 import android.view.WindowManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,10 +24,6 @@ class CompassSensor(private val context: Context) {
 
     private val sensorManager: SensorManager by lazy {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    }
-
-    private val windowManager: WindowManager by lazy {
-        context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     }
 
     private val accelerometer: Sensor? by lazy {
@@ -80,16 +76,48 @@ class CompassSensor(private val context: Context) {
         if (acc == null || mag == null) return
         val rotationMatrix = FloatArray(ROTATION_MATRIX_SIZE)
         if (SensorManager.getRotationMatrix(rotationMatrix, null, acc, mag)) {
-            val orientation = FloatArray(ORIENTATION_SIZE)
-            SensorManager.getOrientation(rotationMatrix, orientation)
-            val azimuthDeg = Math.toDegrees(orientation[INDEX_AZIMUTH].toDouble()).toFloat()
-            // Azimuth dari sensor relatif terhadap device-top (mode portrait asli).
-            // Geser sebesar rotasi layar agar 0° selalu menunjuk ke Utara relatif
-            // terhadap layar (screen-top), sehingga kompas benar baik portrait
-            // maupun landscape.
-            val headingDeg = screenAdjustedHeading(azimuthDeg)
-            _heading.value = filter.update(headingDeg)
+            // Heading absolut (0° = Utara) relatif terhadap atas layar UI saat ini.
+            // Rotation matrix sensor memakai sumbu perangkat (natural portrait),
+            // jadi remap sumbu ke orientasi layar (display rotation) agar atas
+            // layar di portrait maupun landscape menunjuk arah fisik yang sama.
+            val adjustedMatrix = remapToDisplay(rotationMatrix)
+            // Sumbu X perangkat hampir vertikal (ponsel dijepit menyamping): arah
+            // maju di bidang Y-Z ~0, jadi pertahankan heading sebelumnya.
+            if (hasUsableHeading(adjustedMatrix)) {
+                _heading.value = filter.update(headingFromRotationMatrix(adjustedMatrix))
+            }
         }
+    }
+
+    private fun remapToDisplay(rotationMatrix: FloatArray): FloatArray {
+        val remapped = FloatArray(ROTATION_MATRIX_SIZE)
+        val rotation = displayRotation()
+        val ok = when (rotation) {
+            Surface.ROTATION_90 ->
+                SensorManager.remapCoordinateSystem(
+                    rotationMatrix, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, remapped,
+                )
+            Surface.ROTATION_180 ->
+                SensorManager.remapCoordinateSystem(
+                    rotationMatrix, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, remapped,
+                )
+            Surface.ROTATION_270 ->
+                SensorManager.remapCoordinateSystem(
+                    rotationMatrix, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remapped,
+                )
+            else -> return rotationMatrix
+        }
+        return if (ok) remapped else rotationMatrix
+    }
+
+    /** [Context.getDisplay] butuh API 30; di API 29 pakai WindowManager (deprecated). */
+    @Suppress("DEPRECATION")
+    private fun displayRotation(): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return context.display?.rotation ?: Surface.ROTATION_0
+        }
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        return windowManager.defaultDisplay.rotation
     }
 
     fun stop() {
@@ -105,39 +133,7 @@ class CompassSensor(private val context: Context) {
         _heading.value = 0f
     }
 
-    /**
-     * Geser azimuth (relatif terhadap device-top) ke orientasi UI yang benar-benar
-     * digambar di layar sehingga 0° selalu Utara relatif screen-top.
-     *
-     * Sumber orientasi: [Configuration.orientation] (orientasi UI), bukan sekadar
-     * rotasi panel fisik. Aplikasi bisa di-kunci portrait lewat
-     * requestedOrientation sementara ponsel diletakkan miring di holder — dalam
-     * kasus itu tidak boleh ada koreksi rotasi.
-     *
-     * Tanda: sesuai aturan remapCoordinateSystem Android, screen-up untuk
-     * ROTATION_90 berada di device -X sehingga heading = azimuth - rotasi
-     * (bukan azimuth + rotasi, yang membuat kompas 180° terbalik di landscape).
-     */
-    private fun screenAdjustedHeading(azimuthDeg: Float): Float {
-        if (context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) {
-            return CompassFilter.normalize(azimuthDeg)
-        }
-        val rotationDeg = when (windowManager.defaultDisplay.rotation) {
-            Surface.ROTATION_90 -> ROTATION_DEGREES_90
-            Surface.ROTATION_270 -> ROTATION_DEGREES_270
-            else -> ROTATION_DEGREES_0
-        }
-        return CompassFilter.normalize(azimuthDeg - rotationDeg)
-    }
-
     private companion object {
         const val ROTATION_MATRIX_SIZE = 16
-        const val ORIENTATION_SIZE = 3
-        const val INDEX_AZIMUTH = 0
-
-        /** Derajat rotasi layar untuk masing-masing nilai Surface.ROTATION_*. */
-        const val ROTATION_DEGREES_0 = 0f
-        const val ROTATION_DEGREES_90 = 90f
-        const val ROTATION_DEGREES_270 = 270f
     }
 }
