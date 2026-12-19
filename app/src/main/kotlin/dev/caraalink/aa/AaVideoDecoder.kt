@@ -54,14 +54,32 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
             format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
         }
         val t = HandlerThread("AaVideoDecoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
-        // Async mode: callbacks deliver input/output buffers on the handler's looper.
-        c.setCallback(callback, Handler(t.looper))
-        c.configure(format, surface, null, 0)
-        c.start()
-        synchronized(lock) {
-            codec = c
-            thread = t
-            stopping = false
+        runCatching {
+            // Async mode: callbacks deliver input/output buffers on the handler's looper.
+            c.setCallback(callback, Handler(t.looper))
+            c.configure(format, surface, null, 0)
+            // Async mode reports every input buffer exactly once, straight after
+            // start(). The stop() at the top of start() left `stopping` true, so a
+            // callback that won the race against this thread dropped its buffer for
+            // good -- the codec then never offered another one and the session
+            // decoded nothing while the phone kept sending 29 fps (hardware log:
+            // "Qinput: 0" over 398 s, head unit stuck on the AA start screen).
+            // Clear the flag first so no buffer can be discarded.
+            synchronized(lock) {
+                codec = c
+                thread = t
+                stopping = false
+            }
+            c.start()
+        }.onFailure { e ->
+            Log.w(TAG, "decoder start failed", e)
+            synchronized(lock) {
+                stopping = true
+                codec = null
+                thread = null
+            }
+            runCatching { c.release() }
+            t.quitSafely()
         }
     }
 
