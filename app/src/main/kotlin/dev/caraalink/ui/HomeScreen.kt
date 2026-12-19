@@ -203,7 +203,6 @@ fun HomeScreen(
         hintRes = hintRes,
         speedKmhFlow = speedProvider.speedKmh,
         connection = connection,
-        isConnected = displayState == HomeState.CONNECTED,
         onOpenSettings = onOpenSettings,
         onDisconnect = {
             if (mockMode && mockSessionState != null) {
@@ -228,11 +227,7 @@ private fun HomeScreenContent(
             .dashGlow()
             .systemBarsPadding(),
     ) {
-        DashTopBar(
-            onOpenSettings = layout.onOpenSettings,
-            onDisconnect = layout.onDisconnect,
-            isConnected = layout.isConnected,
-        )
+        DashTopBar(onOpenSettings = layout.onOpenSettings)
         if (isLandscape) {
             HomeLandscapeLayout(layout)
         } else {
@@ -251,7 +246,6 @@ internal data class HomeLayoutParams(
     val hintRes: Int?,
     val speedKmhFlow: StateFlow<Float>?,
     val connection: ConnectionSnapshot,
-    val isConnected: Boolean,
     val onOpenSettings: () -> Unit,
     val onDisconnect: () -> Unit,
 )
@@ -262,6 +256,7 @@ private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
         HomeConnectedScreen(
             connection = p.connection,
             speedKmhFlow = requireNotNull(p.speedKmhFlow),
+            onDisconnect = p.onDisconnect,
         )
         return@HomeLandscapeLayout
     }
@@ -300,6 +295,7 @@ private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
         HomeConnectedScreen(
             connection = p.connection,
             speedKmhFlow = requireNotNull(p.speedKmhFlow),
+            onDisconnect = p.onDisconnect,
         )
         return@HomePortraitLayout
     }
