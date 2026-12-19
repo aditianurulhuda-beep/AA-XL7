@@ -43,7 +43,7 @@ internal class CompassFilter(
 
     companion object {
         const val DEFAULT_SMOOTHING_FACTOR = 0.15f
-        const val DEFAULT_DEADBAND_DEGREES = 10f
+        const val DEFAULT_DEADBAND_DEGREES = 2f
 
         private const val FULL_CIRCLE_DEGREES = 360f
         private const val HALF_CIRCLE_DEGREES = 180f

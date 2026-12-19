@@ -5,6 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.view.Surface
+import android.view.WindowManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +23,10 @@ class CompassSensor(private val context: Context) {
 
     private val sensorManager: SensorManager by lazy {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    }
+
+    private val windowManager: WindowManager by lazy {
+        context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     }
 
     private val accelerometer: Sensor? by lazy {
@@ -75,7 +81,12 @@ class CompassSensor(private val context: Context) {
         if (SensorManager.getRotationMatrix(rotationMatrix, null, acc, mag)) {
             val orientation = FloatArray(ORIENTATION_SIZE)
             SensorManager.getOrientation(rotationMatrix, orientation)
-            val headingDeg = Math.toDegrees(orientation[INDEX_AZIMUTH].toDouble()).toFloat()
+            val azimuthDeg = Math.toDegrees(orientation[INDEX_AZIMUTH].toDouble()).toFloat()
+            // Azimuth dari sensor relatif terhadap device-top (mode portrait asli).
+            // Geser sebesar rotasi layar agar 0° selalu menunjuk ke Utara relatif
+            // terhadap layar (screen-top), sehingga kompas benar baik portrait
+            // maupun landscape.
+            val headingDeg = screenAdjustedHeading(azimuthDeg)
             _heading.value = filter.update(headingDeg)
         }
     }
@@ -93,9 +104,30 @@ class CompassSensor(private val context: Context) {
         _heading.value = 0f
     }
 
+    /**
+     * Geser azimuth (relatif terhadap device-top) sebesar rotasi layar sehingga
+     * 0° selalu merujuk ke Utara relatif terhadap layar (screen-top).
+     * ROTATION_0 (portrait) -> +0°, ROTATION_90 (landscape kiri) -> +90°, dst.
+     */
+    private fun screenAdjustedHeading(azimuthDeg: Float): Float {
+        val rotationDeg = when (windowManager.defaultDisplay.rotation) {
+            Surface.ROTATION_90 -> ROTATION_DEGREES_90
+            Surface.ROTATION_180 -> ROTATION_DEGREES_180
+            Surface.ROTATION_270 -> ROTATION_DEGREES_270
+            else -> ROTATION_DEGREES_0
+        }
+        return CompassFilter.normalize(azimuthDeg + rotationDeg)
+    }
+
     private companion object {
         const val ROTATION_MATRIX_SIZE = 16
         const val ORIENTATION_SIZE = 3
         const val INDEX_AZIMUTH = 0
+
+        /** Derajat rotasi layar untuk masing-masing nilai Surface.ROTATION_*. */
+        const val ROTATION_DEGREES_0 = 0f
+        const val ROTATION_DEGREES_90 = 90f
+        const val ROTATION_DEGREES_180 = 180f
+        const val ROTATION_DEGREES_270 = 270f
     }
 }

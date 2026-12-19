@@ -15,13 +15,13 @@ class CompassFilterTest {
 
     @Test
     fun smallChangesInsideDeadbandDoNotMoveDisplayedHeading() {
-        val filter = CompassFilter(smoothingFactor = 1f, deadbandDegrees = 10f)
+        val filter = CompassFilter(smoothingFactor = 1f, deadbandDegrees = 2f)
         assertEquals(0f, filter.update(0f), 0.01f)
-        assertEquals(0f, filter.update(5f), 0.01f)
-        assertEquals(0f, filter.update(9.9f), 0.01f)
-        assertEquals(10f, filter.update(10f), 0.01f)
-        // After moving to 10, a 6 degree change back is still within the deadband.
-        assertEquals(10f, filter.update(4f), 0.01f)
+        assertEquals(0f, filter.update(1f), 0.01f)
+        assertEquals(0f, filter.update(1.9f), 0.01f)
+        assertEquals(2f, filter.update(2f), 0.01f)
+        // After moving to 2, a 1 degree change back is still within the deadband.
+        assertEquals(2f, filter.update(1f), 0.01f)
         assertEquals(0f, filter.update(0f), 0.01f)
     }
 
@@ -35,12 +35,12 @@ class CompassFilterTest {
 
     @Test
     fun deadbandHandlesWrapAroundAtZero() {
-        val filter = CompassFilter(smoothingFactor = 1f, deadbandDegrees = 10f)
+        val filter = CompassFilter(smoothingFactor = 1f, deadbandDegrees = 2f)
         assertEquals(355f, filter.update(355f), 0.01f)
-        // +7 across north is inside the deadband.
-        assertEquals(355f, filter.update(2f), 0.01f)
-        // +12 across north crosses the deadband and wraps to 7.
-        assertEquals(7f, filter.update(7f), 0.01f)
+        // +1 across north (355 -> 356) is inside the deadband.
+        assertEquals(355f, filter.update(356f), 0.01f)
+        // +5 across north (355 -> 4) crosses the deadband and wraps to 4.
+        assertEquals(4f, filter.update(4f), 0.01f)
     }
 
     @Test
