@@ -39,7 +39,7 @@ class GyroSensor(private val context: Context) {
     private var registered = false
 
     @Volatile
-    private var baselineMatrix: FloatArray? = null
+    private var baselineTilt: Tilt? = null
 
     fun start() {
         if (registered) return
@@ -71,13 +71,13 @@ class GyroSensor(private val context: Context) {
         val rotationMatrix = FloatArray(ROTATION_MATRIX_SIZE)
         SensorManager.getRotationMatrixFromVector(rotationMatrix, values)
 
+        val current = gravityTilt(rotationMatrix)
         if (pendingZero) {
             pendingZero = false
-            baselineMatrix = rotationMatrix.copyOf()
+            baselineTilt = current
         }
 
-        val current = gravityTilt(rotationMatrix)
-        val base = baselineMatrix
+        val base = baselineTilt
         if (base == null) {
             // Sebelum zero: tampilkan tilt absolut berbasis gravitasi.
             updateTilt(current)
@@ -87,11 +87,10 @@ class GyroSensor(private val context: Context) {
         // Relatif terhadap baseline: selisih sudut roll/pitch gravitasi.
         // Heading/yaw tidak memengaruhi gravitasi di koordinat perangkat, jadi
         // condong maju-mundur murni tidak menghasilkan roll tambahan.
-        val baseline = gravityTilt(base)
         updateTilt(
             Tilt(
-                roll = wrapDegrees(current.roll - baseline.roll),
-                pitch = wrapDegrees(current.pitch - baseline.pitch),
+                roll = wrapDegrees(current.roll - base.roll),
+                pitch = wrapDegrees(current.pitch - base.pitch),
             ),
         )
     }
@@ -100,11 +99,13 @@ class GyroSensor(private val context: Context) {
         val gx = rotationMatrix[INDEX_GRAVITY_X]
         val gy = rotationMatrix[INDEX_GRAVITY_Y]
         val gz = rotationMatrix[INDEX_GRAVITY_Z]
-        val safeGy = if (kotlin.math.abs(gy) < MIN_GZ) (if (gy >= 0f) MIN_GZ else -MIN_GZ) else gy
-        // Miring ke kanan (searah jarum jam dilihat pengguna) = roll positif.
-        val roll = -Math.toDegrees(kotlin.math.atan2(gx.toDouble(), safeGy.toDouble())).toFloat()
+        // Roll diukur di bidang layar (sumbu X vs bidang Y-Z) agar bebas dari pitch
+        // untuk semua kemiringan holder; miring ke kanan = roll positif.
+        val screenPlane = kotlin.math.hypot(gy.toDouble(), gz.toDouble())
+        val roll = -Math.toDegrees(kotlin.math.atan2(gx.toDouble(), screenPlane)).toFloat()
         // Layar makin menghadap ke atas (condong depan / mobil turunan) = pitch negatif
         // agar horizon bergerak ke ground (cokelat), bukan ke sky (biru).
+        val safeGy = if (kotlin.math.abs(gy) < MIN_GZ) (if (gy >= 0f) MIN_GZ else -MIN_GZ) else gy
         val pitch = -Math.toDegrees(kotlin.math.atan2(gz.toDouble(), safeGy.toDouble())).toFloat()
         return Tilt(roll, pitch)
     }

@@ -106,6 +106,24 @@ class GyroSensorTest {
     }
 
     @Test
+    fun purePitchKeepsRollZeroWithMountedSideLean() {
+        val sensor = GyroSensor(RuntimeEnvironment.getApplication())
+        // Holder terpasang miring 20° ke samping; zero di posisi ini.
+        val baseline = quaternionMultiply(rotationX(90f), rotationZ(-20f))
+        sensor.zero()
+        sensor.applyOrientation(baseline)
+        assertEquals(0f, sensor.tiltLr.value, 0.01f)
+        assertEquals(0f, sensor.tiltFb.value, 0.01f)
+
+        for (pitchDeg in listOf(30f, -30f)) {
+            val current = quaternionMultiply(baseline, rotationX(pitchDeg))
+            sensor.applyOrientation(current)
+            assertEquals("pitch=$pitchDeg roll harus tetap 0", 0f, sensor.tiltLr.value, 0.5f)
+            assertTrue(kotlin.math.abs(sensor.tiltFb.value) > 25f)
+        }
+    }
+
+    @Test
     fun screenTiltedUpTowardsSkyMovesHorizonToGround() {
         val sensor = GyroSensor(RuntimeEnvironment.getApplication())
         val upright = rotationX(90f)
