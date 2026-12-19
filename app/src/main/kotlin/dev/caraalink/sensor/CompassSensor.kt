@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Build
 import android.view.Surface
 import android.view.WindowManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,10 +24,6 @@ class CompassSensor(private val context: Context) {
 
     private val sensorManager: SensorManager by lazy {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    }
-
-    private val windowManager: WindowManager by lazy {
-        context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     }
 
     private val accelerometer: Sensor? by lazy {
@@ -84,13 +81,17 @@ class CompassSensor(private val context: Context) {
             // jadi remap sumbu ke orientasi layar (display rotation) agar atas
             // layar di portrait maupun landscape menunjuk arah fisik yang sama.
             val adjustedMatrix = remapToDisplay(rotationMatrix)
-            _heading.value = filter.update(headingFromRotationMatrix(adjustedMatrix))
+            // Sumbu X perangkat hampir vertikal (ponsel dijepit menyamping): arah
+            // maju di bidang Y-Z ~0, jadi pertahankan heading sebelumnya.
+            if (hasUsableHeading(adjustedMatrix)) {
+                _heading.value = filter.update(headingFromRotationMatrix(adjustedMatrix))
+            }
         }
     }
 
     private fun remapToDisplay(rotationMatrix: FloatArray): FloatArray {
         val remapped = FloatArray(ROTATION_MATRIX_SIZE)
-        val rotation = windowManager.defaultDisplay.rotation
+        val rotation = displayRotation()
         val ok = when (rotation) {
             Surface.ROTATION_90 ->
                 SensorManager.remapCoordinateSystem(
@@ -107,6 +108,16 @@ class CompassSensor(private val context: Context) {
             else -> return rotationMatrix
         }
         return if (ok) remapped else rotationMatrix
+    }
+
+    /** [Context.getDisplay] butuh API 30; di API 29 pakai WindowManager (deprecated). */
+    @Suppress("DEPRECATION")
+    private fun displayRotation(): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return context.display?.rotation ?: Surface.ROTATION_0
+        }
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        return windowManager.defaultDisplay.rotation
     }
 
     fun stop() {
