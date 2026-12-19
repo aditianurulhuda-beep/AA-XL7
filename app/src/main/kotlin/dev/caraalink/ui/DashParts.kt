@@ -162,13 +162,9 @@ fun Byline(modifier: Modifier = Modifier) {
     )
 }
 
-/** "AA BRIDGE" wordmark with the settings gear (or a green disconnect ring when connected). */
+/** "AA BRIDGE" wordmark with the settings gear. */
 @Composable
-fun DashTopBar(
-    onOpenSettings: () -> Unit,
-    onDisconnect: () -> Unit = {},
-    isConnected: Boolean = false,
-) {
+fun DashTopBar(onOpenSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -177,15 +173,11 @@ fun DashTopBar(
         Column {
             Wordmark()
         }
-        if (isConnected) {
-            DisconnectRing(onClick = onDisconnect)
-        } else {
-            OutlinedIconButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.padding(8.dp).testTag(UiTags.HOME_SETTINGS),
-            ) {
-                Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
-            }
+        OutlinedIconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.padding(8.dp).testTag(UiTags.HOME_SETTINGS),
+        ) {
+            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
         }
     }
 }

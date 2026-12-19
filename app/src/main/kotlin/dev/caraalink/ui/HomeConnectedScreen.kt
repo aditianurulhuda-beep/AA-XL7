@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.StateFlow
 fun HomeConnectedScreen(
     connection: ConnectionSnapshot,
     speedKmhFlow: StateFlow<Float>,
+    onDisconnect: () -> Unit,
 ) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -77,19 +78,24 @@ fun HomeConnectedScreen(
         } else {
             PortraitIndicators(indicators)
         }
-        // Zeroing tombol clinometer, ditempatkan di bawah tombol disconnect (kanan atas).
-        OutlinedIconButton(
-            onClick = { gyroSensor.zero() },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(4.dp)
-                .testTag(UiTags.HOME_CLINO_ZERO),
+        // Tombol disconnect dan zeroing di bawah tombol settings di top bar.
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd),
+            horizontalAlignment = Alignment.End,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_zero_wheel),
-                contentDescription = stringResource(R.string.clino_zero),
-                tint = Dash.teal,
-            )
+            DisconnectRing(onClick = onDisconnect)
+            OutlinedIconButton(
+                onClick = { gyroSensor.zero() },
+                modifier = Modifier
+                    .padding(4.dp)
+                    .testTag(UiTags.HOME_CLINO_ZERO),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_zero_wheel),
+                    contentDescription = stringResource(R.string.clino_zero),
+                    tint = Dash.teal,
+                )
+            }
         }
 
         Text(
