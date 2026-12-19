@@ -5,14 +5,18 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.view.Surface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Membaca rotation vector telepon dan menyediakan tilt dalam derajat:
+ * Membaca rotation vector telepon dan menyediakan tilt layar dalam derajat:
  * - [tiltLr]: tilt kiri-kanan (roll). Negatif = kiri, positif = kanan.
  * - [tiltFb]: tilt depan-belakang (pitch). Negatif = depan, positif = belakang.
+ *
+ * Sumbu sensor di-remap ke orientasi layar lebih dulu sehingga perilaku tilt
+ * sama di portrait maupun landscape.
  *
  * Pemanggil memegang start/stop (sama seperti SpeedProvider).
  * [zero] menyimpan orientasi saat ini sebagai baseline; setelahnya tilt
@@ -47,7 +51,7 @@ class GyroSensor(private val context: Context) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
-                applyOrientation(event.values)
+                applyOrientation(event.values, displayRotation(context))
             }
 
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
@@ -67,11 +71,12 @@ class GyroSensor(private val context: Context) {
     private var pendingZero = false
 
     /** Hitung orientasi dari rotation vector dan perbarui kedua tilt. */
-    internal fun applyOrientation(values: FloatArray) {
+    internal fun applyOrientation(values: FloatArray, rotation: Int = Surface.ROTATION_0) {
         val rotationMatrix = FloatArray(ROTATION_MATRIX_SIZE)
         SensorManager.getRotationMatrixFromVector(rotationMatrix, values)
+        val displayMatrix = remapToDisplay(rotationMatrix, rotation)
 
-        val current = gravityTilt(rotationMatrix)
+        val current = gravityTilt(displayMatrix)
         if (pendingZero) {
             pendingZero = false
             baselineTilt = current
