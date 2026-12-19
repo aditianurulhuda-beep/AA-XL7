@@ -1,6 +1,7 @@
 package dev.caraalink.sensor
 
 import android.content.Context
+import android.content.res.Configuration
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -105,18 +106,28 @@ class CompassSensor(private val context: Context) {
     }
 
     /**
-     * Geser azimuth (relatif terhadap device-top) sebesar rotasi layar sehingga
-     * 0° selalu merujuk ke Utara relatif terhadap layar (screen-top).
-     * ROTATION_0 (portrait) -> +0°, ROTATION_90 (landscape kiri) -> +90°, dst.
+     * Geser azimuth (relatif terhadap device-top) ke orientasi UI yang benar-benar
+     * digambar di layar sehingga 0° selalu Utara relatif screen-top.
+     *
+     * Sumber orientasi: [Configuration.orientation] (orientasi UI), bukan sekadar
+     * rotasi panel fisik. Aplikasi bisa di-kunci portrait lewat
+     * requestedOrientation sementara ponsel diletakkan miring di holder — dalam
+     * kasus itu tidak boleh ada koreksi rotasi.
+     *
+     * Tanda: sesuai aturan remapCoordinateSystem Android, screen-up untuk
+     * ROTATION_90 berada di device -X sehingga heading = azimuth - rotasi
+     * (bukan azimuth + rotasi, yang membuat kompas 180° terbalik di landscape).
      */
     private fun screenAdjustedHeading(azimuthDeg: Float): Float {
+        if (context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+            return CompassFilter.normalize(azimuthDeg)
+        }
         val rotationDeg = when (windowManager.defaultDisplay.rotation) {
             Surface.ROTATION_90 -> ROTATION_DEGREES_90
-            Surface.ROTATION_180 -> ROTATION_DEGREES_180
             Surface.ROTATION_270 -> ROTATION_DEGREES_270
             else -> ROTATION_DEGREES_0
         }
-        return CompassFilter.normalize(azimuthDeg + rotationDeg)
+        return CompassFilter.normalize(azimuthDeg - rotationDeg)
     }
 
     private companion object {
@@ -127,7 +138,6 @@ class CompassSensor(private val context: Context) {
         /** Derajat rotasi layar untuk masing-masing nilai Surface.ROTATION_*. */
         const val ROTATION_DEGREES_0 = 0f
         const val ROTATION_DEGREES_90 = 90f
-        const val ROTATION_DEGREES_180 = 180f
         const val ROTATION_DEGREES_270 = 270f
     }
 }
