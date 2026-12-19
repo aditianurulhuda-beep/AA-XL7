@@ -17,6 +17,7 @@ class PerfStatsTest {
         PerfStats.mirrorFramesDropped = 0L
         PerfStats.aaReconnects = 0
         PerfStats.aaDecoderMisses = 0L
+        PerfStats.aaDecoderStartFailures = 0L
     }
 
     @Test
@@ -43,6 +44,13 @@ class PerfStatsTest {
         PerfStats.aaDecoderMisses = 2
         val out = PerfStats.summary()
         assertTrue(out.contains("AA decoder misses 2"))
+    }
+
+    @Test
+    fun `summary includes AA decoder start failures`() {
+        PerfStats.aaDecoderStartFailures = 1
+        val out = PerfStats.summary()
+        assertTrue(out.contains("AA decoder start failures 1"))
     }
 
     @Test

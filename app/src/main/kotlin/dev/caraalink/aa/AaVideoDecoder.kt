@@ -9,6 +9,7 @@ import android.os.HandlerThread
 import android.os.Process
 import android.util.Log
 import android.view.Surface
+import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -54,15 +55,49 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
             format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
         }
         val t = HandlerThread("AaVideoDecoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
-        // Async mode: callbacks deliver input/output buffers on the handler's looper.
-        c.setCallback(callback, Handler(t.looper))
-        c.configure(format, surface, null, 0)
-        c.start()
-        synchronized(lock) {
-            codec = c
-            thread = t
-            stopping = false
+        try {
+            // Async mode: callbacks deliver input/output buffers on the handler's looper.
+            c.setCallback(callback, Handler(t.looper))
+            c.configure(format, surface, null, 0)
+            // Async mode reports every input buffer exactly once, straight after
+            // start(). The stop() at the top of start() left `stopping` true, so a
+            // callback that won the race against this thread dropped its buffer for
+            // good -- the codec then never offered another one and the session
+            // decoded nothing while the phone kept sending 29 fps (hardware log:
+            // "Qinput: 0" over 398 s, head unit stuck on the AA start screen).
+            // Clear the flag first so no buffer can be discarded.
+            synchronized(lock) {
+                codec = c
+                thread = t
+                stopping = false
+            }
+            c.start()
+        } catch (e: IllegalStateException) {
+            // Also covers MediaCodec.CodecException.
+            failStart(c, t, e)
+        } catch (e: IOException) {
+            failStart(c, t, e)
+        } catch (e: IllegalArgumentException) {
+            failStart(c, t, e)
         }
+    }
+
+    /**
+     * Rolls back a failed [start]. The codec is released and the thread quit,
+     * and [PerfStats.aaDecoderStartFailures] records the failure so the probe
+     * log and HUD show a decoder that never started, not a decoder that
+     * dropped frames.
+     */
+    private fun failStart(c: MediaCodec, t: HandlerThread, e: Exception) {
+        Log.w(TAG, "decoder start failed", e)
+        dev.caraalink.diagnostics.PerfStats.aaDecoderStartFailures++
+        synchronized(lock) {
+            stopping = true
+            codec = null
+            thread = null
+        }
+        runCatching { c.release() }
+        t.quitSafely()
     }
 
     /**
