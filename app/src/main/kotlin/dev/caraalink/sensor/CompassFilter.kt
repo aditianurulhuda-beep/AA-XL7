@@ -1,6 +1,7 @@
 package dev.caraalink.sensor
 
 import kotlin.math.abs
+import kotlin.math.atan2
 
 /**
  * Stabilises compass headings: circular low-pass smoothing plus a deadband so
@@ -42,8 +43,8 @@ internal class CompassFilter(
     }
 
     companion object {
-        const val DEFAULT_SMOOTHING_FACTOR = 0.15f
-        const val DEFAULT_DEADBAND_DEGREES = 2f
+        const val DEFAULT_SMOOTHING_FACTOR = 0.25f
+        const val DEFAULT_DEADBAND_DEGREES = 0f
 
         private const val FULL_CIRCLE_DEGREES = 360f
         private const val HALF_CIRCLE_DEGREES = 180f
@@ -60,3 +61,31 @@ internal class CompassFilter(
         }
     }
 }
+
+/**
+ * Heading absolut (0° = Utara, searah jarum jam) dari rotation matrix 4x4
+ * `SensorManager.getRotationMatrix` (baris = sumbu dunia Timur/Utara/Atas
+ * dalam koordinat perangkat).
+ *
+ * Memakai arah "maju" ponsel di bidang Y-Z perangkat, bukan proyeksi sumbu Y
+ * saja: saat ponsel rebah (layar menghadap atas) acuannya sumbu Y (atas layar),
+ * saat ponsel tegak acuannya -Z (punggung layar). Hasilnya bebas dari kemiringan
+ * holder — pitch tidak menggeser derajat dan tidak ada singularitas saat tegak.
+ */
+internal fun headingFromRotationMatrix(rotationMatrix: FloatArray): Float {
+    // Indeks elemen rotation matrix 4x4 baris-mayor: baris dunia (Timur/Utara/Atas),
+    // kolom sumbu perangkat (X/Y/Z).
+    val upY = rotationMatrix[INDEX_UP_Y]
+    val upZ = rotationMatrix[INDEX_UP_Z]
+    val eastComponent = rotationMatrix[INDEX_EAST_Y] * upZ - rotationMatrix[INDEX_EAST_Z] * upY
+    val northComponent = rotationMatrix[INDEX_NORTH_Y] * upZ - rotationMatrix[INDEX_NORTH_Z] * upY
+    val degrees = Math.toDegrees(atan2(eastComponent, northComponent).toDouble()).toFloat()
+    return CompassFilter.normalize(degrees)
+}
+
+private const val INDEX_EAST_Y = 1
+private const val INDEX_EAST_Z = 2
+private const val INDEX_NORTH_Y = 5
+private const val INDEX_NORTH_Z = 6
+private const val INDEX_UP_Y = 9
+private const val INDEX_UP_Z = 10
