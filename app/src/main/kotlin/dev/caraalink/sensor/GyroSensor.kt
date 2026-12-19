@@ -5,7 +5,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.view.Surface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,7 +70,7 @@ class GyroSensor(private val context: Context) {
     private var pendingZero = false
 
     /** Hitung orientasi dari rotation vector dan perbarui kedua tilt. */
-    internal fun applyOrientation(values: FloatArray, rotation: Int = Surface.ROTATION_0) {
+    internal fun applyOrientation(values: FloatArray, rotation: Int) {
         val rotationMatrix = FloatArray(ROTATION_MATRIX_SIZE)
         SensorManager.getRotationMatrixFromVector(rotationMatrix, values)
         val displayMatrix = remapToDisplay(rotationMatrix, rotation)
