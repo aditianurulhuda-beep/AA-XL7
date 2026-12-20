@@ -40,9 +40,9 @@ internal fun HomeHintText(hintRes: Int) {
     )
 }
 
-/** Single toggle button (dashboard icon) used on both Home and the connected
- *  dashboard to switch between them. Same button, same function in both
- *  directions: Home -> dashboard, dashboard -> Home. */
+/** Single toggle button (app chevron icon) used on both Home and the connected
+ *  dashboard to switch between them. Same button, same tag (HOME_OPEN_CONNECTED),
+ *  same function in both directions: Home -> dashboard, dashboard -> Home. */
 @Composable
 internal fun DashboardToggleButton(onClick: () -> Unit) {
     OutlinedIconButton(
@@ -50,7 +50,7 @@ internal fun DashboardToggleButton(onClick: () -> Unit) {
         modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_dashboard),
+            painter = painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = stringResource(R.string.home_open_connected),
             tint = Dash.teal,
         )
@@ -70,7 +70,6 @@ internal fun HomeControls(
     state: HomeState,
     hintRes: Int?,
     portrait: Boolean,
-    onOpenConnected: () -> Unit = {},
 ) {
     ModeAndTiles(ui)
     if (portrait) {
@@ -79,9 +78,9 @@ internal fun HomeControls(
             HomeHintText(hintRes)
         }
         Spacer(Modifier.height(16.dp))
-        HomeActions(state, ui.onRetry, onOpenConnected)
+        HomeActions(state, ui.onRetry)
     } else {
-        HomeActions(state, ui.onRetry, onOpenConnected)
+        HomeActions(state, ui.onRetry)
         if (hintRes != null) {
             HomeHintText(hintRes)
         }
@@ -109,7 +108,6 @@ fun BrandBar(modifier: Modifier = Modifier) {
 internal fun HomeActions(
     state: HomeState,
     onRetry: () -> Unit,
-    onOpenConnected: () -> Unit = {},
 ) {
     val context = LocalContext.current
     when (state) {
@@ -138,9 +136,6 @@ internal fun HomeActions(
             DashLink(stringResource(R.string.home_try_again), onRetry)
         }
     }
-    // Single toggle button: always available on Home regardless of connection state.
-    Spacer(Modifier.height(16.dp))
-    DashboardToggleButton(onClick = onOpenConnected)
 }
 
 
