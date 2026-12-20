@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -119,6 +121,7 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float) {
 private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
     discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK)),
     trackColor = Dash.track.copy(alpha = TRACK_ALPHA),
+    brightGreen = Dash.successBright,
     green = Dash.success,
     amber = Dash.amber,
     red = Dash.alert,
@@ -127,6 +130,7 @@ private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
 private data class SpeedometerColors(
     val discBrush: Brush,
     val trackColor: Color,
+    val brightGreen: Color,
     val green: Color,
     val amber: Color,
     val red: Color,
@@ -169,6 +173,7 @@ private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, sp
     )
     val sweep = speedArcFraction(speed) * SPEEDOMETER_SWEEP_DEGREES
     val color = when (speedBand(speed)) {
+        SpeedBand.BRIGHT_GREEN -> p.brightGreen
         SpeedBand.GREEN -> p.green
         SpeedBand.AMBER -> p.amber
         SpeedBand.RED -> p.red
@@ -201,6 +206,7 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
         val innerX = g.center.x + (radius - lineLength) * cosR
         val innerY = g.center.y + (radius - lineLength) * sinR
         val color = when (speedBand(tickKmh)) {
+            SpeedBand.BRIGHT_GREEN -> p.brightGreen
             SpeedBand.GREEN -> p.green
             SpeedBand.AMBER -> p.amber
             SpeedBand.RED -> p.red
@@ -233,6 +239,15 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
             letterSpacing = (-1.5).sp,
             textAlign = TextAlign.Center,
         )
+        // selalu alokir ruang agar kemunculan icon cruise control tidak geser teks
+        Box(Modifier.size(20.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_cruise_control),
+                contentDescription = null,
+                tint = if (speedKmh >= CRUISE_CONTROL_MIN_SPEED_KMH) Dash.successBright else Color.Transparent,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Spacer(Modifier.height(2.dp))
         Text(
             text = stringResource(R.string.speedometer_unit),

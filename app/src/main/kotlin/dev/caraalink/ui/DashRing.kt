@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -244,8 +245,9 @@ fun SpeedometerRing(
     )
     val haptic = LocalHapticFeedback.current
 
-    // Arc color based on speed: green < 60, amber 60-100, red > 100
+    // Arc color based on speed: bright green < 43, green 43-60, amber 60-100, red > 100
     val arcColor = when (speedBand(displaySpeed)) {
+        SpeedBand.BRIGHT_GREEN -> Dash.successBright
         SpeedBand.GREEN -> Dash.success
         SpeedBand.AMBER -> Dash.amber
         SpeedBand.RED -> Dash.alert
@@ -378,6 +380,15 @@ private fun SpeedometerLabel(speedKmh: Float) {
             color = Dash.ringReadout,
             letterSpacing = (-1.5).sp,
         )
+        // selalu alokir ruang agar kemunculan icon cruise control tidak geser teks
+        Box(Modifier.size(20.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_cruise_control),
+                contentDescription = null,
+                tint = if (speedKmh >= CRUISE_CONTROL_MIN_SPEED_KMH) Dash.successBright else Color.Transparent,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Spacer(Modifier.height(2.dp))
         Text(
             text = stringResource(R.string.speedometer_unit),
