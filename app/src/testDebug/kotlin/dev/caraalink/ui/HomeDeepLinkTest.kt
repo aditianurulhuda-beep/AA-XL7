@@ -55,8 +55,7 @@ class HomeDeepLinkTest {
             AaBridgeTheme {
                 HomeScreen(
                     onOpenSettings = {},
-                    connectRequested = true,
-                    connectRequestedAtMs = SystemClock.elapsedRealtime(),
+                    connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
                     onConnectConsumed = { consumed++ },
                 )
             }
@@ -87,8 +86,7 @@ class HomeDeepLinkTest {
             AaBridgeTheme {
                 HomeScreen(
                     onOpenSettings = {},
-                    connectRequested = true,
-                    connectRequestedAtMs = SystemClock.elapsedRealtime(),
+                    connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
                     onConnectConsumed = { consumed++ },
                 )
             }
@@ -132,8 +130,7 @@ class HomeDeepLinkTest {
             AaBridgeTheme {
                 HomeScreen(
                     onOpenSettings = {},
-                    connectRequested = true,
-                    connectRequestedAtMs = SystemClock.elapsedRealtime(),
+                    connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
                     onConnectConsumed = { consumed++ },
                 )
             }
@@ -152,7 +149,7 @@ class HomeDeepLinkTest {
             AaBridgeTheme {
                 HomeScreen(
                     onOpenSettings = {},
-                    connectRequested = false,
+                    connectCommand = ConnectCommand(false),
                     onConnectConsumed = { consumed++ },
                 )
             }

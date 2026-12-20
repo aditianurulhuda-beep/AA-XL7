@@ -13,6 +13,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaTlsReceiver
 import dev.caraalink.aa.AaVersionProbe
 import dev.caraalink.aa.AndroidAutoServer
+import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
@@ -33,11 +35,18 @@ import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.ChangelogScreen
 import dev.caraalink.ui.DeveloperToolsScreen
 import dev.caraalink.ui.HelpScreen
+import dev.caraalink.ui.ConnectCommand
+import dev.caraalink.ui.HomeConnectedPage
 import dev.caraalink.ui.HomeScreen
+import dev.caraalink.ui.HomeState
 import dev.caraalink.ui.LaunchSourceHolder
+import dev.caraalink.ui.MockLinkSessionHolder
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.AutoCloseOnConnect
 import dev.caraalink.ui.SetupScreen
+import dev.caraalink.ui.disconnectFromHome
+import dev.caraalink.ui.isCarConnected
+import dev.caraalink.ui.rememberConnection
 import dev.caraalink.ui.theme.AaBridgeTheme
 import dev.caraalink.ui.theme.isDarkTheme
 import dev.caraalink.ui.SettingsDestination
@@ -48,7 +57,6 @@ import dev.caraalink.update.ChangelogRepository
 import dev.caraalink.update.UpdateChecker
 import dev.caraalink.diagnostics.CrashMarker
 import dev.caraalink.connection.ConnectionStateHolder
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.caraalink.ui.KeepScreenOnEffect
 import dev.caraalink.ui.shouldKeepScreenOn
 import dev.aditixl7.BuildConfig
@@ -59,9 +67,21 @@ import android.graphics.Color
 import android.os.SystemClock
 import androidx.activity.SystemBarStyle
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS }
+enum class Screen { SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS }
 
 private val SETTINGS_BACK_SCREENS = setOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS)
+
+/**
+ * Where automatic navigation should move from [current]: into the connected
+ * dashboard as soon as Android Auto is connected from Home, and back Home if
+ * the link drops while the dashboard is open. Null when no move is needed.
+ * The dashboard is never forced again after Back, so Home's button can reopen it.
+ */
+internal fun autoConnectedDestination(current: Screen, connected: Boolean): Screen? = when {
+    current == Screen.HOME && connected -> Screen.HOME_CONNECTED
+    current == Screen.HOME_CONNECTED && !connected -> Screen.HOME
+    else -> null
+}
 
 /**
  * Where Back from [screen] lands and whether the "came from Settings"
@@ -161,12 +181,21 @@ class MainActivity : AppCompatActivity() {
 
     @Composable
     private fun MainContent(activity: MainActivity, firstScreen: Screen) {
-        val connection by ConnectionStateHolder.state.collectAsStateWithLifecycle()
+        val connection = rememberConnection()
         KeepScreenOnEffect(shouldKeepScreenOn(connection.phase))
         AaBridgeTheme {
             AutoCloseOnConnect(activity)
             var screen by rememberSaveable { mutableStateOf(firstScreen) }
             var fromSettings by rememberSaveable { mutableStateOf(false) }
+            val mockConnected = AppSettings.mockMode(activity) &&
+                MockLinkSessionHolder.state == HomeState.CONNECTED
+            val connected = connection.phase.isCarConnected() || mockConnected
+            LaunchedEffect(connected) {
+                autoConnectedDestination(screen, connected)?.let { destination ->
+                    screen = destination
+                    fromSettings = false
+                }
+            }
             val whatsNewNote = remember {
                 val launchedByCarFlag = launchedByCar(activity.intent)
                 val seenVersion = AppSettings.changelogLastSeenVersion(activity)
@@ -190,8 +219,11 @@ class MainActivity : AppCompatActivity() {
                 activity = activity,
                 screen = screen,
                 fromSettings = fromSettings,
-                onScreenChange = { screen = it },
-                onFromSettingsChange = { fromSettings = it },
+                connection = connection,
+                onScreenChange = { destination, staysFromSettings ->
+                    screen = destination
+                    fromSettings = staysFromSettings
+                },
             )
             if (showWhatsNew && whatsNewNote != null) {
                 WhatsNewDialog(
@@ -216,34 +248,44 @@ class MainActivity : AppCompatActivity() {
         activity: MainActivity,
         screen: Screen,
         fromSettings: Boolean,
-        onScreenChange: (Screen) -> Unit,
-        onFromSettingsChange: (Boolean) -> Unit,
+        connection: ConnectionSnapshot,
+        onScreenChange: (Screen, Boolean) -> Unit,
     ) {
         val back = {
             val (destination, staysFromSettings) = backDestination(fromSettings, screen)
-            onScreenChange(destination)
-            onFromSettingsChange(staysFromSettings)
+            onScreenChange(destination, staysFromSettings)
         }
         when (screen) {
-            Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME) }, activity = activity)
+            Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME, false) }, activity = activity)
             Screen.HOME -> HomeScreen(
-                onOpenSettings = { onScreenChange(Screen.SETTINGS) },
-                onPermissionsRevoked = { onScreenChange(Screen.SETUP) },
-                connectRequested = activity.connectCommandRequested.value,
-                connectRequestedAtMs = activity.connectCommandRequestedAtMs.value,
+                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
+                onPermissionsRevoked = { onScreenChange(Screen.SETUP, false) },
+                onOpenHomeConnected = { onScreenChange(Screen.HOME_CONNECTED, false) },
+                connectCommand = ConnectCommand(
+                    requested = activity.connectCommandRequested.value,
+                    atMs = activity.connectCommandRequestedAtMs.value,
+                ),
                 onConnectConsumed = { activity.connectCommandRequested.value = false },
+            )
+            Screen.HOME_CONNECTED -> HomeConnectedPage(
+                connection = connection,
+                onBack = back,
+                onOpenSettings = {
+                    onScreenChange(Screen.SETTINGS, false)
+                },
+                onDisconnect = { disconnectFromHome(activity) },
             )
             Screen.SETTINGS -> SettingsScreen(
                 activity = activity,
                 onBack = back,
                 onNavigateDestination = { destination ->
-                    onFromSettingsChange(true)
                     onScreenChange(
                         when (destination) {
                             SettingsDestination.HELP -> Screen.HELP
                             SettingsDestination.ABOUT -> Screen.ABOUT
                             SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
                         },
+                        true,
                     )
                 },
                 onLanguageChange = { lang ->
@@ -254,11 +296,11 @@ class MainActivity : AppCompatActivity() {
             )
             Screen.HELP -> HelpScreen(
                 onBack = back,
-                onRunSetup = { onFromSettingsChange(false); onScreenChange(Screen.SETUP) },
+                onRunSetup = { onScreenChange(Screen.SETUP, false) },
             )
             Screen.ABOUT -> AboutScreen(
                 onBack = back,
-                onChangelog = { onFromSettingsChange(true); onScreenChange(Screen.CHANGELOG) },
+                onChangelog = { onScreenChange(Screen.CHANGELOG, true) },
             )
             Screen.CHANGELOG -> ChangelogScreen(onBack = back)
             Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)

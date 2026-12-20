@@ -162,16 +162,31 @@ fun Byline(modifier: Modifier = Modifier) {
     )
 }
 
-/** "AA BRIDGE" wordmark with the settings gear. */
+/** "AA BRIDGE" wordmark with the settings gear; optional back arrow for sub-pages like connected Home. */
 @Composable
-fun DashTopBar(onOpenSettings: () -> Unit) {
+fun DashTopBar(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
+        Modifier.fillMaxWidth().padding(
+            start = if (onBack != null) 4.dp else 24.dp,
+            end = 12.dp,
+            top = 8.dp,
+        ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column {
-            Wordmark()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag(UiTags.BACK)) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        tint = Dash.teal,
+                    )
+                }
+            }
+            Column {
+                Wordmark()
+            }
         }
         OutlinedIconButton(
             onClick = onOpenSettings,

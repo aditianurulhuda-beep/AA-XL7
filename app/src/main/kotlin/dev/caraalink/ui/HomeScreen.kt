@@ -56,16 +56,21 @@ private const val MOCK_SEARCH_DELAY_MS = 2_000L
 private const val MOCK_CONNECT_DELAY_MS = 1_000L
 
 
+/** Perintah CONNECT yang datang bersamaan: apakah ada dan kapan tiba. */
+data class ConnectCommand(val requested: Boolean = false, val atMs: Long = 0L)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onPermissionsRevoked: () -> Unit = {},
-    connectRequested: Boolean = false,
-    connectRequestedAtMs: Long = 0L,
+    onOpenHomeConnected: () -> Unit = {},
+    connectCommand: ConnectCommand = ConnectCommand(),
     onConnectConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val connectRequested = connectCommand.requested
+    val connectRequestedAtMs = connectCommand.atMs
     val env = linkEnvironment()
     val serverRunningState = rememberServerRunning()
     val serverRunning: Boolean = serverRunningState == true
@@ -204,13 +209,8 @@ fun HomeScreen(
         speedKmhFlow = speedProvider.speedKmh,
         connection = connection,
         onOpenSettings = onOpenSettings,
-        onDisconnect = {
-            if (mockMode && mockSessionState != null) {
-                MockLinkSessionHolder.state = null
-            } else {
-                stopLink(context)
-            }
-        },
+        onOpenConnected = onOpenHomeConnected,
+        onDisconnect = { disconnectFromHome(context) },
     )
     HomeScreenContent(layout, isLandscape)
 }
@@ -247,19 +247,12 @@ internal data class HomeLayoutParams(
     val speedKmhFlow: StateFlow<Float>?,
     val connection: ConnectionSnapshot,
     val onOpenSettings: () -> Unit,
+    val onOpenConnected: () -> Unit,
     val onDisconnect: () -> Unit,
 )
 
 @Composable
 private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
-    if (p.displayState == HomeState.CONNECTED) {
-        HomeConnectedScreen(
-            connection = p.connection,
-            speedKmhFlow = requireNotNull(p.speedKmhFlow),
-            onDisconnect = p.onDisconnect,
-        )
-        return@HomeLandscapeLayout
-    }
     Row(
         Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -274,6 +267,7 @@ private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
                 state = p.displayState,
                 hintRes = null,
                 portrait = false,
+                onOpenConnected = p.onOpenConnected,
             )
         }
         Column(
@@ -291,14 +285,6 @@ private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
 
 @Composable
 private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
-    if (p.displayState == HomeState.CONNECTED) {
-        HomeConnectedScreen(
-            connection = p.connection,
-            speedKmhFlow = requireNotNull(p.speedKmhFlow),
-            onDisconnect = p.onDisconnect,
-        )
-        return@HomePortraitLayout
-    }
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -316,6 +302,7 @@ private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
             state = p.displayState,
             hintRes = null,
             portrait = true,
+            onOpenConnected = p.onOpenConnected,
         )
     }
 }

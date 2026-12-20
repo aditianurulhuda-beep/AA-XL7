@@ -10,6 +10,7 @@ object UiTags {
     const val HOME_SCREEN = "home_screen"
     const val HOME_CONNECTED_SCREEN = "home_connected_screen"
     const val HOME_CONNECTED_CAR_NAME = "home_connected_car_name"
+    const val HOME_OPEN_CONNECTED = "home_open_connected"
     const val HOME_CLINO = "home_clino"
     const val HOME_CLINO_ZERO = "home_clino_zero"
     const val HOME_COMPASS = "home_compass"

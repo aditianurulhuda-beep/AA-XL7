@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import dev.aditixl7.R
 import dev.caraalink.MainActivity
 import dev.caraalink.connection.CarLink
@@ -52,6 +53,7 @@ class WirelessFlowTest {
     fun `wireless states drive the ring and the title`() {
         rule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
         rule.onNodeWithTag(UiTags.HOME_RING).assertExists()
+        rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertDoesNotExist()
 
         // Both searching and connecting label the ring "STOP", so assert the
         // state-specific body text instead of the ring label.
@@ -73,12 +75,44 @@ class WirelessFlowTest {
         // Connected now switches to the dedicated homeConnected screen (four gauges).
         rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertExists()
         rule.onNodeWithTag(UiTags.HOME_CONNECTED_CAR_NAME).assertTextEquals(AppSettings.carDisplayName(app))
+        rule.onNodeWithTag(UiTags.HOME_SCREEN).assertDoesNotExist()
 
         // The link dropped: show the retry state instead of silently going back to READY.
         emit(ConnectionSnapshot(wireless = WirelessPhase.NOT_FOUND, target = car))
+        rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertDoesNotExist()
         rule.onNodeWithText(rule.activity.getString(R.string.home_not_found_body)).assertExists()
         rule.onNodeWithTag(UiTags.HOME_TITLE)
             .assertTextEquals(rule.activity.getString(R.string.home_not_found_title))
+    }
+
+    @Test
+    fun `connected dashboard is reachable again from home while connected`() {
+        emit(
+            ConnectionSnapshot(
+                phase = ConnectionPhase.STREAMING,
+                link = CarLink.WIRELESS,
+                wireless = WirelessPhase.IDLE,
+                target = car,
+            ),
+        )
+        rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertExists()
+
+        // Back returns to the main Home page without being forced back into the dashboard.
+        rule.onNodeWithTag(UiTags.BACK).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
+        rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
+
+        // The button opens the connected dashboard again while connected.
+        rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertExists()
+
+        // Disconnecting clears the dashboard and the home button disappears.
+        emit(ConnectionSnapshot(wireless = WirelessPhase.IDLE, target = car))
+        rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertDoesNotExist()
+        rule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
+        rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertDoesNotExist()
     }
 
     /** Pushes a snapshot through the seam and lets the UI thread pick it up. */

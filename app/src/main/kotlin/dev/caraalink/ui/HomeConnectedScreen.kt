@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
@@ -24,12 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarDisplayNames
@@ -39,6 +43,53 @@ import dev.caraalink.sensor.GyroSensor
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Standalone connected dashboard page. Owns the GPS speed provider and
+ * renders the dashboard under the shared top bar with back/settings.
+ */
+@Composable
+fun HomeConnectedPage(
+    connection: ConnectionSnapshot,
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onDisconnect: () -> Unit,
+) {
+    val context = LocalContext.current
+    val speedProvider = remember(context) { SpeedProvider(context) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(speedProvider, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> speedProvider.start()
+                Lifecycle.Event.ON_STOP -> speedProvider.stop()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            speedProvider.start()
+        }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            speedProvider.stop()
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .dashGlow()
+            .systemBarsPadding(),
+    ) {
+        DashTopBar(onOpenSettings = onOpenSettings, onBack = onBack)
+        HomeConnectedScreen(
+            connection = connection,
+            speedKmhFlow = speedProvider.speedKmh,
+            onDisconnect = onDisconnect,
+        )
+    }
+}
 
 /**
  * Halaman home saat connected: 4 indikator lingkaran (tilt LR, tilt FB, kompas, speedometer)

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ internal fun HomeControls(
     state: HomeState,
     hintRes: Int?,
     portrait: Boolean,
+    onOpenConnected: () -> Unit = {},
 ) {
     ModeAndTiles(ui)
     if (portrait) {
@@ -57,9 +59,9 @@ internal fun HomeControls(
             HomeHintText(hintRes)
         }
         Spacer(Modifier.height(16.dp))
-        HomeActions(state, ui.onRetry)
+        HomeActions(state, ui.onRetry, onOpenConnected)
     } else {
-        HomeActions(state, ui.onRetry)
+        HomeActions(state, ui.onRetry, onOpenConnected)
         if (hintRes != null) {
             HomeHintText(hintRes)
         }
@@ -85,12 +87,21 @@ fun BrandBar(modifier: Modifier = Modifier) {
 internal fun HomeActions(
     state: HomeState,
     onRetry: () -> Unit,
+    onOpenConnected: () -> Unit = {},
 ) {
     val context = LocalContext.current
     when (state) {
         // READY/SEARCHING/CONNECTING render nothing here (the toggles are
         // always-visible above); CONNECTED disconnects via the ring tap.
-        HomeState.READY, HomeState.SEARCHING, HomeState.CONNECTING, HomeState.CONNECTED -> Unit
+        HomeState.READY, HomeState.SEARCHING, HomeState.CONNECTING -> Unit
+        HomeState.CONNECTED -> {
+            Spacer(Modifier.height(8.dp))
+            GlowButton(
+                text = stringResource(R.string.home_open_connected),
+                onClick = onOpenConnected,
+                modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
+            )
+        }
         HomeState.NOT_FOUND -> {
             Spacer(Modifier.height(8.dp))
             Text(
