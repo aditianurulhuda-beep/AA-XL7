@@ -10,6 +10,7 @@ import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.service.UsbLinkForegroundService
+import dev.caraalink.settings.AppSettings
 
 /** Widget 1×1 layar utama: tombol Connect/Disconnect link ke head unit. */
 class AaConnectWidgetProvider : AppWidgetProvider() {
@@ -31,7 +32,11 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
 
     private fun handleClickConnect(context: Context) {
         val serverRunning = AndroidAutoServer.isRunning()
-        val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
+        val state = WidgetStateMapper.from(
+            ConnectionStateHolder.snapshot,
+            serverRunning,
+            AppSettings.isBluetoothEnabled(context),
+        )
         if (!state.connectEnabled || state.connectAction == null) {
             WidgetUpdater.refreshAll(context)
             return
@@ -53,7 +58,11 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_aa_connect)
             val serverRunning = AndroidAutoServer.isRunning()
-            val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
+            val state = WidgetStateMapper.from(
+            ConnectionStateHolder.snapshot,
+            serverRunning,
+            AppSettings.isBluetoothEnabled(context),
+        )
 
             val (connectBgRes, connectTextRes) = when (state.connectPhase) {
                 ConnectPhase.CONNECTED -> Pair(
@@ -68,7 +77,7 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
                     R.drawable.widget_button_circle_secondary,
                     R.string.widget_connect,
                 )
-                ConnectPhase.DISABLED -> Pair(
+                ConnectPhase.DISABLED, ConnectPhase.BLUETOOTH_OFF -> Pair(
                     R.drawable.widget_button_circle_disabled,
                     R.string.widget_connect,
                 )
