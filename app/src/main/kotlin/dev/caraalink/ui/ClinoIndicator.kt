@@ -36,7 +36,7 @@ private const val MAX_TILT_DEGREES = 45f
 /** Roll horizon in degrees; any finite left-right tilt is shown without a deadband. */
 internal fun clinoHorizonRollDegrees(tiltLr: Float): Float =
     if (tiltLr.isFinite()) tiltLr.coerceIn(-MAX_TILT_DEGREES, MAX_TILT_DEGREES) else 0f
-private const val PITCH_SCALE_FACTOR = 0.018f
+private const val PITCH_SCALE_FACTOR = 0.025f
 
 // Warna indikator clino
 private const val SKY_COLOR = 0xFF3891E0
@@ -52,7 +52,7 @@ private const val LADDER_DEG_5 = 5
 private const val LADDER_DEG_10 = 10
 private const val LADDER_DEG_15 = 15
 private const val LADDER_DEG_20 = 20
-private const val PITCH_OFFSET_RATIO = 0.25f
+private const val PITCH_OFFSET_RATIO = 0.4f
 private const val LADDER_LONG_LEN_RATIO = 0.18f
 private const val LADDER_SHORT_LEN_RATIO = 0.09f
 private const val LINE_STROKE_WIDTH = 2f
