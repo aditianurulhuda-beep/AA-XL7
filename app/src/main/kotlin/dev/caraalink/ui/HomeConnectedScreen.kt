@@ -83,7 +83,6 @@ fun HomeConnectedPage(
     ) {
         DashTopBar(
             onOpenSettings = onOpenSettings,
-            onBack = onBack,
             onOpenConnected = onBack,
         )
         HomeConnectedScreen(

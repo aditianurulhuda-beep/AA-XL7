@@ -108,8 +108,8 @@ class WirelessFlowTest {
         // The dashboard reuses the same toggle button (same tag) to go back home.
         rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
 
-        // Back (top bar arrow) also returns to the main Home page.
-        rule.onNodeWithTag(UiTags.BACK).performClick()
+        // Back via the same toggle button returns to the main Home page.
+        rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
         rule.waitForIdle()
         rule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
         rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertDoesNotExist()
