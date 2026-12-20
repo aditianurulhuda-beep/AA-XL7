@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -76,14 +77,30 @@ fun CompassIndicator(
             contentAlignment = Alignment.Center,
         ) {
             CompassLabels(size = size, headingDegrees = headingDegrees)
-            Image(
-                painter = painterResource(R.drawable.ic_qs_logo),
-                contentDescription = null,
-                modifier = Modifier.size((size.value * LOGO_SIZE_RATIO).dp),
-            )
+            val backdropSizeDp = size.value * COMPASS_BACKDROP_SIZE_RATIO
+            val logoSizeDp = size.value * LOGO_SIZE_RATIO
+            Box(
+                modifier = Modifier
+                    .size(backdropSizeDp.dp)
+                    .drawBehind {
+                        drawCircle(
+                            Color.Black.copy(alpha = 0.35f),
+                            radius = (backdropSizeDp / 2f).dp.toPx(),
+                        )
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_qs_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(logoSizeDp.dp),
+                )
+            }
             Text(
                 text = "${headingDegrees.toInt()}°",
-                modifier = Modifier.align(Alignment.Center).offset(y = (size.value * LOGO_SIZE_RATIO / 2).dp + 8.dp),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = (size.value * LOGO_SIZE_RATIO / 2).dp + 8.dp),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 textAlign = TextAlign.Center,
@@ -116,7 +133,7 @@ private fun CompassLabels(size: Dp, headingDegrees: Float) {
                 .width(LABEL_BOX_WIDTH)
                 .height(LABEL_BOX_HEIGHT)
                 .offset(x = x - LABEL_BOX_WIDTH / 2, y = y - LABEL_BOX_HEIGHT / 2),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = Color.White,
             textAlign = TextAlign.Center,
         )
@@ -126,9 +143,10 @@ private fun CompassLabels(size: Dp, headingDegrees: Float) {
 private const val POINT_STEP_DEGREES = 45f
 private const val NORTH_OFFSET_DEGREES = 90f
 private const val LABEL_RADIUS_RATIO = 0.82f
-private val LABEL_BOX_WIDTH = 24.dp
-private val LABEL_BOX_HEIGHT = 14.dp
-private val LABEL_SHIFT_X = 12.dp
+private val LABEL_BOX_WIDTH = 32.dp
+private val LABEL_BOX_HEIGHT = 18.dp
+private val LABEL_SHIFT_X = 16.dp
 private val LABEL_SHIFT_Y = 4.dp
 
 private const val LOGO_SIZE_RATIO = 0.38f
+private const val COMPASS_BACKDROP_SIZE_RATIO = 0.65f

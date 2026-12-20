@@ -16,10 +16,10 @@ private val CRUISE_ICON_SIZE = 28.dp
 
 /**
  * Distance from the ring centre, in dp, at which the cruise-control marker is
- * drawn. It sits just inside the track (the 216dp bezel minus its 20dp inset
- * gives an 88dp arc radius), so the icon does not overlap the arc itself.
+ * drawn. It sits outside the 216dp bezel so the icon no longer overlaps the
+ * speedometer disc; only the angle (43 km/h point on the arc) is retained.
  */
-private const val CRUISE_ICON_RADIUS_DP = 76f
+private const val CRUISE_ICON_RADIUS_DP = 128f
 
 /**
  * Cruise-control marker shown at the point on the arc that corresponds to

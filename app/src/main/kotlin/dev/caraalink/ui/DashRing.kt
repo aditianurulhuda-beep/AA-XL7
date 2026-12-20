@@ -213,12 +213,13 @@ private fun ringLabelColor(mode: RingMode): Color = when (mode) {
 
 // Scale, thresholds and mock curve live in SpeedometerMath.kt so they can be
 // unit-tested; only paint dimensions stay here.
-private val SPEEDOMETER_STROKE_WIDTH = 14.dp
-private val SPEEDOMETER_TRACK_STROKE_WIDTH = 8.dp
+private val SPEEDOMETER_STROKE_WIDTH = 20.dp
+private val SPEEDOMETER_TRACK_STROKE_WIDTH = 12.dp
 private val SPEEDOMETER_INSET = 20.dp
 private val SPEEDOMETER_TICK_LENGTH = 12.dp
 private val SPEEDOMETER_TICK_STROKE_WIDTH = 1.5.dp
 private const val SPEEDOMETER_MIN_SWEEP_DEGREES = 0.5f
+private const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 65f
 private const val SPEEDOMETER_TICK_START_KMH = 30
 private const val SPEEDOMETER_TICK_END_KMH = 180
 private const val SPEEDOMETER_TICK_STEP_KMH = 30
@@ -246,7 +247,7 @@ fun SpeedometerRing(
 
     // Arc color based on speed: bright green < 43, green 43-60, amber 60-100, red > 100
     val arcColor = when (speedBand(displaySpeed)) {
-        SpeedBand.BRIGHT_GREEN -> Dash.successBright
+        SpeedBand.BRIGHT_GREEN -> Dash.purple
         SpeedBand.GREEN -> Dash.success
         SpeedBand.AMBER -> Dash.amber
         SpeedBand.RED -> Dash.alert
@@ -267,7 +268,6 @@ fun SpeedometerRing(
                 ),
                 CircleShape
             )
-            .clip(CircleShape)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
@@ -370,7 +370,8 @@ private fun SpeedometerLabel(speedKmh: Float) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.drawBehind {
-            drawCircle(Color.Black.copy(alpha = 0.35f), radius = size.minDimension * 0.45f)
+            // Fixed radius so the backdrop does not resize with the digit count.
+            drawCircle(Color.Black.copy(alpha = 0.35f), radius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx())
         },
     ) {
         Text(

@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -81,7 +80,6 @@ fun SpeedometerRingDots(
                 ),
                 CircleShape,
             )
-            .clip(CircleShape)
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .then(
                 if (onClick != null) {
@@ -120,7 +118,7 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float) {
 private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
     discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK)),
     trackColor = Dash.track.copy(alpha = TRACK_ALPHA),
-    brightGreen = Dash.successBright,
+    purple = Dash.purple,
     green = Dash.success,
     amber = Dash.amber,
     red = Dash.alert,
@@ -129,7 +127,7 @@ private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
 private data class SpeedometerColors(
     val discBrush: Brush,
     val trackColor: Color,
-    val brightGreen: Color,
+    val purple: Color,
     val green: Color,
     val amber: Color,
     val red: Color,
@@ -172,7 +170,7 @@ private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, sp
     )
     val sweep = speedArcFraction(speed) * SPEEDOMETER_SWEEP_DEGREES
     val color = when (speedBand(speed)) {
-        SpeedBand.BRIGHT_GREEN -> p.brightGreen
+        SpeedBand.BRIGHT_GREEN -> p.purple
         SpeedBand.GREEN -> p.green
         SpeedBand.AMBER -> p.amber
         SpeedBand.RED -> p.red
@@ -205,7 +203,7 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
         val innerX = g.center.x + (radius - lineLength) * cosR
         val innerY = g.center.y + (radius - lineLength) * sinR
         val color = when (speedBand(tickKmh)) {
-            SpeedBand.BRIGHT_GREEN -> p.brightGreen
+            SpeedBand.BRIGHT_GREEN -> p.purple
             SpeedBand.GREEN -> p.green
             SpeedBand.AMBER -> p.amber
             SpeedBand.RED -> p.red
@@ -227,7 +225,8 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.drawBehind {
-            drawCircle(Color.Black.copy(alpha = 0.35f), radius = size.minDimension * 0.45f)
+            // Fixed radius so the backdrop does not resize with the digit count.
+            drawCircle(Color.Black.copy(alpha = 0.35f), radius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx())
         },
     ) {
         Text(
@@ -261,11 +260,12 @@ private const val MAJOR_TICK_STEP_KMH = 10f
 private const val DOT_COUNT = 36
 private const val TICK_STEP_KMH = 5f
 private const val SPEEDOMETER_INSET = 20f
-private const val TRACK_WIDTH = 8f
-private const val ARC_STROKE_WIDTH = 14f
+private const val TRACK_WIDTH = 12f
+private const val ARC_STROKE_WIDTH = 20f
 private const val DOT_OFFSET_PX = 4f
 private const val TICK_LINE_LENGTH_PX = 16f
 private const val TICK_LINE_LENGTH_LONG_PX = 24f
 private const val TICK_LINE_STROKE_PX = 3.5f
 private val RING_BEZEL_DIAMETER = 216.dp
 private val RING_BEZEL_BORDER_WIDTH: Dp = 2.dp
+private const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 65f
