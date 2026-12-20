@@ -5,13 +5,19 @@ import android.view.WindowManager
 
 /**
  * Keeps the [Presentation] visible when the phone locks so the car screen is not
- * covered by the keyguard (PR #92 rationale).
+ * covered by the keyguard.
  *
- * Uses [FLAG_SHOW_WHEN_LOCKED] only: it draws the window above the keyguard
- * without dismissing the keyguard itself. [FLAG_DISMISS_KEYGUARD] is
- * intentionally not used because it can unlock the phone from the car-side
- * window, which is a behaviour change on top of PR #92's intent for a device
- * that sits in a car.
+ * Uses [FLAG_SHOW_WHEN_LOCKED] plus [FLAG_DISMISS_KEYGUARD] for the owner-approved
+ * experiment described below. [FLAG_SHOW_WHEN_LOCKED] alone was not enough on the
+ * test Xiaomi/Android 14 ROM: with build 8073319e the car feed showed the phone
+ * lock screen for widget/QS/background launches and returned to Android Auto when
+ * the phone was unlocked. [FLAG_DISMISS_KEYGUARD] forces the presentation above
+ * the keyguard.
+ *
+ * Trade-off accepted for this experiment: [FLAG_DISMISS_KEYGUARD] can dismiss and
+ * possibly unlock the phone from the car-side window. If unlocking the phone is
+ * unacceptable, revert this function and revisit the approach; do not ship the
+ * flag without an explicit owner decision.
  *
  * Both flags are deprecated since API 27 but still honoured for windows, so a
  * note here is enough instead of an opt-in annotation.
@@ -23,6 +29,7 @@ import android.view.WindowManager
  */
 fun Presentation.showAboveKeyguard() {
     window?.addFlags(
-        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+            WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
     )
 }
