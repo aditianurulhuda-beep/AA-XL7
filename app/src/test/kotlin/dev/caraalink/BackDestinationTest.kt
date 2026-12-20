@@ -56,4 +56,10 @@ class BackDestinationTest {
             )
         }
     }
+
+    @Test
+    fun connectedDashboardBackGoesHomeAndClearsFlag() {
+        assertEquals(Screen.HOME to false, backDestination(fromSettings = true, screen = Screen.HOME_CONNECTED))
+        assertEquals(Screen.HOME to false, backDestination(fromSettings = false, screen = Screen.HOME_CONNECTED))
+    }
 }

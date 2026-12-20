@@ -159,7 +159,7 @@ internal fun RingTitleBlock(
     val context = LocalContext.current
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
     val searchElapsedSec = rememberSearchElapsedSec(p.displayState)
-    StateRing(p.displayState, p.missingText == null, p.onRingTap, p.speedKmhFlow)
+    StateRing(p.displayState, p.missingText == null, p.onRingTap)
     Spacer(Modifier.height(if (portrait) 22.dp else 8.dp))
     Text(
         p.homeTitle,

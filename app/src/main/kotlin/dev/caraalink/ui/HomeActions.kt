@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,6 +38,28 @@ internal fun HomeHintText(hintRes: Int) {
         color = Dash.amber,
         textAlign = TextAlign.Center,
     )
+}
+
+/** Single toggle button (app chevron icon) used on both Home and the connected
+ *  dashboard to switch between them. Same button, same tag (HOME_OPEN_CONNECTED),
+ *  same function in both directions: Home -> dashboard, dashboard -> Home.
+ *  [contentDescriptionRes] lets screen readers announce the right direction
+ *  ("Open dashboard" on Home, "Back to home" on the dashboard). */
+@Composable
+internal fun DashboardToggleButton(
+    onClick: () -> Unit,
+    contentDescriptionRes: Int = R.string.home_open_connected,
+) {
+    OutlinedIconButton(
+        onClick = onClick,
+        modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = stringResource(contentDescriptionRes),
+            tint = Dash.teal,
+        )
+    }
 }
 
 
@@ -80,7 +106,9 @@ fun BrandBar(modifier: Modifier = Modifier) {
 }
 
 
-/** The main and secondary actions; each state offers its own next step. */
+/** The main and secondary actions; each state offers its own next step. The
+ *  "Open dashboard" button is always shown, regardless of connection state,
+ *  so the driver can switch to the connected dashboard at any time. */
 @Composable
 internal fun HomeActions(
     state: HomeState,
@@ -88,8 +116,8 @@ internal fun HomeActions(
 ) {
     val context = LocalContext.current
     when (state) {
-        // READY/SEARCHING/CONNECTING render nothing here (the toggles are
-        // always-visible above); CONNECTED disconnects via the ring tap.
+        // READY/SEARCHING/CONNECTING/CONNECTED render nothing here (the
+        // toggles are always-visible above).
         HomeState.READY, HomeState.SEARCHING, HomeState.CONNECTING, HomeState.CONNECTED -> Unit
         HomeState.NOT_FOUND -> {
             Spacer(Modifier.height(8.dp))
@@ -113,7 +141,6 @@ internal fun HomeActions(
             DashLink(stringResource(R.string.home_try_again), onRetry)
         }
     }
-
 }
 
 

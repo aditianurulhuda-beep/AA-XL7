@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
@@ -24,12 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarDisplayNames
@@ -41,6 +45,55 @@ import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
 
 /**
+ * Standalone connected dashboard page. Owns the GPS speed provider and
+ * renders the dashboard under the shared top bar with back/settings.
+ */
+@Composable
+fun HomeConnectedPage(
+    connection: ConnectionSnapshot,
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val context = LocalContext.current
+    val speedProvider = remember(context) { SpeedProvider(context) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(speedProvider, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> speedProvider.start()
+                Lifecycle.Event.ON_STOP -> speedProvider.stop()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            speedProvider.start()
+        }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            speedProvider.stop()
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .dashGlow()
+            .systemBarsPadding(),
+    ) {
+        DashTopBar(
+            onOpenSettings = onOpenSettings,
+            onOpenConnected = onBack,
+            toggleContentDescriptionRes = R.string.home_back_to_home,
+        )
+        HomeConnectedScreen(
+            connection = connection,
+            speedKmhFlow = speedProvider.speedKmh,
+        )
+    }
+}
+
+/**
  * Halaman home saat connected: 4 indikator lingkaran (tilt LR, tilt FB, kompas, speedometer)
  * + nama mobil di bawah speedometer. Portrait = atas ke bawah, landscape = kiri ke kanan.
  */
@@ -48,7 +101,6 @@ import kotlinx.coroutines.flow.StateFlow
 fun HomeConnectedScreen(
     connection: ConnectionSnapshot,
     speedKmhFlow: StateFlow<Float>,
-    onDisconnect: () -> Unit,
 ) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -78,12 +130,12 @@ fun HomeConnectedScreen(
         } else {
             PortraitIndicators(indicators)
         }
-        // Tombol disconnect dan zeroing di bawah tombol settings di top bar.
+        // Tombol toggle dasbor <-> home dipindah ke DashTopBar (HomeConnectedPage)
+        // agar selaras vertikal dengan tombol settings.
         Column(
             modifier = Modifier.align(Alignment.TopEnd),
             horizontalAlignment = Alignment.End,
         ) {
-            DisconnectRing(onClick = onDisconnect)
             OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier
