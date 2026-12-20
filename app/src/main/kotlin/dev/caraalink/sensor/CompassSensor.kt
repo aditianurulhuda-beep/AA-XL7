@@ -5,13 +5,23 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Membaca magnetometer + accelerometer dan menyediakan heading kompas (0..360, 0° = Utara).
- * Pemanggil memegang start/stop (sama seperti SpeedProvider).
+ * Membaca rotation vector (sensor terfusi, seperti Google Maps) dan menyediakan
+ * heading kompas (0..360, 0° = Utara). Rotation vector menggabungkan
+ * accelerometer, gyroscope dan magnetometer, sehingga heading lebih halus dan
+ * stabil dibanding membaca magnetometer + accelerometer mentah.
+ *
+ * Heading dihitung dari orientasi terfusi, sehingga stabil saat ponsel
+ * dimiringkan (pitch). Saat sumbu X perangkat hampir vertikal (ponsel di
+ * sisinya) arah maju di bidang Y-Z ~0; sampel seperti itu dilewati agar
+ * needle tidak snap ke Utara, dan heading sebelumnya dipertahankan.
+ *
+ * Pemanggil memegang start/stop (sama seperti SpeedProvider dan GyroSensor).
  */
 class CompassSensor(private val context: Context) {
 
@@ -23,83 +33,62 @@ class CompassSensor(private val context: Context) {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }
 
-    private val accelerometer: Sensor? by lazy {
-        sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-    }
-    private val magnetometer: Sensor? by lazy {
-        sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+    private val rotationVectorSensor: Sensor? by lazy {
+        sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
     }
 
     private var sensorEventListener: SensorEventListener? = null
     private var registered = false
-    private var lastAccelerometer: FloatArray? = null
-    private var lastMagnetometer: FloatArray? = null
 
     fun start() {
         if (registered) return
-        val accSensor = accelerometer
-        val magSensor = magnetometer
-        if (accSensor == null || magSensor == null) return
+        val sensor = rotationVectorSensor
+        if (sensor == null) {
+            Log.w(TAG, "TYPE_ROTATION_VECTOR sensor not available; compass disabled")
+            return
+        }
         val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent) = applyReading(event)
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+                applyOrientation(event.values, displayRotation(context))
+            }
+
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         }
         sensorEventListener = listener
-        val accOk = sensorManager.registerListener(listener, accSensor, SensorManager.SENSOR_DELAY_NORMAL)
-        val magOk = sensorManager.registerListener(listener, magSensor, SensorManager.SENSOR_DELAY_NORMAL)
-        registered = accOk && magOk
+        registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
         if (!registered) {
-            if (accOk) sensorManager.unregisterListener(listener, accSensor)
-            if (magOk) sensorManager.unregisterListener(listener, magSensor)
             sensorEventListener = null
-            lastAccelerometer = null
-            lastMagnetometer = null
+            Log.w(TAG, "Failed to register TYPE_ROTATION_VECTOR listener; compass disabled")
         }
     }
 
-    /** Simpan pembacaan sensor lalu hitung azimuth hanya jika kedua nilai tersedia. */
-    private fun applyReading(event: SensorEvent) {
-        when (event.sensor.type) {
-            Sensor.TYPE_ACCELEROMETER -> lastAccelerometer = event.values.clone()
-            Sensor.TYPE_MAGNETIC_FIELD -> lastMagnetometer = event.values.clone()
-            else -> return
-        }
-        updateHeading()
-    }
-
-    private fun updateHeading() {
-        val acc = lastAccelerometer
-        val mag = lastMagnetometer
-        if (acc == null || mag == null) return
+    /**
+     * Hitung heading dari rotation vector (quaternion) pada orientasi layar
+     * [rotation], lalu perbarui StateFlow. Sampel dengan sumbu X perangkat
+     * hampir vertikal dilewati agar heading sebelumnya dipertahankan.
+     */
+    internal fun applyOrientation(values: FloatArray, rotation: Int) {
         val rotationMatrix = FloatArray(ROTATION_MATRIX_SIZE)
-        if (SensorManager.getRotationMatrix(rotationMatrix, null, acc, mag)) {
-            // Heading absolut (0° = Utara) relatif terhadap atas layar UI saat ini.
-            // Rotation matrix sensor memakai sumbu perangkat (natural portrait),
-            // jadi remap sumbu ke orientasi layar (display rotation) agar atas
-            // layar di portrait maupun landscape menunjuk arah fisik yang sama.
-            val adjustedMatrix = remapToDisplay(rotationMatrix, displayRotation(context))
-            // Sumbu X perangkat hampir vertikal (ponsel dijepit menyamping): arah
-            // maju di bidang Y-Z ~0, jadi pertahankan heading sebelumnya.
-            if (hasUsableHeading(adjustedMatrix)) {
-                _heading.value = filter.update(headingFromRotationMatrix(adjustedMatrix))
-            }
+        SensorManager.getRotationMatrixFromVector(rotationMatrix, values)
+        val displayMatrix = remapToDisplay(rotationMatrix, rotation)
+        // Sumbu X perangkat hampir vertikal (ponsel di sisinya): arah maju di
+        // bidang Y-Z ~0, jadi pertahankan heading sebelumnya agar tidak snap ke Utara.
+        if (hasUsableHeading(displayMatrix)) {
+            _heading.value = filter.update(headingFromRotationMatrix(displayMatrix))
         }
     }
 
     fun stop() {
-        sensorEventListener?.let { listener ->
-            sensorManager.unregisterListener(listener, accelerometer)
-            sensorManager.unregisterListener(listener, magnetometer)
-        }
+        sensorEventListener?.let { sensorManager.unregisterListener(it) }
         sensorEventListener = null
         registered = false
-        lastAccelerometer = null
-        lastMagnetometer = null
         filter.reset()
         _heading.value = 0f
     }
 
     private companion object {
+        const val TAG = "CompassSensor"
         const val ROTATION_MATRIX_SIZE = 16
     }
 }
