@@ -30,9 +30,9 @@ internal const val SPEEDOMETER_LOW_BAND_KMH = 43f
 internal const val SPEEDOMETER_AMBER_THRESHOLD_KMH = 100f
 
 /** Shared readout backdrop radius (dp). */
-internal const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 65f
+internal const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 70f
 /** Shared cruise icon size (dp). */
-internal const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 40f
+internal const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 52f
 
 /** Debug mock cycle: 0 → 120 → 0 km/h over [MOCK_CYCLE_DURATION_MS]. */
 internal const val MOCK_MAX_SPEED_KMH = 120f

@@ -118,7 +118,7 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float) {
         val geometry = speedometerGeometry()
         drawCircle(palette.discBrush, center = geometry.center, radius = geometry.discRadius)
         val backdropRadius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx()
-        drawCircle(Color.Black.copy(alpha = 0.35f), center = geometry.center, radius = backdropRadius)
+        drawCircle(Color.Black.copy(alpha = 0.6f), center = geometry.center, radius = backdropRadius)
         drawTrack(geometry, palette, displaySpeed)
         drawTickDots(geometry, palette, displaySpeed)
     }
@@ -183,6 +183,15 @@ private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, sp
         SpeedBand.RED -> p.red
     }
     if (sweep > MIN_SWEEP_ANGLE) {
+        drawArc(
+            Color.Black.copy(alpha = 0.5f),
+            SPEEDOMETER_START_ANGLE,
+            sweep,
+            false,
+            g.topLeft,
+            g.arcSize,
+            style = Stroke(g.strokeWidth + ARC_OUTLINE_EXTRA_WIDTH, cap = StrokeCap.Round),
+        )
         drawArc(
             color,
             SPEEDOMETER_START_ANGLE,
@@ -276,6 +285,7 @@ private const val TICK_STEP_KMH = 5f
 private const val SPEEDOMETER_INSET = 20f
 private const val TRACK_WIDTH = 12f
 private const val ARC_STROKE_WIDTH = 20f
+private const val ARC_OUTLINE_EXTRA_WIDTH = 4f
 private const val DOT_OFFSET_PX = 4f
 private const val TICK_LINE_LENGTH_PX = 16f
 private const val TICK_LINE_LENGTH_LONG_PX = 24f

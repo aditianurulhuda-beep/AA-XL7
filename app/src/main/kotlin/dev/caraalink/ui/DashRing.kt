@@ -219,6 +219,7 @@ private val SPEEDOMETER_INSET = 20.dp
 private val SPEEDOMETER_TICK_LENGTH = 12.dp
 private val SPEEDOMETER_TICK_STROKE_WIDTH = 1.5.dp
 private const val SPEEDOMETER_MIN_SWEEP_DEGREES = 0.5f
+private const val ARC_OUTLINE_EXTRA_WIDTH = 4f
 private const val SPEEDOMETER_TICK_START_KMH = 30
 private const val SPEEDOMETER_TICK_END_KMH = 180
 private const val SPEEDOMETER_TICK_STEP_KMH = 30
@@ -323,7 +324,7 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
             radius = diameter / 2f + strokeWidth / 2f
         )
         drawCircle(
-            Color.Black.copy(alpha = 0.35f),
+            Color.Black.copy(alpha = 0.6f),
             center = center,
             radius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx(),
         )
@@ -342,6 +343,15 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
         // Progress arc based on speed
         val sweepAngle = speedArcFraction(speedKmh) * SPEEDOMETER_SWEEP_DEGREES
         if (sweepAngle > SPEEDOMETER_MIN_SWEEP_DEGREES) {
+            drawArc(
+                Color.Black.copy(alpha = 0.5f),
+                SPEEDOMETER_START_ANGLE,
+                sweepAngle,
+                false,
+                topLeft,
+                arcSize,
+                style = Stroke(strokeWidth + ARC_OUTLINE_EXTRA_WIDTH, cap = StrokeCap.Round)
+            )
             drawArc(
                 arcColor,
                 SPEEDOMETER_START_ANGLE,
