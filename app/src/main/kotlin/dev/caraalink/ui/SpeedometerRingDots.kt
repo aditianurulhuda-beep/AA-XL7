@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -99,7 +101,6 @@ fun SpeedometerRingDots(
     ) {
         SpeedometerDotsCanvas(displaySpeed = displaySpeed)
         SpeedometerDotsLabel(displaySpeed)
-        CruiseControlMarker(displaySpeed)
     }
 }
 
@@ -229,6 +230,18 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
             drawCircle(Color.Black.copy(alpha = 0.35f), radius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx())
         },
     ) {
+        if (speedKmh >= CRUISE_CONTROL_MIN_SPEED_KMH) {
+            Icon(
+                painter = painterResource(R.drawable.ic_cruise_control),
+                contentDescription = null,
+                tint = Dash.ringReadout,
+                modifier = Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp),
+            )
+        } else {
+            // Placeholder keeps the readout position stable.
+            Spacer(Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp))
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = speedKmh.toInt().toString(),
             fontSize = 56.sp,
@@ -268,4 +281,5 @@ private const val TICK_LINE_LENGTH_LONG_PX = 24f
 private const val TICK_LINE_STROKE_PX = 3.5f
 private val RING_BEZEL_DIAMETER = 216.dp
 private val RING_BEZEL_BORDER_WIDTH: Dp = 2.dp
+private const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 40f
 private const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 65f
