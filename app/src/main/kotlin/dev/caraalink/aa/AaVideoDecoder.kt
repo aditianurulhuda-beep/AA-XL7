@@ -43,8 +43,13 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
     /** True once [stop] ran; new feeds are rejected instead of piling up. */
     private var stopping = false
 
+    /**
+     * Starts decoding into [surface]. Returns true only when the codec is live.
+     * A MediaCodec failure is rolled back by [failStart] and returns false,
+     * so the caller can retry instead of holding a dead decoder instance.
+     */
     @Synchronized
-    fun start(surface: Surface) {
+    fun start(surface: Surface): Boolean {
         stop()
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height)
         val c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
@@ -55,7 +60,7 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
             format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
         }
         val t = HandlerThread("AaVideoDecoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
-        try {
+        return try {
             // Async mode: callbacks deliver input/output buffers on the handler's looper.
             c.setCallback(callback, Handler(t.looper))
             c.configure(format, surface, null, 0)
@@ -72,13 +77,17 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
                 stopping = false
             }
             c.start()
+            true
         } catch (e: IllegalStateException) {
             // Also covers MediaCodec.CodecException.
             failStart(c, t, e)
+            false
         } catch (e: IOException) {
             failStart(c, t, e)
+            false
         } catch (e: IllegalArgumentException) {
             failStart(c, t, e)
+            false
         }
     }
 
