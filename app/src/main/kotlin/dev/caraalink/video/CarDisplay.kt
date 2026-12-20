@@ -1,5 +1,6 @@
 package dev.caraalink.video
 
+import android.annotation.SuppressLint
 import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -15,23 +16,18 @@ import android.view.MotionEvent
 import android.view.Surface
 
 /**
- * Owns what the car sees. One presentation virtual display renders into
- * the encoder's surface and shows Android Auto or a status screen. It is
- * public so its Presentation can show while the app is in the background
- * (e.g. after a widget-only connect).
+ * Owns what the car sees. One private presentation virtual display renders
+ * into the encoder's surface and shows Android Auto or a status screen. This
+ * matches upstream AA-Bridge: no PUBLIC flag, so the keyguard has no window
+ * on the car display. The feed is not frozen: the decoder keeps running so
+ * the car gets live AA even while the phone is locked. The private display is
+ * what keeps the lock screen off the car; there is no static last frame.
  *
- * Lock-screen suppression is handled per-presentation via
- * [showAboveKeyguard] in AaCarPresentation and CarStatusPresentation, so the
- * car keeps showing Android Auto / the status screen even when the phone locks
- * (PR #92 rationale).
- *
- * Widget-only connect works through dev.caraalink.widget.WidgetStarterActivity:
- * the widget tap is routed through a short-lived Activity so the Android 12+
- * foreground-service start is allowed, then the service shows its Presentation
- * on this display. The Activity does not need to stay alive, so the phone is
- * not blocked.
+ * The display is owned by the foreground service. With no focused Activity
+ * task (widget-only/background) the system may not show it; that case is out
+ * of scope for this test. Normal launcher/open-from-app behavior is the
+ * target.
  * All work happens on the main thread.
- * See PR #89 and PR #92.
  */
 class CarDisplay(
     private val context: Context,
@@ -50,7 +46,14 @@ class CarDisplay(
         private set
     private var touchDownAt = 0L
 
-    /** Point the car display at a (new) encoder surface of [w]x[h]. */
+    /**
+     * Point the car display at a (new) encoder surface of [w]x[h].
+     *
+     * The flags constant is 0 on purpose: a private display, exactly upstream.
+     * Lint's WrongConstant requires at least one flag and cannot express that
+     * intent, so the single call is annotated here.
+     */
+    @SuppressLint("WrongConstant")
     fun attach(surface: Surface, w: Int, h: Int) = main.post {
         val dpi = (minOf(w, h) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
             .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
@@ -158,20 +161,12 @@ class CarDisplay(
 
     internal companion object {
         /**
-         * Presentation display with the PUBLIC flag so the Presentation can be
-         * shown even while the app is in the background and no Activity task is
-         * focused (e.g. widget-only connect, foreground-service-owned virtual
-         * display). Without PUBLIC the display is private and KeyguardDisplayManager
-         * refuses to show it unless the app's task is focused -- which left the
-         * car screen black for widget-only connect and for AA video.
-         *
-         * Lock-screen suppression is handled per-presentation via
-         * [showAboveKeyguard] in AaCarPresentation and CarStatusPresentation
-         * (see PR #92 rationale).
+         * Deliberately 0, matching upstream AA-Bridge: a private virtual
+         * display. No PUBLIC/PRESENTATION/OWN_CONTENT_ONLY. This keeps the
+         * keyguard off the car display; the tradeoff is that the presentation
+         * may not be visible while the app has no focused task
+         * (widget-only/background), which this test does not support.
          */
-        const val VIRTUAL_DISPLAY_FLAGS: Int =
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
+        const val VIRTUAL_DISPLAY_FLAGS: Int = 0
     }
 }

@@ -243,8 +243,13 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
 
     // Testers report car blackouts on screen lock; this puts the lock next to them in the log.
     private val screenReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) =
+        override fun onReceive(context: Context, intent: Intent) {
+            // Screen/lock events are logged for diagnostics only. The decoded feed
+            // stays live and the private car display keeps the keyguard off the car
+            // screen; do not freeze or restart the decoder here, or maps would stop
+            // updating while the phone is locked.
             phoneLog.log(intent.action.orEmpty().substringAfterLast('.'))
+        }
     }
 
     // Passive research capture: log Bluetooth AVRCP / media-button key events so

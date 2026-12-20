@@ -2,6 +2,7 @@ package dev.caraalink.link
 
 import android.content.Context
 import android.os.Handler
+import android.view.Surface
 import dev.caraalink.aa.AaReconnectBus
 import dev.caraalink.aa.AaServiceDiscovery
 import dev.caraalink.aa.AaSessionProbe
@@ -42,6 +43,9 @@ class AaSessionController(
 
     private var aaDecoder: AaVideoDecoder? = null
 
+    /** Resolution the current AA presentation was built for, used when resuming the decoder. */
+    private var aaResolution: Pair<Int, Int>? = null
+
     // `active` is null between an old probe stopping and the new one starting on the thread
     // below, so two calls could race through; this flag closes that gap.
     @Volatile private var openingAa = false
@@ -81,6 +85,7 @@ class AaSessionController(
         pollThread = null
         aaDecoder?.stop()
         aaDecoder = null
+        aaResolution = null
     }
 
     /** A restarted head unit invalidated the AA session: allow a fresh open and reset watchdog backoff. */
@@ -319,6 +324,7 @@ class AaSessionController(
         // a full reconnect, so arm the bus Settings signals through.
         AaReconnectBus.onVideoSettingsChanged = { restartAaSession("video settings changed") }
         val config = AaServiceDiscovery.configFromSettings(context)
+        aaResolution = config.resolution.width to config.resolution.height
         val fillMode = AppSettings.aaFillMode(context)
         logger.log(
             "AA config: resolution=${config.resolution.width}x${config.resolution.height} " +
@@ -335,10 +341,7 @@ class AaSessionController(
             margin = config.widthMargin to config.heightMargin,
             onSurface = { surface ->
                 if (surface != null) {
-                    val dec = AaVideoDecoder(config.resolution.width, config.resolution.height)
-                    dec.start(surface)
-                    aaDecoder = dec
-                    myProbe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal) }
+                    ensureDecoder(surface, myProbe)
                 } else {
                     // End the session for real when leaving AA, not on a restart's teardown.
                     if (display.mode != CarDisplay.Mode.AA && AaSessionProbe.active === myProbe) {
@@ -354,6 +357,30 @@ class AaSessionController(
         )
     }
 
+    /**
+     * Starts the decoder that renders AA frames into the car presentation's
+     * surface. Idempotent: a running decoder is left alone, so the feed stays
+     * live (including while the phone is locked) without rebuilding the
+     * presentation or disturbing the AA session.
+     */
+    private fun ensureDecoder(surface: Surface, probe: AaSessionProbe?) {
+        if (aaDecoder != null) return
+        val resolution = aaResolution
+            ?: AaServiceDiscovery.configFromSettings(context).resolution.let { it.width to it.height }
+        val (w, h) = resolution
+        val dec = AaVideoDecoder(w, h)
+        dec.start(surface)
+        aaDecoder = dec
+        probe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal) }
+    }
+
+    /**
+     * There is deliberately no phone-lock feed freeze. The decoded AA feed
+     * stays live and the private car display keeps the keyguard off the car
+     * screen. Freezing would show a static last frame, which is wrong for
+     * live navigation/maps. Screen events are still logged by the foreground
+     * service for diagnostics, but they do not stop or restart the decoder.
+     */
     private companion object {
         private const val AA_WATCHDOG_CHECK_MS = 5_000L
         private const val AA_WATCHDOG_STALL_MS = 10_000L
