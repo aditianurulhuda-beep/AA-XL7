@@ -5,6 +5,7 @@ import android.content.Intent
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.service.ServiceStartApi
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 
@@ -46,7 +47,11 @@ fun startLan(context: Context) {
 internal fun stopLink(context: Context) {
     val intent = Intent(context, UsbLinkForegroundService::class.java)
         .setAction(UsbLinkForegroundService.ACTION_STOP)
-    context.startService(intent)
+    if (ServiceStartApi.requiresForeground(UsbLinkForegroundService.ACTION_STOP)) {
+        context.startForegroundService(intent)
+    } else {
+        context.startService(intent)
+    }
 }
 
 /** Opens the system settings for one guided-flow step; false when nothing could be opened. */
