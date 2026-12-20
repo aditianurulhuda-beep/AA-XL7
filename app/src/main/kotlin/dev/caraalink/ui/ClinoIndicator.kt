@@ -60,11 +60,15 @@ private const val AIRCRAFT_WING_HALF_RATIO = 0.42f
 private const val AIRCRAFT_VERTICAL_LEN_RATIO = 0.07f
 private const val AIRCRAFT_CENTER_RADIUS_RATIO = 0.02f
 private const val AIRCRAFT_CENTER_STROKE_WIDTH = 1.5f
-private const val SLIP_SKID_WIDTH_RATIO = 0.35f
+private const val SLIP_SKID_WIDTH_RATIO = 0.45f
 private const val SLIP_SKID_HEIGHT_RATIO = 0.06f
 private const val SLIP_SKID_TOP_RATIO = 0.82f
-private const val SLIP_SKID_BALL_RADIUS_RATIO = 0.35f
-private const val SLIP_SKID_BALL_TRAVEL_RATIO = 0.25f
+private const val SLIP_SKID_BALL_RADIUS_RATIO = 0.45f
+private const val SLIP_SKID_BALL_TRAVEL_RATIO = 0.4f
+// Roll kecil sudah menggeser bola jauh; batas penuh tercapai di ~15 derajat.
+private const val SLIP_SKID_FULL_SCALE_DEGREES = 15f
+private const val SLIP_SKID_TICK_TOP_RATIO = 0.2f
+private const val SLIP_SKID_TICK_BOTTOM_RATIO = 0.8f
 
 @Composable
 fun ClinoIndicator(
@@ -188,7 +192,19 @@ fun ClinoIndicator(
                 cornerRadius = CornerRadius(pillH / 2f, pillH / 2f),
                 style = Stroke(width = LINE_STROKE_WIDTH),
             )
-            val ballX = cx + (safeTiltLr / MAX_TILT_DEGREES) * (pillW * SLIP_SKID_BALL_TRAVEL_RATIO)
+            // Garis referensi kiri-tengah-kanan agar pergeseran kecil tetap terbaca.
+            for (tick in listOf(-1f, 0f, 1f)) {
+                val tickX = cx + tick * (pillW * SLIP_SKID_BALL_TRAVEL_RATIO)
+                drawLine(
+                    color = white,
+                    start = Offset(tickX, pillTop + pillH * SLIP_SKID_TICK_TOP_RATIO),
+                    end = Offset(tickX, pillTop + pillH * SLIP_SKID_TICK_BOTTOM_RATIO),
+                    strokeWidth = 1f,
+                    cap = StrokeCap.Round,
+                )
+            }
+            val normalizedRoll = (safeTiltLr / SLIP_SKID_FULL_SCALE_DEGREES).coerceIn(-1f, 1f)
+            val ballX = cx + normalizedRoll * (pillW * SLIP_SKID_BALL_TRAVEL_RATIO)
             drawCircle(
                 color = white,
                 radius = pillH * SLIP_SKID_BALL_RADIUS_RATIO,
