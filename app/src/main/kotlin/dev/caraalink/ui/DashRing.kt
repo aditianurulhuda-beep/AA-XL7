@@ -294,8 +294,8 @@ fun SpeedometerRing(
 @Composable
 private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
     val trackColor = Dash.track.copy(alpha = 0.3f)
-    val disc1 = Dash.ringDisc1
-    val disc2 = Dash.ringDisc2
+    // Fill speedometer disc with the same blue gradient as the compass.
+    val discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK))
     val tickColor = Dash.ringReadout.copy(alpha = 0.5f)
 
     Canvas(Modifier.fillMaxSize()) {
@@ -309,7 +309,7 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
 
         // Background disc
         drawCircle(
-            Brush.radialGradient(listOf(disc1, disc2)),
+            discBrush,
             center = center,
             radius = diameter / 2f + strokeWidth / 2f
         )

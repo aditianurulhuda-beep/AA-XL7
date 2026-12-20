@@ -116,7 +116,7 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float) {
 
 @Composable
 private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
-    discBrush = Brush.radialGradient(listOf(Dash.ringDisc1, Dash.ringDisc2)),
+    discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK)),
     trackColor = Dash.track.copy(alpha = TRACK_ALPHA),
     green = Dash.success,
     amber = Dash.amber,
