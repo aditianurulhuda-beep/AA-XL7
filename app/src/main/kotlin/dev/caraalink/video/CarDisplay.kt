@@ -21,14 +21,15 @@ import android.view.Surface
  * (e.g. after a widget-only connect).
  *
  * Lock-screen suppression is handled per-presentation via
- * FLAG_SHOW_WHEN_LOCKED / FLAG_DISMISS_KEYGUARD in AaCarPresentation and
- * CarStatusPresentation, so the car keeps showing Android Auto / the status
- * screen even when the phone locks (PR #92 rationale).
+ * [showAboveKeyguard] in AaCarPresentation and CarStatusPresentation, so the
+ * car keeps showing Android Auto / the status screen even when the phone locks
+ * (PR #92 rationale).
+ *
  * Widget-only connect works through dev.caraalink.widget.WidgetStarterActivity:
  * the widget tap is routed through a short-lived Activity so the Android 12+
  * foreground-service start is allowed, then the service shows its Presentation
- * on this private display. The Activity does not need to stay alive, so the
- * phone is not blocked.
+ * on this display. The Activity does not need to stay alive, so the phone is
+ * not blocked.
  * All work happens on the main thread.
  * See PR #89 and PR #92.
  */
@@ -165,8 +166,8 @@ class CarDisplay(
          * car screen black for widget-only connect and for AA video.
          *
          * Lock-screen suppression is handled per-presentation via
-         * FLAG_SHOW_WHEN_LOCKED / FLAG_DISMISS_KEYGUARD in
-         * AaCarPresentation and CarStatusPresentation (see PR #92 rationale).
+         * [showAboveKeyguard] in AaCarPresentation and CarStatusPresentation
+         * (see PR #92 rationale).
          */
         const val VIRTUAL_DISPLAY_FLAGS: Int =
             DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
