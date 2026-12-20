@@ -244,7 +244,7 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
             Icon(
                 painter = painterResource(R.drawable.ic_cruise_control),
                 contentDescription = null,
-                tint = Dash.ringReadout,
+                tint = Dash.cruiseAccent,
                 modifier = Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp),
             )
         } else {

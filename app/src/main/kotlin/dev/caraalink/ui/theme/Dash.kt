@@ -53,6 +53,9 @@ internal interface DashColors {
      * still used for the readout itself.
      */
     val ringReadout: Color
+    /** Accent colour for the cruise-control icon. Deliberately distinct from
+     *  every speed band colour so the icon never reads as "not available". */
+    val cruiseAccent: Color
 }
 
 /** "Savanna Ivory" palette: warm ivory background, khaki accent, charcoal text. */
@@ -87,6 +90,7 @@ internal object SavannaIvory : DashColors {
     // Near-white on the dark disc, matching the night palette's readout so the
     // speedometer looks the same in both themes.
     override val ringReadout = Color(0xFFE8EAED)
+    override val cruiseAccent = Color(0xFF80DEEA)
 }
 
 /** "Google Maps Night" palette: deep blue-grey backgrounds, teal accents, warm highlights. */
@@ -120,6 +124,7 @@ internal object GoogleMapsNight : DashColors {
     override val ringDisc1 = Color(0xFF2C3038)
     override val ringDisc2 = Color(0xFF121518)
     override val ringReadout = Color(0xFFE8EAED)
+    override val cruiseAccent = Color(0xFF80DEEA)
 }
 
 /** The palette [AaBridgeTheme] installs for the current theme mode. */
