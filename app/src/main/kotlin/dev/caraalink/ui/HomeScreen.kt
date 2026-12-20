@@ -3,7 +3,6 @@ package dev.caraalink.ui
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -228,15 +227,10 @@ private fun HomeScreenContent(
             .dashGlow()
             .systemBarsPadding(),
     ) {
-        DashTopBar(onOpenSettings = layout.onOpenSettings)
-        // Tombol toggle Home <-> dasbor ditempatkan di kanan atas, seragam
-        // dengan posisinya di halaman dasbor connected.
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.TopEnd,
-        ) {
-            DashboardToggleButton(onClick = layout.onOpenConnected)
-        }
+        DashTopBar(
+            onOpenSettings = layout.onOpenSettings,
+            onOpenConnected = layout.onOpenConnected,
+        )
         if (isLandscape) {
             HomeLandscapeLayout(layout)
         } else {

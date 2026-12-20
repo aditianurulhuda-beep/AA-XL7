@@ -162,9 +162,15 @@ fun Byline(modifier: Modifier = Modifier) {
     )
 }
 
-/** "AA BRIDGE" wordmark with the settings gear; optional back arrow for sub-pages like connected Home. */
+/** "AA BRIDGE" wordmark with the settings gear; optional back arrow and/or
+ *  the dashboard toggle chevron on the right. All right-side actions share
+ *  the same Row so they stay perfectly aligned vertically. */
 @Composable
-fun DashTopBar(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
+fun DashTopBar(
+    onOpenSettings: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    onOpenConnected: (() -> Unit)? = null,
+) {
     Row(
         Modifier.fillMaxWidth().padding(
             start = if (onBack != null) 4.dp else 24.dp,
@@ -188,11 +194,16 @@ fun DashTopBar(onOpenSettings: () -> Unit, onBack: (() -> Unit)? = null) {
                 Wordmark()
             }
         }
-        OutlinedIconButton(
-            onClick = onOpenSettings,
-            modifier = Modifier.padding(8.dp).testTag(UiTags.HOME_SETTINGS),
-        ) {
-            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedIconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.padding(8.dp).testTag(UiTags.HOME_SETTINGS),
+            ) {
+                Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
+            }
+            if (onOpenConnected != null) {
+                DashboardToggleButton(onClick = onOpenConnected)
+            }
         }
     }
 }

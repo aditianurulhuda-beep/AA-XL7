@@ -81,11 +81,14 @@ fun HomeConnectedPage(
             .dashGlow()
             .systemBarsPadding(),
     ) {
-        DashTopBar(onOpenSettings = onOpenSettings, onBack = onBack)
+        DashTopBar(
+            onOpenSettings = onOpenSettings,
+            onBack = onBack,
+            onOpenConnected = onBack,
+        )
         HomeConnectedScreen(
             connection = connection,
             speedKmhFlow = speedProvider.speedKmh,
-            onBack = onBack,
         )
     }
 }
@@ -98,7 +101,6 @@ fun HomeConnectedPage(
 fun HomeConnectedScreen(
     connection: ConnectionSnapshot,
     speedKmhFlow: StateFlow<Float>,
-    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -128,13 +130,12 @@ fun HomeConnectedScreen(
         } else {
             PortraitIndicators(indicators)
         }
-        // Tombol toggle dasbor <-> home di kanan atas top bar, menggunakan
-        // icon dashboard yang sama dengan tombol di halaman utama.
+        // Tombol toggle dasbor <-> home dipindah ke DashTopBar (HomeConnectedPage)
+        // agar selaras vertikal dengan tombol settings.
         Column(
             modifier = Modifier.align(Alignment.TopEnd),
             horizontalAlignment = Alignment.End,
         ) {
-            DashboardToggleButton(onClick = onBack)
             OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier
