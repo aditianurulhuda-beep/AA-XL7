@@ -11,12 +11,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +33,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -104,6 +101,7 @@ fun SpeedometerRingDots(
     ) {
         SpeedometerDotsCanvas(displaySpeed = displaySpeed)
         SpeedometerDotsLabel(displaySpeed)
+        CruiseControlMarker(displaySpeed)
     }
 }
 
@@ -240,15 +238,6 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
             letterSpacing = (-1.5).sp,
             textAlign = TextAlign.Center,
         )
-        // selalu alokir ruang agar kemunculan icon cruise control tidak geser teks
-        Box(Modifier.size(20.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_cruise_control),
-                contentDescription = null,
-                tint = if (speedKmh >= CRUISE_CONTROL_MIN_SPEED_KMH) Dash.successBright else Color.Transparent,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
         Spacer(Modifier.height(2.dp))
         Text(
             text = stringResource(R.string.speedometer_unit),

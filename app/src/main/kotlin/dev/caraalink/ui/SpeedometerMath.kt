@@ -51,6 +51,13 @@ internal fun speedArcFraction(speedKmh: Float): Float =
     (speedKmh / SPEEDOMETER_MAX_KMH).coerceIn(0f, 1f)
 
 /**
+ * Angle in degrees on the arc for [speedKmh], measured clockwise from 3 o'clock
+ * (the same convention used when drawing the arc).
+ */
+internal fun speedArcAngleDeg(speedKmh: Float): Float =
+    SPEEDOMETER_START_ANGLE + speedArcFraction(speedKmh) * SPEEDOMETER_SWEEP_DEGREES
+
+/**
  * Mock speed [elapsedMs] into the cycle: triangle wave 0 → [MOCK_MAX_SPEED_KMH]
  * → 0 over [MOCK_CYCLE_DURATION_MS], repeating.
  */
