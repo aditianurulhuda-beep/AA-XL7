@@ -212,7 +212,12 @@ class CarSession(
      */
     private fun invalidateAaSessionForHeadUnitRestart() {
         logger.log("Invalidating stale AA session due to head unit restart")
-        AaSessionProbe.active?.stop()
+        // Wait for the old probe's socket teardown so a fresh handshake
+        // doesn't connect over a still-open port 5277 (observed: port
+        // refused / "Already connected" on reconnect). Use the companion
+        // helper so an in-flight teardown (active already cleared to null)
+        // is also awaited, not just the live probe.
+        AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
         // Reset the flag so openAndroidAuto() is allowed to run again on the
         // next CONFIG_CAPTURE / transport open, and the watchdog backoff so
         // the new session isn't immediately killed.
@@ -341,6 +346,9 @@ class CarSession(
         internal const val SERVER_POLL_MS = 2_000L
 
         private const val LOST_SERVER_MS = 30_000L
+
+        /** How long to wait for a stale AA probe's socket teardown before a fresh handshake. */
+        private const val AA_PROBE_TEARDOWN_TIMEOUT_MS = 5_000L
 
         private const val MAX_INTERNAL_RECONNECT_ATTEMPTS = 3
         private const val INTERNAL_RECONNECT_BASE_DELAY_MS = 2_000L
