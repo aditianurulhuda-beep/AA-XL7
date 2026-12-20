@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -218,7 +219,12 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
 @Composable
 private fun SpeedometerDotsLabel(speedKmh: Float) {
     val readoutColor = Dash.ringReadout
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.drawBehind {
+            drawCircle(Color.Black.copy(alpha = 0.35f), radius = size.minDimension * 0.45f)
+        },
+    ) {
         Text(
             text = speedKmh.toInt().toString(),
             fontSize = 56.sp,
