@@ -15,15 +15,21 @@ import android.view.MotionEvent
 import android.view.Surface
 
 /**
- * Owns what the car sees. One private presentation virtual display renders into
- * the encoder's surface and shows Android Auto or a status screen. It is private
- * so the system lock screen (KeyguardDisplayManager) does not cover the car
- * display when the phone locks.
+ * Owns what the car sees. One presentation virtual display renders into
+ * the encoder's surface and shows Android Auto or a status screen. It is
+ * public so its Presentation can show while the app is in the background
+ * (e.g. after a widget-only connect).
+ *
+ * Lock-screen suppression is handled per-presentation via
+ * [showAboveKeyguard] in AaCarPresentation and CarStatusPresentation, so the
+ * car keeps showing Android Auto / the status screen even when the phone locks
+ * (PR #92 rationale).
+ *
  * Widget-only connect works through dev.caraalink.widget.WidgetStarterActivity:
  * the widget tap is routed through a short-lived Activity so the Android 12+
  * foreground-service start is allowed, then the service shows its Presentation
- * on this private display. The Activity does not need to stay alive, so the
- * phone is not blocked.
+ * on this display. The Activity does not need to stay alive, so the phone is
+ * not blocked.
  * All work happens on the main thread.
  * See PR #89 and PR #92.
  */
@@ -152,15 +158,20 @@ class CarDisplay(
 
     internal companion object {
         /**
-         * Private presentation display: no PUBLIC flag so the system lock screen
-         * (KeyguardDisplayManager) skips this display when the phone locks.
-         * The foreground service owns the display and its Presentation; a
-         * widget-only connect only needs WidgetStarterActivity to start the
-         * service, not to keep a task in the foreground. Device-verified on
-         * Xiaomi Android 14 / MIUI + AAISL7 head unit (see PR #92).
+         * Presentation display with the PUBLIC flag so the Presentation can be
+         * shown even while the app is in the background and no Activity task is
+         * focused (e.g. widget-only connect, foreground-service-owned virtual
+         * display). Without PUBLIC the display is private and KeyguardDisplayManager
+         * refuses to show it unless the app's task is focused -- which left the
+         * car screen black for widget-only connect and for AA video.
+         *
+         * Lock-screen suppression is handled per-presentation via
+         * [showAboveKeyguard] in AaCarPresentation and CarStatusPresentation
+         * (see PR #92 rationale).
          */
         const val VIRTUAL_DISPLAY_FLAGS: Int =
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
     }
 }

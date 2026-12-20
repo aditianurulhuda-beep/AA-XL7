@@ -30,6 +30,10 @@ class CarStatusPresentation(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Keep the presentation visible when the phone locks so the car screen
+        // is not covered by the keyguard (PR #92 rationale, without making the
+        // virtual display private).
+        showAboveKeyguard()
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER

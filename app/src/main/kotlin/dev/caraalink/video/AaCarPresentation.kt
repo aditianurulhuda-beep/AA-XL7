@@ -56,6 +56,10 @@ class AaCarPresentation(
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Keep the presentation visible when the phone locks so the car screen
+        // is not covered by the keyguard (PR #92 rationale, without making the
+        // virtual display private).
+        showAboveKeyguard()
         val root = FrameLayout(context).apply { setBackgroundColor(Color.BLACK) }
         val area = FrameLayout(context)
         val texture = TextureView(context)
