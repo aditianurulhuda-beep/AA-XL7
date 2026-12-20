@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import dev.caraalink.service.ServiceStartApi
 import dev.caraalink.service.UsbLinkForegroundService
 
 private const val TAG = "WidgetStarter"
@@ -47,14 +48,20 @@ class WidgetStarterActivity : Activity() {
     private fun startServiceAndFinish() {
         val action = intent.action
         if (action != null) {
+            val serviceIntent = Intent(this, UsbLinkForegroundService::class.java).setAction(action)
             runCatching {
-                startForegroundService(
-                    Intent(this, UsbLinkForegroundService::class.java).setAction(action),
-                )
+                if (ServiceStartApi.requiresForeground(action)) {
+                    startForegroundService(serviceIntent)
+                } else {
+                    // STOP/STANDBY_OFF stop the service without ever calling
+                    // startForeground; the plain start avoids the 5s watchdog
+                    // (ForegroundServiceDidNotStartInTimeException).
+                    startService(serviceIntent)
+                }
             }.onFailure {
                 // Normally unreachable because this Activity is visible, but do
                 // not leave the tap silent if a vendor ROM still refuses it.
-                Log.e(TAG, "startForegroundService($action) refused even from trampoline", it)
+                Log.e(TAG, "startService($action) refused even from trampoline", it)
             }
         }
         finish()

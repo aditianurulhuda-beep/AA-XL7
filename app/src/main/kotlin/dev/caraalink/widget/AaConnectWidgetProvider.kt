@@ -9,6 +9,7 @@ import android.widget.RemoteViews
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionStateHolder
+import dev.caraalink.service.ServiceStartApi
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 
@@ -41,8 +42,13 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
             WidgetUpdater.refreshAll(context)
             return
         }
-        val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(state.connectAction)
-        context.startForegroundService(intent)
+        val action = state.connectAction
+        val serviceIntent = Intent(context, UsbLinkForegroundService::class.java).setAction(action)
+        if (ServiceStartApi.requiresForeground(action)) {
+            context.startForegroundService(serviceIntent)
+        } else {
+            context.startService(serviceIntent)
+        }
         WidgetUpdater.refreshAll(context)
     }
 
