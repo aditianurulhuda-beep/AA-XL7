@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,14 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.repeatOnLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
@@ -50,7 +45,6 @@ import kotlinx.coroutines.delay
 import android.net.wifi.WifiManager
 import android.os.SystemClock
 import androidx.compose.material3.ExperimentalMaterial3Api
-import kotlinx.coroutines.flow.StateFlow
 
 private const val MOCK_SEARCH_DELAY_MS = 2_000L
 private const val MOCK_CONNECT_DELAY_MS = 1_000L
@@ -109,31 +103,6 @@ fun HomeScreen(
     val currentStartConnect by rememberUpdatedState(startConnect)
     var hotspotHint by remember { mutableStateOf(false) }
     val prereqFlow = rememberPrereqFlow(startConnect) { hotspotHint = true }
-
-    // Speed provider for the speedometer ring. Started only while CONNECTED
-    // and the screen is at least STARTED, stopped on ON_STOP and on dispose:
-    // navigating to Settings (or another screen) disposes HomeScreen, and
-    // leaving GPS running there would also stack a second provider on return.
-    val speedProvider = remember(context) { SpeedProvider(context) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val speedometerVisible = displayState == HomeState.CONNECTED
-    DisposableEffect(speedProvider, lifecycle, speedometerVisible) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> if (speedometerVisible) speedProvider.start()
-                Lifecycle.Event.ON_STOP -> speedProvider.stop()
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        if (speedometerVisible && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            speedProvider.start()
-        }
-        onDispose {
-            lifecycle.removeObserver(observer)
-            speedProvider.stop()
-        }
-    }
 
     HomeScreenSideEffects(
         HomeScreenSideEffectsArgs(
@@ -206,11 +175,9 @@ fun HomeScreen(
         homeTitle = homeTitle,
         onRingTap = onRingTap,
         hintRes = hintRes,
-        speedKmhFlow = speedProvider.speedKmh,
         connection = connection,
         onOpenSettings = onOpenSettings,
         onOpenConnected = onOpenHomeConnected,
-        onDisconnect = { disconnectFromHome(context) },
     )
     HomeScreenContent(layout, isLandscape)
 }
@@ -247,11 +214,9 @@ internal data class HomeLayoutParams(
     val homeTitle: String,
     val onRingTap: (HomeState) -> Unit,
     val hintRes: Int?,
-    val speedKmhFlow: StateFlow<Float>?,
     val connection: ConnectionSnapshot,
     val onOpenSettings: () -> Unit,
     val onOpenConnected: () -> Unit,
-    val onDisconnect: () -> Unit,
 )
 
 @Composable

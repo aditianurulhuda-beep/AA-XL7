@@ -162,18 +162,18 @@ fun Byline(modifier: Modifier = Modifier) {
     )
 }
 
-/** "AA BRIDGE" wordmark with the settings gear; optional back arrow and/or
- *  the dashboard toggle chevron on the right. All right-side actions share
- *  the same Row so they stay perfectly aligned vertically. */
+/** "AA BRIDGE" wordmark with the settings gear and the dashboard toggle
+ *  chevron on the right. Both right-side actions share the same Row so they
+ *  stay perfectly aligned vertically. */
 @Composable
 fun DashTopBar(
     onOpenSettings: () -> Unit,
-    onBack: (() -> Unit)? = null,
     onOpenConnected: (() -> Unit)? = null,
+    toggleContentDescriptionRes: Int = R.string.home_open_connected,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(
-            start = if (onBack != null) 4.dp else 24.dp,
+            start = 24.dp,
             end = 12.dp,
             top = 8.dp,
         ),
@@ -181,15 +181,6 @@ fun DashTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag(UiTags.BACK)) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = null,
-                        tint = Dash.teal,
-                    )
-                }
-            }
             Column {
                 Wordmark()
             }
@@ -202,7 +193,10 @@ fun DashTopBar(
                 Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
             }
             if (onOpenConnected != null) {
-                DashboardToggleButton(onClick = onOpenConnected)
+                DashboardToggleButton(
+                    onClick = onOpenConnected,
+                    contentDescriptionRes = toggleContentDescriptionRes,
+                )
             }
         }
     }

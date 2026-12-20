@@ -54,15 +54,6 @@ internal fun stopLink(context: Context) {
     }
 }
 
-/** Disconnect from Home or the connected dashboard: clears a mock session first, else stops the link. */
-internal fun disconnectFromHome(context: Context) {
-    if (AppSettings.mockMode(context) && MockLinkSessionHolder.state != null) {
-        MockLinkSessionHolder.state = null
-    } else {
-        stopLink(context)
-    }
-}
-
 /** Opens the system settings for one guided-flow step; false when nothing could be opened. */
 internal fun openPrereqSettings(step: PrereqStep, context: Context): Boolean = when (step) {
     PrereqStep.SERVER -> AndroidAutoServer.openSettings(context)

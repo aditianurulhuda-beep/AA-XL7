@@ -84,6 +84,7 @@ fun HomeConnectedPage(
         DashTopBar(
             onOpenSettings = onOpenSettings,
             onOpenConnected = onBack,
+            toggleContentDescriptionRes = R.string.home_back_to_home,
         )
         HomeConnectedScreen(
             connection = connection,

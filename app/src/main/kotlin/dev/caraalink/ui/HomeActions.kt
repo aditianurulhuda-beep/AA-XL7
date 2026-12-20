@@ -42,16 +42,21 @@ internal fun HomeHintText(hintRes: Int) {
 
 /** Single toggle button (app chevron icon) used on both Home and the connected
  *  dashboard to switch between them. Same button, same tag (HOME_OPEN_CONNECTED),
- *  same function in both directions: Home -> dashboard, dashboard -> Home. */
+ *  same function in both directions: Home -> dashboard, dashboard -> Home.
+ *  [contentDescriptionRes] lets screen readers announce the right direction
+ *  ("Open dashboard" on Home, "Back to home" on the dashboard). */
 @Composable
-internal fun DashboardToggleButton(onClick: () -> Unit) {
+internal fun DashboardToggleButton(
+    onClick: () -> Unit,
+    contentDescriptionRes: Int = R.string.home_open_connected,
+) {
     OutlinedIconButton(
         onClick = onClick,
         modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = stringResource(R.string.home_open_connected),
+            contentDescription = stringResource(contentDescriptionRes),
             tint = Dash.teal,
         )
     }
