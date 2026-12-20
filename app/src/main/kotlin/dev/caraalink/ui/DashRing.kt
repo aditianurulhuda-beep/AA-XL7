@@ -236,7 +236,7 @@ fun SpeedometerRing(
     val speedDescription = stringResource(R.string.speedometer_content_description, displaySpeed.toInt())
     val cruiseAvailable = displaySpeed >= CRUISE_CONTROL_MIN_SPEED_KMH
     val ringDescription = if (cruiseAvailable) {
-        "$speedDescription, cruise control available"
+        stringResource(R.string.speedometer_content_description_cruise, displaySpeed.toInt())
     } else {
         speedDescription
     }
@@ -300,7 +300,7 @@ fun SpeedometerRing(
 
 @Composable
 private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
-    val trackColor = Dash.track.copy(alpha = 0.3f)
+    val trackColor = Dash.track.copy(alpha = 0.15f)
     // Fill speedometer disc with the same blue gradient as the compass.
     val discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK))
     val tickColor = Dash.ringReadout.copy(alpha = 0.5f)

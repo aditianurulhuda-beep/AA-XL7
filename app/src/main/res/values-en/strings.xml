@@ -134,6 +134,7 @@
     <string name="ring_not_found">Tap to retry</string>
     <string name="ring_wifi_off">Wi-Fi settings</string>
     <string name="speedometer_content_description">Speed %1$d km/h</string>
+    <string name="speedometer_content_description_cruise">Speed %1$d km/h, cruise control available</string>
 
     <!-- Support ask: Arabic on every phone, so these have no translations. -->
     <string name="changelog_empty">No changelog entries.</string>

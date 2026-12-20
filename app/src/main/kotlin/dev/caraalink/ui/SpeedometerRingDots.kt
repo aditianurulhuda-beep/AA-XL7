@@ -68,7 +68,7 @@ fun SpeedometerRingDots(
     val speedDescription = stringResource(R.string.speedometer_content_description, displaySpeed.toInt())
     val cruiseAvailable = displaySpeed >= CRUISE_CONTROL_MIN_SPEED_KMH
     val ringDescription = if (cruiseAvailable) {
-        "$speedDescription, cruise control available"
+        stringResource(R.string.speedometer_content_description_cruise, displaySpeed.toInt())
     } else {
         speedDescription
     }
@@ -129,7 +129,6 @@ private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
     discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK)),
     trackColor = Dash.track.copy(alpha = TRACK_ALPHA),
     purple = Dash.purple,
-    green = Dash.success,
     amber = Dash.amber,
     red = Dash.alert,
 )
@@ -138,7 +137,6 @@ private data class SpeedometerColors(
     val discBrush: Brush,
     val trackColor: Color,
     val purple: Color,
-    val green: Color,
     val amber: Color,
     val red: Color,
 )
@@ -181,7 +179,6 @@ private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, sp
     val sweep = speedArcFraction(speed) * SPEEDOMETER_SWEEP_DEGREES
     val color = when (speedBand(speed)) {
         SpeedBand.LOW -> p.purple
-
         SpeedBand.AMBER -> p.amber
         SpeedBand.RED -> p.red
     }
@@ -214,7 +211,6 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
         val innerY = g.center.y + (radius - lineLength) * sinR
         val color = when (speedBand(tickKmh)) {
             SpeedBand.LOW -> p.purple
-    
             SpeedBand.AMBER -> p.amber
             SpeedBand.RED -> p.red
         }
@@ -270,7 +266,7 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
 private const val PRESSED_SCALE = 0.96f
 private const val REST_SCALE = 1f
 private const val PRESS_DURATION_MS = 90
-private const val TRACK_ALPHA = 0.3f
+private const val TRACK_ALPHA = 0.15f
 private const val MIN_SWEEP_ANGLE = 0.5f
 private const val LIT_ALPHA = 1f
 private const val DIM_ALPHA = 0.15f

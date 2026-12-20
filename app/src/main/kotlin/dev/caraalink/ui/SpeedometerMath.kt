@@ -22,11 +22,10 @@ internal const val SPEEDOMETER_MAX_KMH = 180f
 internal const val SPEEDOMETER_SWEEP_DEGREES = 300f
 internal const val SPEEDOMETER_START_ANGLE = 120f
 
-/** Arc colours change at these boundaries: low (purple) below 43 (cruise control
- *  not yet available), amber 43–100, red above 100. */
 /** Cruise availability threshold (km/h); kept separate from the colour boundary. */
 internal const val CRUISE_CONTROL_MIN_SPEED_KMH = 43f
-/** Low-band colour boundary (km/h). */
+/** Arc colours change at these boundaries: low (purple) below 43 (cruise control
+ *  not yet available), amber 43–100, red above 100. */
 internal const val SPEEDOMETER_LOW_BAND_KMH = 43f
 internal const val SPEEDOMETER_AMBER_THRESHOLD_KMH = 100f
 
