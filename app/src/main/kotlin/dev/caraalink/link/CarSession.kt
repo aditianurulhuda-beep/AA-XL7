@@ -223,6 +223,11 @@ class CarSession(
         transport?.stop("stopped by user", TransportEnd.USER_STOP) ?: release()
     }
 
+    /** Phone screen/lock changes: freeze the car feed so a lock screen never reaches the head unit. */
+    fun onPhoneScreenOff() = aaController.onPhoneScreenOff()
+    fun onPhoneScreenOn() = aaController.onPhoneScreenOn()
+    fun onUserPresent() = aaController.onUserPresent()
+
     private fun release() {
         released = true
         aaController.release()

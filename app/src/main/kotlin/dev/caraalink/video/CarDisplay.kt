@@ -23,7 +23,9 @@ import android.view.Surface
  * Lock-screen suppression is handled per-presentation via
  * [showAboveKeyguard] in AaCarPresentation and CarStatusPresentation, so the
  * car keeps showing Android Auto / the status screen even when the phone locks
- * (PR #92 rationale).
+ * (PR #92 rationale). The feed itself is frozen while the phone is actually
+ * locked (see [dev.caraalink.link.AaSessionController.onPhoneScreenOff]) so the
+ * lock screen never reaches the encoder either.
  *
  * Widget-only connect works through dev.caraalink.widget.WidgetStarterActivity:
  * the widget tap is routed through a short-lived Activity so the Android 12+

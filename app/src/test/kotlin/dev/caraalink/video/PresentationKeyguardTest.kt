@@ -15,14 +15,15 @@ import org.robolectric.RuntimeEnvironment
 class PresentationKeyguardTest {
 
     @Test
-    fun showAboveKeyguardAddsKeyguardFlags() {
+    fun showAboveKeyguardAddsShowWhenLockedOnly() {
         val presentation = Presentation(RuntimeEnvironment.application, defaultDisplay())
         presentation.showAboveKeyguard()
         val flags = presentation.window?.attributes?.flags ?: 0
         assertTrue("FLAG_SHOW_WHEN_LOCKED should be set", flags and WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED != 0)
-        assertTrue(
-            "FLAG_DISMISS_KEYGUARD should be set for the owner-approved experiment",
-            flags and WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD != 0,
+        assertEquals(
+            "FLAG_DISMISS_KEYGUARD must not be set: it can unlock the phone from the car screen",
+            0,
+            flags and WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD,
         )
     }
 
