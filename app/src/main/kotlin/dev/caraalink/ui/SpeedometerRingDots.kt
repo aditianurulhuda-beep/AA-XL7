@@ -22,7 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -66,11 +66,17 @@ fun SpeedometerRingDots(
     )
     val haptic = LocalHapticFeedback.current
     val speedDescription = stringResource(R.string.speedometer_content_description, displaySpeed.toInt())
+    val cruiseAvailable = displaySpeed >= CRUISE_CONTROL_MIN_SPEED_KMH
+    val ringDescription = if (cruiseAvailable) {
+        "$speedDescription, cruise control available"
+    } else {
+        speedDescription
+    }
 
     androidx.compose.foundation.layout.Box(
         modifier = modifier
             .size(RING_BEZEL_DIAMETER)
-            .semantics { contentDescription = speedDescription }
+            .semantics { contentDescription = ringDescription }
             .background(
                 Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
                 CircleShape,
@@ -82,6 +88,7 @@ fun SpeedometerRingDots(
                 ),
                 CircleShape,
             )
+            .clip(CircleShape)
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .then(
                 if (onClick != null) {
@@ -110,6 +117,8 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val geometry = speedometerGeometry()
         drawCircle(palette.discBrush, center = geometry.center, radius = geometry.discRadius)
+        val backdropRadius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx()
+        drawCircle(Color.Black.copy(alpha = 0.35f), center = geometry.center, radius = backdropRadius)
         drawTrack(geometry, palette, displaySpeed)
         drawTickDots(geometry, palette, displaySpeed)
     }
@@ -171,8 +180,8 @@ private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, sp
     )
     val sweep = speedArcFraction(speed) * SPEEDOMETER_SWEEP_DEGREES
     val color = when (speedBand(speed)) {
-        SpeedBand.BRIGHT_GREEN -> p.purple
-        SpeedBand.GREEN -> p.green
+        SpeedBand.LOW -> p.purple
+
         SpeedBand.AMBER -> p.amber
         SpeedBand.RED -> p.red
     }
@@ -204,8 +213,8 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
         val innerX = g.center.x + (radius - lineLength) * cosR
         val innerY = g.center.y + (radius - lineLength) * sinR
         val color = when (speedBand(tickKmh)) {
-            SpeedBand.BRIGHT_GREEN -> p.purple
-            SpeedBand.GREEN -> p.green
+            SpeedBand.LOW -> p.purple
+    
             SpeedBand.AMBER -> p.amber
             SpeedBand.RED -> p.red
         }
@@ -225,10 +234,6 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
     val readoutColor = Dash.ringReadout
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.drawBehind {
-            // Fixed radius so the backdrop does not resize with the digit count.
-            drawCircle(Color.Black.copy(alpha = 0.35f), radius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx())
-        },
     ) {
         if (speedKmh >= CRUISE_CONTROL_MIN_SPEED_KMH) {
             Icon(
@@ -281,5 +286,3 @@ private const val TICK_LINE_LENGTH_LONG_PX = 24f
 private const val TICK_LINE_STROKE_PX = 3.5f
 private val RING_BEZEL_DIAMETER = 216.dp
 private val RING_BEZEL_BORDER_WIDTH: Dp = 2.dp
-private const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 40f
-private const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 65f

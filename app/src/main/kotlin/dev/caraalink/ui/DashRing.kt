@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -220,8 +219,6 @@ private val SPEEDOMETER_INSET = 20.dp
 private val SPEEDOMETER_TICK_LENGTH = 12.dp
 private val SPEEDOMETER_TICK_STROKE_WIDTH = 1.5.dp
 private const val SPEEDOMETER_MIN_SWEEP_DEGREES = 0.5f
-private const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 65f
-private const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 40f
 private const val SPEEDOMETER_TICK_START_KMH = 30
 private const val SPEEDOMETER_TICK_END_KMH = 180
 private const val SPEEDOMETER_TICK_STEP_KMH = 30
@@ -237,6 +234,12 @@ fun SpeedometerRing(
     // The readout always shows the real reading; only the arc saturates.
     val displaySpeed = speedKmh.coerceAtLeast(0f)
     val speedDescription = stringResource(R.string.speedometer_content_description, displaySpeed.toInt())
+    val cruiseAvailable = displaySpeed >= CRUISE_CONTROL_MIN_SPEED_KMH
+    val ringDescription = if (cruiseAvailable) {
+        "$speedDescription, cruise control available"
+    } else {
+        speedDescription
+    }
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -249,8 +252,7 @@ fun SpeedometerRing(
 
     // Arc color based on speed: purple < 43, amber 43-100, red > 100
     val arcColor = when (speedBand(displaySpeed)) {
-        SpeedBand.BRIGHT_GREEN -> Dash.purple
-        SpeedBand.GREEN -> Dash.success
+        SpeedBand.LOW -> Dash.purple
         SpeedBand.AMBER -> Dash.amber
         SpeedBand.RED -> Dash.alert
     }
@@ -258,7 +260,7 @@ fun SpeedometerRing(
     Box(
         modifier = modifier
             .size(RING_BEZEL_DIAMETER)
-            .semantics { this.contentDescription = speedDescription }
+            .semantics { this.contentDescription = ringDescription }
             .background(
                 Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
                 CircleShape
@@ -270,6 +272,7 @@ fun SpeedometerRing(
                 ),
                 CircleShape
             )
+            .clip(CircleShape)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
@@ -318,6 +321,11 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
             discBrush,
             center = center,
             radius = diameter / 2f + strokeWidth / 2f
+        )
+        drawCircle(
+            Color.Black.copy(alpha = 0.35f),
+            center = center,
+            radius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx(),
         )
 
         // Full track (dimmed)
@@ -370,10 +378,6 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
 private fun SpeedometerLabel(speedKmh: Float) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.drawBehind {
-            // Fixed radius so the backdrop does not resize with the digit count.
-            drawCircle(Color.Black.copy(alpha = 0.35f), radius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx())
-        },
     ) {
         if (speedKmh >= CRUISE_CONTROL_MIN_SPEED_KMH) {
             Icon(

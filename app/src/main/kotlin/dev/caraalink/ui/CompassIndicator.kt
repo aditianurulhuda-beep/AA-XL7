@@ -146,7 +146,7 @@ private const val LABEL_RADIUS_RATIO = 0.82f
 private val LABEL_BOX_WIDTH = 32.dp
 private val LABEL_BOX_HEIGHT = 18.dp
 private val LABEL_SHIFT_X = 16.dp
-private val LABEL_SHIFT_Y = 4.dp
+private val LABEL_SHIFT_Y = 9.dp
 
 private const val LOGO_SIZE_RATIO = 0.38f
 private const val COMPASS_BACKDROP_SIZE_RATIO = 0.65f

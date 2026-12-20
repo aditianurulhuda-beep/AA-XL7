@@ -22,22 +22,29 @@ internal const val SPEEDOMETER_MAX_KMH = 180f
 internal const val SPEEDOMETER_SWEEP_DEGREES = 300f
 internal const val SPEEDOMETER_START_ANGLE = 120f
 
-/** Arc colours change at these boundaries: bright green (purple) below 43 (cruise control
+/** Arc colours change at these boundaries: low (purple) below 43 (cruise control
  *  not yet available), amber 43–100, red above 100. */
+/** Cruise availability threshold (km/h); kept separate from the colour boundary. */
 internal const val CRUISE_CONTROL_MIN_SPEED_KMH = 43f
-internal const val SPEEDOMETER_GREEN_THRESHOLD_KMH = 60f
+/** Low-band colour boundary (km/h). */
+internal const val SPEEDOMETER_LOW_BAND_KMH = 43f
 internal const val SPEEDOMETER_AMBER_THRESHOLD_KMH = 100f
+
+/** Shared readout backdrop radius (dp). */
+internal const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 65f
+/** Shared cruise icon size (dp). */
+internal const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 40f
 
 /** Debug mock cycle: 0 → 120 → 0 km/h over [MOCK_CYCLE_DURATION_MS]. */
 internal const val MOCK_MAX_SPEED_KMH = 120f
 internal const val MOCK_CYCLE_DURATION_MS = 20_000L
 
 /** Colour band of the arc for a speed reading. */
-internal enum class SpeedBand { BRIGHT_GREEN, GREEN, AMBER, RED }
+internal enum class SpeedBand { LOW, AMBER, RED }
 
 /** Band for [speedKmh]; negative readings are treated as stopped. */
 internal fun speedBand(speedKmh: Float): SpeedBand = when {
-    speedKmh < CRUISE_CONTROL_MIN_SPEED_KMH -> SpeedBand.BRIGHT_GREEN
+    speedKmh < SPEEDOMETER_LOW_BAND_KMH -> SpeedBand.LOW
     speedKmh < SPEEDOMETER_AMBER_THRESHOLD_KMH -> SpeedBand.AMBER
     else -> SpeedBand.RED
 }
