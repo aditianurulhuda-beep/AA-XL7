@@ -30,22 +30,12 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
     }
 
     private fun handleClickConnect(context: Context) {
-        val serverRunning = AndroidAutoServer.isRunning()
-        val state = WidgetStateMapper.from(
-            ConnectionStateHolder.snapshot,
-            serverRunning,
-            AppSettings.isBluetoothEnabled(context),
-        )
         // This receiver only exists to catch a stale widget (its render no
         // longer matches the live state). Real taps go through the visible
         // WidgetStarterActivity trampoline, so never start the service from
         // this background context -- a background startService throws on
         // Android 8+ and would crash the app. Just refresh and let the user
         // tap again.
-        if (!state.connectEnabled || state.connectAction == null) {
-            WidgetUpdater.refreshAll(context)
-            return
-        }
         WidgetUpdater.refreshAll(context)
     }
 
