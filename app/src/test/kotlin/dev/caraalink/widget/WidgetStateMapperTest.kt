@@ -17,7 +17,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISABLED, state.connectPhase)
         assertEquals(false, state.connectEnabled)
@@ -31,7 +31,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.SEARCHING,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISABLED, state.connectPhase)
         assertEquals(false, state.connectEnabled)
@@ -44,7 +44,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.CONNECTING,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISABLED, state.connectPhase)
         assertEquals(false, state.connectEnabled)
@@ -57,7 +57,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.RECONNECTING,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISABLED, state.connectPhase)
         assertEquals(false, state.connectEnabled)
@@ -70,7 +70,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.STREAMING,
             wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISABLED, state.connectPhase)
         assertEquals(false, state.connectEnabled)
@@ -83,7 +83,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -97,7 +97,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.STREAMING,
             wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.CONNECTED, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -110,7 +110,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.SEARCHING,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -123,7 +123,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.CONNECTING,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -136,7 +136,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.RECONNECTING,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -149,7 +149,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.NOT_FOUND,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -162,7 +162,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.WIFI_OFF,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -175,7 +175,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.STREAMING,
             wireless = WirelessPhase.SEARCHING,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.CONNECTED, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -188,7 +188,7 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.ATTACHED,
             wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(true, state.connectEnabled)
@@ -201,10 +201,64 @@ class WidgetStateMapperTest {
             phase = ConnectionPhase.ERROR,
             wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+    }
+
+    @Test
+    fun disconnectedServerOnBluetoothOffMapsToBluetoothOff() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.IDLE,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = false)
+
+        assertEquals(ConnectPhase.BLUETOOTH_OFF, state.connectPhase)
+        assertEquals(false, state.connectEnabled)
+        assertNull(state.connectAction)
+    }
+
+    @Test
+    fun streamingServerOnBluetoothOffStillDisconnects() {
+        // Aksi STOP tidak butuh Bluetooth; tombol tetap berfungsi.
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.STREAMING,
+            wireless = WirelessPhase.IDLE,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = false)
+
+        assertEquals(ConnectPhase.CONNECTED, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
+        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
+    }
+
+    @Test
+    fun searchingServerOnBluetoothOffStillStops() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.SEARCHING,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true, bluetoothEnabled = false)
+
+        assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
+        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
+    }
+
+    @Test
+    fun serverOffBluetoothOffStillDisabled() {
+        // Server belum aktif menang di atas gerbang BT.
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.IDLE,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false, bluetoothEnabled = false)
+
+        assertEquals(ConnectPhase.DISABLED, state.connectPhase)
+        assertEquals(false, state.connectEnabled)
+        assertNull(state.connectAction)
     }
 }

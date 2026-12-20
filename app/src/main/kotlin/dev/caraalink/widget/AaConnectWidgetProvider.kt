@@ -9,7 +9,7 @@ import android.widget.RemoteViews
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.service.UsbLinkForegroundService
+import dev.caraalink.settings.AppSettings
 
 /** Widget 1×1 layar utama: tombol Connect/Disconnect link ke head unit. */
 class AaConnectWidgetProvider : AppWidgetProvider() {
@@ -30,14 +30,12 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
     }
 
     private fun handleClickConnect(context: Context) {
-        val serverRunning = AndroidAutoServer.isRunning()
-        val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
-        if (!state.connectEnabled || state.connectAction == null) {
-            WidgetUpdater.refreshAll(context)
-            return
-        }
-        val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(state.connectAction)
-        context.startForegroundService(intent)
+        // This receiver only exists to catch a stale widget (its render no
+        // longer matches the live state). Real taps go through the visible
+        // WidgetStarterActivity trampoline, so never start the service from
+        // this background context -- a background startService throws on
+        // Android 8+ and would crash the app. Just refresh and let the user
+        // tap again.
         WidgetUpdater.refreshAll(context)
     }
 
@@ -53,7 +51,11 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_aa_connect)
             val serverRunning = AndroidAutoServer.isRunning()
-            val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
+            val state = WidgetStateMapper.from(
+                ConnectionStateHolder.snapshot,
+                serverRunning,
+                AppSettings.isBluetoothEnabled(context),
+            )
 
             val (connectBgRes, connectTextRes) = when (state.connectPhase) {
                 ConnectPhase.CONNECTED -> Pair(
@@ -68,13 +70,19 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
                     R.drawable.widget_button_circle_secondary,
                     R.string.widget_connect,
                 )
-                ConnectPhase.DISABLED -> Pair(
+                ConnectPhase.DISABLED, ConnectPhase.BLUETOOTH_OFF -> Pair(
                     R.drawable.widget_button_circle_disabled,
                     R.string.widget_connect,
                 )
             }
             views.setInt(R.id.circle_connect, "setBackgroundResource", connectBgRes)
             views.setTextViewText(R.id.text_connect, context.getString(connectTextRes))
+            if (state.connectPhase == ConnectPhase.BLUETOOTH_OFF) {
+                views.setContentDescription(
+                    R.id.btn_connect,
+                    context.getString(R.string.hint_turn_on_bluetooth),
+                )
+            }
 
             // Launch WidgetStarterActivity (user-initiated trampoline) which starts
             // the service. Android 12+ refuses a background FGS start; this makes

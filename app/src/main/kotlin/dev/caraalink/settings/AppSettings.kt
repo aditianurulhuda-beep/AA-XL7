@@ -375,7 +375,9 @@ object AppSettings {
     /** True when Bluetooth is turned on. */
     fun isBluetoothEnabled(context: Context): Boolean {
         val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager
-        return bm?.adapter?.isEnabled == true
+        // On API 31+, adapter.isEnabled needs BLUETOOTH_CONNECT and throws
+        // SecurityException when it was never granted; treat that as "off".
+        return runCatching { bm?.adapter?.isEnabled == true }.getOrDefault(false)
     }
 
     /**
