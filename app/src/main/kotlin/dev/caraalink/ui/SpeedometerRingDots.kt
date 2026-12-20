@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -65,11 +66,17 @@ fun SpeedometerRingDots(
     )
     val haptic = LocalHapticFeedback.current
     val speedDescription = stringResource(R.string.speedometer_content_description, displaySpeed.toInt())
+    val cruiseAvailable = displaySpeed >= CRUISE_CONTROL_MIN_SPEED_KMH
+    val ringDescription = if (cruiseAvailable) {
+        stringResource(R.string.speedometer_content_description_cruise, displaySpeed.toInt())
+    } else {
+        speedDescription
+    }
 
     androidx.compose.foundation.layout.Box(
         modifier = modifier
             .size(RING_BEZEL_DIAMETER)
-            .semantics { contentDescription = speedDescription }
+            .semantics { contentDescription = ringDescription }
             .background(
                 Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
                 CircleShape,
@@ -110,6 +117,8 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val geometry = speedometerGeometry()
         drawCircle(palette.discBrush, center = geometry.center, radius = geometry.discRadius)
+        val backdropRadius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx()
+        drawCircle(Color.Black.copy(alpha = 0.6f), center = geometry.center, radius = backdropRadius)
         drawTrack(geometry, palette, displaySpeed)
         drawTickDots(geometry, palette, displaySpeed)
     }
@@ -119,7 +128,7 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float) {
 private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
     discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK)),
     trackColor = Dash.track.copy(alpha = TRACK_ALPHA),
-    green = Dash.success,
+    purple = Dash.purple,
     amber = Dash.amber,
     red = Dash.alert,
 )
@@ -127,7 +136,7 @@ private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
 private data class SpeedometerColors(
     val discBrush: Brush,
     val trackColor: Color,
-    val green: Color,
+    val purple: Color,
     val amber: Color,
     val red: Color,
 )
@@ -169,11 +178,20 @@ private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, sp
     )
     val sweep = speedArcFraction(speed) * SPEEDOMETER_SWEEP_DEGREES
     val color = when (speedBand(speed)) {
-        SpeedBand.GREEN -> p.green
+        SpeedBand.LOW -> p.purple
         SpeedBand.AMBER -> p.amber
         SpeedBand.RED -> p.red
     }
     if (sweep > MIN_SWEEP_ANGLE) {
+        drawArc(
+            Color.Black.copy(alpha = 0.5f),
+            SPEEDOMETER_START_ANGLE,
+            sweep,
+            false,
+            g.topLeft,
+            g.arcSize,
+            style = Stroke(g.strokeWidth + ARC_OUTLINE_EXTRA_WIDTH, cap = StrokeCap.Round),
+        )
         drawArc(
             color,
             SPEEDOMETER_START_ANGLE,
@@ -201,7 +219,7 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
         val innerX = g.center.x + (radius - lineLength) * cosR
         val innerY = g.center.y + (radius - lineLength) * sinR
         val color = when (speedBand(tickKmh)) {
-            SpeedBand.GREEN -> p.green
+            SpeedBand.LOW -> p.purple
             SpeedBand.AMBER -> p.amber
             SpeedBand.RED -> p.red
         }
@@ -221,10 +239,19 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
     val readoutColor = Dash.ringReadout
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.drawBehind {
-            drawCircle(Color.Black.copy(alpha = 0.35f), radius = size.minDimension * 0.45f)
-        },
     ) {
+        if (speedKmh >= CRUISE_CONTROL_MIN_SPEED_KMH) {
+            Icon(
+                painter = painterResource(R.drawable.ic_cruise_control),
+                contentDescription = null,
+                tint = Dash.ringReadout,
+                modifier = Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp),
+            )
+        } else {
+            // Placeholder keeps the readout position stable.
+            Spacer(Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp))
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = speedKmh.toInt().toString(),
             fontSize = 56.sp,
@@ -248,7 +275,7 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
 private const val PRESSED_SCALE = 0.96f
 private const val REST_SCALE = 1f
 private const val PRESS_DURATION_MS = 90
-private const val TRACK_ALPHA = 0.3f
+private const val TRACK_ALPHA = 0.15f
 private const val MIN_SWEEP_ANGLE = 0.5f
 private const val LIT_ALPHA = 1f
 private const val DIM_ALPHA = 0.15f
@@ -256,8 +283,9 @@ private const val MAJOR_TICK_STEP_KMH = 10f
 private const val DOT_COUNT = 36
 private const val TICK_STEP_KMH = 5f
 private const val SPEEDOMETER_INSET = 20f
-private const val TRACK_WIDTH = 8f
-private const val ARC_STROKE_WIDTH = 14f
+private const val TRACK_WIDTH = 12f
+private const val ARC_STROKE_WIDTH = 20f
+private const val ARC_OUTLINE_EXTRA_WIDTH = 4f
 private const val DOT_OFFSET_PX = 4f
 private const val TICK_LINE_LENGTH_PX = 16f
 private const val TICK_LINE_LENGTH_LONG_PX = 24f

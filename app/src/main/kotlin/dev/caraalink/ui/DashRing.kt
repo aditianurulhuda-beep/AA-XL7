@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -40,6 +39,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -213,12 +213,13 @@ private fun ringLabelColor(mode: RingMode): Color = when (mode) {
 
 // Scale, thresholds and mock curve live in SpeedometerMath.kt so they can be
 // unit-tested; only paint dimensions stay here.
-private val SPEEDOMETER_STROKE_WIDTH = 14.dp
-private val SPEEDOMETER_TRACK_STROKE_WIDTH = 8.dp
+private val SPEEDOMETER_STROKE_WIDTH = 20.dp
+private val SPEEDOMETER_TRACK_STROKE_WIDTH = 12.dp
 private val SPEEDOMETER_INSET = 20.dp
 private val SPEEDOMETER_TICK_LENGTH = 12.dp
 private val SPEEDOMETER_TICK_STROKE_WIDTH = 1.5.dp
 private const val SPEEDOMETER_MIN_SWEEP_DEGREES = 0.5f
+private const val ARC_OUTLINE_EXTRA_WIDTH = 4f
 private const val SPEEDOMETER_TICK_START_KMH = 30
 private const val SPEEDOMETER_TICK_END_KMH = 180
 private const val SPEEDOMETER_TICK_STEP_KMH = 30
@@ -234,6 +235,12 @@ fun SpeedometerRing(
     // The readout always shows the real reading; only the arc saturates.
     val displaySpeed = speedKmh.coerceAtLeast(0f)
     val speedDescription = stringResource(R.string.speedometer_content_description, displaySpeed.toInt())
+    val cruiseAvailable = displaySpeed >= CRUISE_CONTROL_MIN_SPEED_KMH
+    val ringDescription = if (cruiseAvailable) {
+        stringResource(R.string.speedometer_content_description_cruise, displaySpeed.toInt())
+    } else {
+        speedDescription
+    }
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -244,9 +251,9 @@ fun SpeedometerRing(
     )
     val haptic = LocalHapticFeedback.current
 
-    // Arc color based on speed: green < 60, amber 60-100, red > 100
+    // Arc color based on speed: purple < 43, amber 43-100, red > 100
     val arcColor = when (speedBand(displaySpeed)) {
-        SpeedBand.GREEN -> Dash.success
+        SpeedBand.LOW -> Dash.purple
         SpeedBand.AMBER -> Dash.amber
         SpeedBand.RED -> Dash.alert
     }
@@ -254,7 +261,7 @@ fun SpeedometerRing(
     Box(
         modifier = modifier
             .size(RING_BEZEL_DIAMETER)
-            .semantics { this.contentDescription = speedDescription }
+            .semantics { this.contentDescription = ringDescription }
             .background(
                 Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
                 CircleShape
@@ -294,7 +301,7 @@ fun SpeedometerRing(
 
 @Composable
 private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
-    val trackColor = Dash.track.copy(alpha = 0.3f)
+    val trackColor = Dash.track.copy(alpha = 0.15f)
     // Fill speedometer disc with the same blue gradient as the compass.
     val discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK))
     val tickColor = Dash.ringReadout.copy(alpha = 0.5f)
@@ -316,6 +323,11 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
             center = center,
             radius = diameter / 2f + strokeWidth / 2f
         )
+        drawCircle(
+            Color.Black.copy(alpha = 0.6f),
+            center = center,
+            radius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx(),
+        )
 
         // Full track (dimmed)
         drawArc(
@@ -331,6 +343,15 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
         // Progress arc based on speed
         val sweepAngle = speedArcFraction(speedKmh) * SPEEDOMETER_SWEEP_DEGREES
         if (sweepAngle > SPEEDOMETER_MIN_SWEEP_DEGREES) {
+            drawArc(
+                Color.Black.copy(alpha = 0.5f),
+                SPEEDOMETER_START_ANGLE,
+                sweepAngle,
+                false,
+                topLeft,
+                arcSize,
+                style = Stroke(strokeWidth + ARC_OUTLINE_EXTRA_WIDTH, cap = StrokeCap.Round)
+            )
             drawArc(
                 arcColor,
                 SPEEDOMETER_START_ANGLE,
@@ -367,10 +388,19 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
 private fun SpeedometerLabel(speedKmh: Float) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.drawBehind {
-            drawCircle(Color.Black.copy(alpha = 0.35f), radius = size.minDimension * 0.45f)
-        },
     ) {
+        if (speedKmh >= CRUISE_CONTROL_MIN_SPEED_KMH) {
+            Icon(
+                painter = painterResource(dev.aditixl7.R.drawable.ic_cruise_control),
+                contentDescription = null,
+                tint = Dash.ringReadout,
+                modifier = Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp),
+            )
+        } else {
+            // Placeholder keeps the readout position stable.
+            Spacer(Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp))
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = speedKmh.toInt().toString(),
             fontSize = 56.sp,

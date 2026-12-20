@@ -24,6 +24,7 @@ internal interface DashColors {
     val cyan: Color
     val amber: Color
     val orange: Color
+    val purple: Color
     val success: Color
     val text: Color
     val muted: Color
@@ -64,6 +65,7 @@ internal object SavannaIvory : DashColors {
     override val cyan = Color(0xFFA89060)
     override val amber = Color(0xFFC97A1A)
     override val orange = Color(0xFFD96A10)
+    override val purple = Color(0xFFE1BEE7)
     override val success = Color(0xFF22C55E)
     override val text = Color(0xFF2B2B2B)
     override val muted = Color(0xFF6B6558)
@@ -97,6 +99,7 @@ internal object GoogleMapsNight : DashColors {
     override val cyan = Color(0xFF80DEEA)
     override val amber = Color(0xFFFFB74D)
     override val orange = Color(0xFFFF8A65)
+    override val purple = Color(0xFFE1BEE7)
     override val success = Color(0xFF66BB6A)
     override val text = Color(0xFFE8EAED)
     override val muted = Color(0xFF9AA0A6)

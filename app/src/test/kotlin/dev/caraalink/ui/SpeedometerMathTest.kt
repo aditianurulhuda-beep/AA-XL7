@@ -13,6 +13,21 @@ class SpeedometerMathTest {
     }
 
     @Test
+    fun arcAngleMapsScaleEndpoints() {
+        assertEquals(SPEEDOMETER_START_ANGLE, speedArcAngleDeg(0f), DELTA)
+        assertEquals(
+            SPEEDOMETER_START_ANGLE + SPEEDOMETER_SWEEP_DEGREES,
+            speedArcAngleDeg(SPEEDOMETER_MAX_KMH),
+            DELTA,
+        )
+        assertEquals(
+            SPEEDOMETER_START_ANGLE + SPEEDOMETER_SWEEP_DEGREES / 2f,
+            speedArcAngleDeg(SPEEDOMETER_MAX_KMH / 2f),
+            DELTA,
+        )
+    }
+
+    @Test
     fun arcFractionMapsTheScaleLinearly() {
         assertEquals(0f, speedArcFraction(0f), DELTA)
         assertEquals(0.5f, speedArcFraction(SPEEDOMETER_MAX_KMH / 2f), DELTA)
@@ -26,10 +41,12 @@ class SpeedometerMathTest {
     }
 
     @Test
-    fun bandBoundariesAreGreenAmberRed() {
-        assertEquals(SpeedBand.GREEN, speedBand(0f))
-        assertEquals(SpeedBand.GREEN, speedBand(59.9f))
-        assertEquals(SpeedBand.AMBER, speedBand(SPEEDOMETER_GREEN_THRESHOLD_KMH))
+    fun bandBoundariesAreLowAmberRed() {
+        assertEquals(SpeedBand.LOW, speedBand(0f))
+        assertEquals(SpeedBand.LOW, speedBand(42.9f))
+        assertEquals(SpeedBand.AMBER, speedBand(SPEEDOMETER_LOW_BAND_KMH))
+        assertEquals(SpeedBand.AMBER, speedBand(59.9f))
+        assertEquals(SpeedBand.AMBER, speedBand(60f))
         assertEquals(SpeedBand.AMBER, speedBand(99.9f))
         assertEquals(SpeedBand.RED, speedBand(SPEEDOMETER_AMBER_THRESHOLD_KMH))
         assertEquals(SpeedBand.RED, speedBand(240f))
