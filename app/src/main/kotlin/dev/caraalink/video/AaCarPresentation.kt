@@ -56,10 +56,9 @@ class AaCarPresentation(
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Keep the presentation visible when the phone locks so the car screen
-        // is not covered by the keyguard (PR #92 rationale, without making the
-        // virtual display private).
-        showAboveKeyguard()
+        // No showAboveKeyguard: private display, matching upstream. Visibility is
+        // left to the private display; while actually locked AaSessionController
+        // freezes the decoded feed so the car keeps the last frame.
         val root = FrameLayout(context).apply { setBackgroundColor(Color.BLACK) }
         val area = FrameLayout(context)
         val texture = TextureView(context)
