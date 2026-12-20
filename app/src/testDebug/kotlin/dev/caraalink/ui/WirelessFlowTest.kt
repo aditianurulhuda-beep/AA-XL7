@@ -100,19 +100,21 @@ class WirelessFlowTest {
         rule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
         rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
 
-        // The button opens the connected dashboard while connected.
+        // The same toggle button opens the connected dashboard while connected.
         rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
         rule.waitForIdle()
         rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertExists()
         rule.onNodeWithTag(UiTags.HOME_SCREEN).assertDoesNotExist()
+        // The dashboard reuses the same toggle button (same tag) to go back home.
+        rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
 
-        // Back returns to the main Home page.
+        // Back (top bar arrow) also returns to the main Home page.
         rule.onNodeWithTag(UiTags.BACK).performClick()
         rule.waitForIdle()
         rule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
         rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertDoesNotExist()
 
-        // The button is still there and can open the dashboard again.
+        // The toggle button is still there and can open the dashboard again.
         rule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
         rule.waitForIdle()
         rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertExists()

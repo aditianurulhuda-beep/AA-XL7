@@ -7,13 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,6 +38,23 @@ internal fun HomeHintText(hintRes: Int) {
         color = Dash.amber,
         textAlign = TextAlign.Center,
     )
+}
+
+/** Single toggle button (dashboard icon) used on both Home and the connected
+ *  dashboard to switch between them. Same button, same function in both
+ *  directions: Home -> dashboard, dashboard -> Home. */
+@Composable
+internal fun DashboardToggleButton(onClick: () -> Unit) {
+    OutlinedIconButton(
+        onClick = onClick,
+        modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_dashboard),
+            contentDescription = stringResource(R.string.home_open_connected),
+            tint = Dash.teal,
+        )
+    }
 }
 
 
@@ -118,14 +138,9 @@ internal fun HomeActions(
             DashLink(stringResource(R.string.home_try_again), onRetry)
         }
     }
-    // Always available: switch to the connected dashboard, regardless of
-    // whether a car is currently connected.
+    // Single toggle button: always available on Home regardless of connection state.
     Spacer(Modifier.height(16.dp))
-    GlowButton(
-        text = stringResource(R.string.home_open_connected),
-        onClick = onOpenConnected,
-        modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
-    )
+    DashboardToggleButton(onClick = onOpenConnected)
 }
 
 

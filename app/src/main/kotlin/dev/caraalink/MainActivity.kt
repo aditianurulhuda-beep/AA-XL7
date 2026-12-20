@@ -248,7 +248,6 @@ class MainActivity : AppCompatActivity() {
                 onOpenSettings = {
                     onScreenChange(Screen.SETTINGS, false)
                 },
-                onDisconnect = back,
             )
             Screen.SETTINGS -> SettingsScreen(
                 activity = activity,

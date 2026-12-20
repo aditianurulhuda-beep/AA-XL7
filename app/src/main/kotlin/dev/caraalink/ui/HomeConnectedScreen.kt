@@ -53,7 +53,6 @@ fun HomeConnectedPage(
     connection: ConnectionSnapshot,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
-    onDisconnect: () -> Unit,
 ) {
     val context = LocalContext.current
     val speedProvider = remember(context) { SpeedProvider(context) }
@@ -86,7 +85,7 @@ fun HomeConnectedPage(
         HomeConnectedScreen(
             connection = connection,
             speedKmhFlow = speedProvider.speedKmh,
-            onDisconnect = onDisconnect,
+            onBack = onBack,
         )
     }
 }
@@ -99,7 +98,7 @@ fun HomeConnectedPage(
 fun HomeConnectedScreen(
     connection: ConnectionSnapshot,
     speedKmhFlow: StateFlow<Float>,
-    onDisconnect: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -129,12 +128,13 @@ fun HomeConnectedScreen(
         } else {
             PortraitIndicators(indicators)
         }
-        // Tombol disconnect dan zeroing di bawah tombol settings di top bar.
+        // Tombol toggle dasbor <-> home di kanan atas top bar, menggunakan
+        // icon dashboard yang sama dengan tombol di halaman utama.
         Column(
             modifier = Modifier.align(Alignment.TopEnd),
             horizontalAlignment = Alignment.End,
         ) {
-            DisconnectRing(onClick = onDisconnect)
+            DashboardToggleButton(onClick = onBack)
             OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier
