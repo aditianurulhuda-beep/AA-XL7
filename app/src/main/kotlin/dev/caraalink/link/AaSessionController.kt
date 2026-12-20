@@ -359,9 +359,11 @@ class AaSessionController(
 
     /**
      * Starts the decoder that renders AA frames into the car presentation's
-     * surface. Idempotent: a running decoder is left alone, so the feed stays
-     * live (including while the phone is locked) without rebuilding the
-     * presentation or disturbing the AA session.
+     * surface. Idempotent while a decoder is live, so the feed stays live
+     * (including while the phone is locked) without rebuilding the
+     * presentation or disturbing the AA session. A failed first start is not
+     * retained: it leaves no decoder assigned, so the next surface or showAa
+     * can retry instead of feeding frames into a dead codec.
      */
     private fun ensureDecoder(surface: Surface, probe: AaSessionProbe?) {
         if (aaDecoder != null) return
@@ -369,7 +371,10 @@ class AaSessionController(
             ?: AaServiceDiscovery.configFromSettings(context).resolution.let { it.width to it.height }
         val (w, h) = resolution
         val dec = AaVideoDecoder(w, h)
-        dec.start(surface)
+        if (!dec.start(surface)) {
+            dec.stop()
+            return
+        }
         aaDecoder = dec
         probe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal) }
     }
