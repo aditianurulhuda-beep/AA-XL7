@@ -16,11 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * accelerometer, gyroscope dan magnetometer, sehingga heading lebih halus dan
  * stabil dibanding membaca magnetometer + accelerometer mentah.
  *
- * Heading dihitung dari orientasi terfusi, sehingga tetap stabil saat ponsel
- * dimiringkan (pitch). Saat sumbu X perangkat hampir vertikal (ponsel
- * berdiri di sisinya) arah maju di bidang Y-Z ~0; sampel seperti itu
- * dilewati agar needle tidak berubah menjadi noise, dan heading sebelumnya
- * dipertahankan.
+ * Heading dihitung dari orientasi terfusi, sehingga valid untuk setiap
+ * kemiringan (termasuk ponsel di holder miring atau tegak). Tidak ada gate
+ * yang membekukan needle.
  *
  * Pemanggil memegang start/stop (sama seperti SpeedProvider dan GyroSensor).
  */
@@ -66,16 +64,14 @@ class CompassSensor(private val context: Context) {
 
     /**
      * Hitung heading dari rotation vector (quaternion) pada orientasi layar
-     * [rotation], lalu perbarui StateFlow. Nilai yang tidak usable (sumbu X
-     * perangkat hampir vertikal) dilewati agar heading sebelumnya dipertahankan.
+     * [rotation], lalu perbarui StateFlow. Orientasi terfusi valid untuk setiap
+     * kemiringan, jadi heading selalu diperbarui (tidak ada gate).
      */
     internal fun applyOrientation(values: FloatArray, rotation: Int) {
         val rotationMatrix = FloatArray(ROTATION_MATRIX_SIZE)
         SensorManager.getRotationMatrixFromVector(rotationMatrix, values)
         val displayMatrix = remapToDisplay(rotationMatrix, rotation)
-        if (hasUsableHeading(displayMatrix)) {
-            _heading.value = filter.update(headingFromRotationMatrix(displayMatrix))
-        }
+        _heading.value = filter.update(headingFromRotationMatrix(displayMatrix))
     }
 
     fun stop() {
