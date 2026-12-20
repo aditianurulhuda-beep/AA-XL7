@@ -82,7 +82,9 @@ fun BrandBar(modifier: Modifier = Modifier) {
 }
 
 
-/** The main and secondary actions; each state offers its own next step. */
+/** The main and secondary actions; each state offers its own next step. The
+ *  "Open dashboard" button is always shown, regardless of connection state,
+ *  so the driver can switch to the connected dashboard at any time. */
 @Composable
 internal fun HomeActions(
     state: HomeState,
@@ -91,17 +93,9 @@ internal fun HomeActions(
 ) {
     val context = LocalContext.current
     when (state) {
-        // READY/SEARCHING/CONNECTING render nothing here (the toggles are
-        // always-visible above); CONNECTED disconnects via the ring tap.
-        HomeState.READY, HomeState.SEARCHING, HomeState.CONNECTING -> Unit
-        HomeState.CONNECTED -> {
-            Spacer(Modifier.height(8.dp))
-            GlowButton(
-                text = stringResource(R.string.home_open_connected),
-                onClick = onOpenConnected,
-                modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
-            )
-        }
+        // READY/SEARCHING/CONNECTING/CONNECTED render nothing here (the
+        // toggles are always-visible above).
+        HomeState.READY, HomeState.SEARCHING, HomeState.CONNECTING, HomeState.CONNECTED -> Unit
         HomeState.NOT_FOUND -> {
             Spacer(Modifier.height(8.dp))
             Text(
@@ -124,7 +118,14 @@ internal fun HomeActions(
             DashLink(stringResource(R.string.home_try_again), onRetry)
         }
     }
-
+    // Always available: switch to the connected dashboard, regardless of
+    // whether a car is currently connected.
+    Spacer(Modifier.height(16.dp))
+    GlowButton(
+        text = stringResource(R.string.home_open_connected),
+        onClick = onOpenConnected,
+        modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
+    )
 }
 
 

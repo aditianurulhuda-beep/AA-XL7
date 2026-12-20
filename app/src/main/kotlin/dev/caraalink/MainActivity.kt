@@ -38,14 +38,10 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.ConnectCommand
 import dev.caraalink.ui.HomeConnectedPage
 import dev.caraalink.ui.HomeScreen
-import dev.caraalink.ui.HomeState
 import dev.caraalink.ui.LaunchSourceHolder
-import dev.caraalink.ui.MockLinkSessionHolder
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.AutoCloseOnConnect
 import dev.caraalink.ui.SetupScreen
-import dev.caraalink.ui.disconnectFromHome
-import dev.caraalink.ui.isCarConnected
 import dev.caraalink.ui.rememberConnection
 import dev.caraalink.ui.theme.AaBridgeTheme
 import dev.caraalink.ui.theme.isDarkTheme
@@ -70,18 +66,6 @@ import androidx.activity.SystemBarStyle
 enum class Screen { SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS }
 
 private val SETTINGS_BACK_SCREENS = setOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS)
-
-/**
- * Where automatic navigation should move from [current]: into the connected
- * dashboard as soon as Android Auto is connected from Home, and back Home if
- * the link drops while the dashboard is open. Null when no move is needed.
- * The dashboard is never forced again after Back, so Home's button can reopen it.
- */
-internal fun autoConnectedDestination(current: Screen, connected: Boolean): Screen? = when {
-    current == Screen.HOME && connected -> Screen.HOME_CONNECTED
-    current == Screen.HOME_CONNECTED && !connected -> Screen.HOME
-    else -> null
-}
 
 /**
  * Where Back from [screen] lands and whether the "came from Settings"
@@ -187,15 +171,6 @@ class MainActivity : AppCompatActivity() {
             AutoCloseOnConnect(activity)
             var screen by rememberSaveable { mutableStateOf(firstScreen) }
             var fromSettings by rememberSaveable { mutableStateOf(false) }
-            val mockConnected = AppSettings.mockMode(activity) &&
-                MockLinkSessionHolder.state == HomeState.CONNECTED
-            val connected = connection.phase.isCarConnected() || mockConnected
-            LaunchedEffect(connected) {
-                autoConnectedDestination(screen, connected)?.let { destination ->
-                    screen = destination
-                    fromSettings = false
-                }
-            }
             val whatsNewNote = remember {
                 val launchedByCarFlag = launchedByCar(activity.intent)
                 val seenVersion = AppSettings.changelogLastSeenVersion(activity)
@@ -273,7 +248,7 @@ class MainActivity : AppCompatActivity() {
                 onOpenSettings = {
                     onScreenChange(Screen.SETTINGS, false)
                 },
-                onDisconnect = { disconnectFromHome(activity) },
+                onDisconnect = back,
             )
             Screen.SETTINGS -> SettingsScreen(
                 activity = activity,
