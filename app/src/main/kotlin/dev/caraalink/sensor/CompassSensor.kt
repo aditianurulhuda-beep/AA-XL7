@@ -34,7 +34,6 @@ class CompassSensor(private val context: Context) {
     private var registered = false
     private var lastAccelerometer: FloatArray? = null
     private var lastMagnetometer: FloatArray? = null
-    private var lastAcceptedAccelerometer: FloatArray? = null
 
     fun start() {
         if (registered) return
@@ -72,16 +71,6 @@ class CompassSensor(private val context: Context) {
         val acc = lastAccelerometer
         val mag = lastMagnetometer
         if (acc == null || mag == null) return
-        // Hold saat diam: jika orientasi perangkat hampir tidak berubah sejak
-        // sampel terakhir yang diterima, anggap ponsel diam dan lewati update
-        // (magnetometer noise/interferensi tidak menggeser jarum).
-        val lastAccepted = lastAcceptedAccelerometer
-        val isStationary = lastAccepted != null &&
-            Companion.orientationDeltaDegrees(lastAccepted, acc) < STATIONARY_THRESHOLD_DEGREES
-        if (isStationary) {
-            return
-        }
-        lastAcceptedAccelerometer = acc.clone()
         val rotationMatrix = FloatArray(ROTATION_MATRIX_SIZE)
         if (SensorManager.getRotationMatrix(rotationMatrix, null, acc, mag)) {
             // Heading absolut (0° = Utara) relatif terhadap atas layar UI saat ini.
@@ -106,22 +95,11 @@ class CompassSensor(private val context: Context) {
         registered = false
         lastAccelerometer = null
         lastMagnetometer = null
-        lastAcceptedAccelerometer = null
         filter.reset()
         _heading.value = 0f
     }
 
     private companion object {
         const val ROTATION_MATRIX_SIZE = 16
-        const val STATIONARY_THRESHOLD_DEGREES = 1.5f
-
-        fun orientationDeltaDegrees(a: FloatArray, b: FloatArray): Float {
-            val dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-            val ma = kotlin.math.sqrt((a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).toDouble())
-            val mb = kotlin.math.sqrt((b[0] * b[0] + b[1] * b[1] + b[2] * b[2]).toDouble())
-            if (ma == 0.0 || mb == 0.0) return 0f
-            val cos = (dot / (ma * mb)).coerceIn(-1.0, 1.0)
-            return Math.toDegrees(kotlin.math.acos(cos)).toFloat()
-        }
     }
 }
