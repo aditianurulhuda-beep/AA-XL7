@@ -5,6 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private const val GIVE_UP_AFTER_MS = 25_000L
+
 /**
  * Pure-JVM tests for [AaFraming.containsIdr] and [AaServiceDiscovery.serviceName].
  * No Android needed -- all functions under test are pure.
@@ -75,6 +77,18 @@ class AaSessionProbeTest {
         assertEquals(1, AaSessionProbe.maxUnackedForChannel(AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE))
         assertEquals(16, AaSessionProbe.maxUnackedForChannel(AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO))
         assertEquals(16, AaSessionProbe.maxUnackedForChannel(AaServiceDiscovery.CHANNEL_SENSOR))
+    }
+
+    @Test
+    fun `handshakeTimedOut is false before the give-up window elapses`() {
+        assertFalse(AaSessionProbe.handshakeTimedOut(0, GIVE_UP_AFTER_MS))
+        assertFalse(AaSessionProbe.handshakeTimedOut(GIVE_UP_AFTER_MS - 1, GIVE_UP_AFTER_MS))
+    }
+
+    @Test
+    fun `handshakeTimedOut is true once the give-up window elapses`() {
+        assertTrue(AaSessionProbe.handshakeTimedOut(GIVE_UP_AFTER_MS, GIVE_UP_AFTER_MS))
+        assertTrue(AaSessionProbe.handshakeTimedOut(GIVE_UP_AFTER_MS + 1, GIVE_UP_AFTER_MS))
     }
 
     @Test

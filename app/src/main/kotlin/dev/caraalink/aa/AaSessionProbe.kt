@@ -63,6 +63,8 @@ class AaSessionProbe(
         // The server can refuse connections for ~20s after Start, so retry well past that.
         val maxAttempts: Int = 8,
         val retryDelayMs: Long = 2_000,
+        /** Give up after this much elapsed time with no successful handshake. */
+        val giveUpAfterMs: Long = 25_000,
         /** True only for the on-phone Car Preview session -- see AaServiceDiscovery.configFromSettings(). */
         val preview: Boolean = false,
     )
@@ -86,6 +88,9 @@ class AaSessionProbe(
             AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE -> 1
             else -> MAX_UNACKED_DEFAULT
         }
+
+        /** True when no handshake has succeeded within [limitMs]; pure so it can be unit tested. */
+        internal fun handshakeTimedOut(elapsedMs: Long, limitMs: Long): Boolean = elapsedMs >= limitMs
 
         @Volatile
         var active: AaSessionProbe? = null
@@ -431,33 +436,8 @@ class AaSessionProbe(
         // (observed: attempt at 16:54:18 answered instantly, the one at
         // 16:55:17 got no reply at all). Retry on a fresh socket rather than
         // reporting a protocol failure that is really a stale-session artefact.
-        var attempt = 0
         try {
-            while (running.get() && (everEstablished || attempt < config.maxAttempts)) {
-                attempt++
-                logger.log(
-                    if (everEstablished) "--- reconnecting (auto-reconnect, session was live before)"
-                    else "--- attempt $attempt/${config.maxAttempts}",
-                )
-                attemptOnce()
-                if (!running.get()) return
-                if (everEstablished) attempt = 0
-                // stop() interrupts this worker thread -- if that lands
-                // while it's sleeping here between retries, Thread.sleep()
-                // throws InterruptedException, which was uncaught anywhere
-                // in run() and crashed the ENTIRE APP. Confirmed from a real
-                // crash log: toggling "Start Head Unit Server" while a probe
-                // was mid-retry did exactly this. A stop mid-sleep is just
-                // stop() doing its job, not a real error -- treat it as one.
-                try {
-                    Thread.sleep(config.retryDelayMs)
-                } catch (e: InterruptedException) {
-                    logger.log("sleep interrupted (stop() requested) -- ending retry loop")
-                    return
-                }
-            }
-            logger.log("gave up after $attempt attempt(s)")
-            if (running.get()) runCatching { onGaveUp?.invoke() }
+            retryLoop()
         } finally {
             running.set(false)
             socket?.closeQuietly()
@@ -465,6 +445,57 @@ class AaSessionProbe(
             if (active === this) active = null
         }
     }
+
+    /**
+     * The retry loop extracted from [run] so detekt's nested-block / return-count
+     * limits stay satisfied. Returns when `running` is false, attempts are
+     * exhausted, or no successful handshake has happened within [config.giveUpAfterMs].
+     *
+     * [onGaveUp] is invoked exactly once, here, when the loop exits while still
+     * running -- never from inside the loop body -- so the caller (onAaNotResponding)
+     * is not notified twice for a single give-up.
+     */
+    private fun retryLoop() {
+        var attempt = 0
+        val startedAt = System.currentTimeMillis()
+        var shouldStop = false
+        while (running.get() && (everEstablished || attempt < config.maxAttempts)) {
+            if (shouldStop) break
+            attempt++
+            logger.log(
+                if (everEstablished) "--- reconnecting (auto-reconnect, session was live before)"
+                else "--- attempt $attempt/${config.maxAttempts}",
+            )
+            attemptOnce()
+            if (running.get()) {
+                if (everEstablished) {
+                    attempt = 0
+                } else if (handshakeTimedOut(System.currentTimeMillis() - startedAt, config.giveUpAfterMs)) {
+                    logger.log(
+                        "no handshake after ${config.giveUpAfterMs}ms -- giving up " +
+                            "(attempt $attempt/${config.maxAttempts})",
+                    )
+                    shouldStop = true
+                } else {
+                    shouldStop = !sleepBetweenAttempts()
+                }
+            } else {
+                shouldStop = true
+            }
+        }
+        logger.log("gave up after $attempt attempt(s)")
+        if (running.get()) runCatching { onGaveUp?.invoke() }
+    }
+
+    /** Sleeps [config.retryDelayMs] between attempts; false if interrupted by stop(). */
+    private fun sleepBetweenAttempts(): Boolean =
+        try {
+            Thread.sleep(config.retryDelayMs)
+            true
+        } catch (e: InterruptedException) {
+            logger.log("sleep interrupted (stop() requested) -- ending retry loop")
+            false
+        }
 
     private fun handleChannelMessage(channel: AaTlsChannel, message: AaTlsChannel.Message) =
         channelHandler.handleMessage(channel, message)
