@@ -7,8 +7,8 @@ import kotlin.math.atan2
 /**
  * Stabilises compass headings: circular low-pass smoothing. An optional
  * deadband can hold the displayed needle until a change passes a threshold;
- * it defaults to 0°, so every change moves the needle. All differences use the
- * shortest arc so wrap-around at 0/360 works.
+ * it defaults to 1°, so sub-degree jitter does not move the needle. All
+ * differences use the shortest arc so wrap-around at 0/360 works.
  */
 internal class CompassFilter(
     private val smoothingFactor: Float = DEFAULT_SMOOTHING_FACTOR,
@@ -45,8 +45,8 @@ internal class CompassFilter(
     }
 
     companion object {
-        const val DEFAULT_SMOOTHING_FACTOR = 0.25f
-        const val DEFAULT_DEADBAND_DEGREES = 0f
+        const val DEFAULT_SMOOTHING_FACTOR = 0.3f
+        const val DEFAULT_DEADBAND_DEGREES = 1f
 
         private const val FULL_CIRCLE_DEGREES = 360f
         private const val HALF_CIRCLE_DEGREES = 180f
