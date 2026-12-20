@@ -19,10 +19,9 @@ import android.view.Surface
  * Owns what the car sees. One private presentation virtual display renders
  * into the encoder's surface and shows Android Auto or a status screen. This
  * matches upstream AA-Bridge: no PUBLIC flag, so the keyguard has no window
- * on the car display. The feed is frozen while the phone is actually locked
- * (see [dev.caraalink.link.AaSessionController.onPhoneScreenOff]) so the car
- * keeps the last AA frame instead of showing the lock screen. While unlocked
- * the display is live as usual.
+ * on the car display. The feed is not frozen: the decoder keeps running so
+ * the car gets live AA even while the phone is locked. The private display is
+ * what keeps the lock screen off the car; there is no static last frame.
  *
  * The display is owned by the foreground service. With no focused Activity
  * task (widget-only/background) the system may not show it; that case is out

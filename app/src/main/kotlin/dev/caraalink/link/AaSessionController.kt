@@ -1,6 +1,5 @@
 package dev.caraalink.link
 
-import android.app.KeyguardManager
 import android.content.Context
 import android.os.Handler
 import android.view.Surface
@@ -44,15 +43,8 @@ class AaSessionController(
 
     private var aaDecoder: AaVideoDecoder? = null
 
-    private val keyguardManager: KeyguardManager? =
-        context.getSystemService(KeyguardManager::class.java)
-
-    /** Surface of the car presentation's video TextureView; kept while the feed is frozen. */
-    private var aaSurface: Surface? = null
     /** Resolution the current AA presentation was built for, used when resuming the decoder. */
     private var aaResolution: Pair<Int, Int>? = null
-    /** True while the phone is locked; keeps a recreated presentation from feeding the lock screen. */
-    @Volatile private var phoneLocked = keyguardManager?.isDeviceLocked == true
 
     // `active` is null between an old probe stopping and the new one starting on the thread
     // below, so two calls could race through; this flag closes that gap.
@@ -93,9 +85,7 @@ class AaSessionController(
         pollThread = null
         aaDecoder?.stop()
         aaDecoder = null
-        aaSurface = null
         aaResolution = null
-        phoneLocked = false
     }
 
     /** A restarted head unit invalidated the AA session: allow a fresh open and reset watchdog backoff. */
@@ -351,12 +341,8 @@ class AaSessionController(
             margin = config.widthMargin to config.heightMargin,
             onSurface = { surface ->
                 if (surface != null) {
-                    aaSurface = surface
-                    // While the phone is locked a restart must not start a decoder:
-                    // that would feed the phone's lock screen to the head unit.
-                    if (!phoneLocked) ensureDecoder(surface, myProbe)
+                    ensureDecoder(surface, myProbe)
                 } else {
-                    aaSurface = null
                     // End the session for real when leaving AA, not on a restart's teardown.
                     if (display.mode != CarDisplay.Mode.AA && AaSessionProbe.active === myProbe) {
                         myProbe?.stop()
@@ -373,9 +359,9 @@ class AaSessionController(
 
     /**
      * Starts the decoder that renders AA frames into the car presentation's
-     * surface. Idempotent: a running decoder is left alone, so freezing the
-     * feed (phone screen off) and resuming it (unlock) doesn't rebuild the
-     * presentation or disturb the AA session.
+     * surface. Idempotent: a running decoder is left alone, so the feed stays
+     * live (including while the phone is locked) without rebuilding the
+     * presentation or disturbing the AA session.
      */
     private fun ensureDecoder(surface: Surface, probe: AaSessionProbe?) {
         if (aaDecoder != null) return
@@ -389,82 +375,13 @@ class AaSessionController(
     }
 
     /**
-     * Feed freeze driven by the phone's screen/lock state.
-     *
-     * The phone's AA source keeps sending its screen content after the screen
-     * turns off (the lock screen), and the app would otherwise forward that to
-     * the head unit. Stopping the decoder freezes the last AA frame on the car
-     * display; resuming starts a new decoder on the same presentation surface
-     * when the phone is unlocked (replaying the probe's cached keyframe). The
-     * virtual display / presentation and the AA session are left alone, so the
-     * head unit keeps a picture and touch handling keeps working after resume.
-     *
-     * [ACTION_SCREEN_OFF] alone is not enough: the screen also turns off for an
-     * unlocked device (screen timeout), and freezing there would stop live AA
-     * for no reason. Give the keyguard state a moment to settle, then freeze
-     * only when the device is actually locked. If the screen comes back on
-     * while the keyguard is up, the feed would show the lock screen, so keep
-     * it frozen until the user unlocks.
+     * There is deliberately no phone-lock feed freeze. The decoded AA feed
+     * stays live and the private car display keeps the keyguard off the car
+     * screen. Freezing would show a static last frame, which is wrong for
+     * live navigation/maps. Screen events are still logged by the foreground
+     * service for diagnostics, but they do not stop or restart the decoder.
      */
-    fun onPhoneScreenOff() {
-        main.postDelayed({
-            if (deviceLocked()) {
-                logger.log("phone locked with screen off: freezing car feed")
-                freezeFeed()
-            }
-        }, SCREEN_OFF_SETTLE_MS)
-    }
-
-    fun onPhoneScreenOn() {
-        if (deviceLocked()) {
-            // Keyguard up while the screen is on: the feed would show the lock screen.
-            phoneLocked = true
-            logger.log("phone screen on but still locked: keeping car feed frozen")
-            freezeFeed()
-        } else {
-            resumeFeed()
-        }
-    }
-
-    fun onUserPresent() {
-        resumeFeed()
-    }
-
-    private fun freezeFeed() {
-        phoneLocked = true
-        if (aaDecoder != null) {
-            logger.log("phone locked: freezing car feed (decoder paused)")
-            aaDecoder?.stop()
-            aaDecoder = null
-        }
-    }
-
-    private fun resumeFeed() {
-        phoneLocked = false
-        val surface = aaSurface
-        val probe = AaSessionProbe.active
-        when {
-            surface != null && probe != null -> {
-                logger.log("phone unlocked: resuming car feed")
-                ensureDecoder(surface, probe)
-            }
-            display.mode == CarDisplay.Mode.AA && surface == null -> {
-                // The presentation/surface went away while locked (e.g. the
-                // display was torn down); rebuild the AA view and decoder.
-                logger.log("phone unlocked: rebuilding AA presentation")
-                showAaSurface()
-            }
-            display.mode == CarDisplay.Mode.AA ->
-                logger.log("phone unlocked but AA feed cannot resume; leaving frozen car screen")
-            // Not in AA: nothing was frozen, so there is nothing to resume.
-        }
-    }
-
-    private fun deviceLocked(): Boolean = keyguardManager?.isDeviceLocked == true
-
     private companion object {
-        /** Delay so the keyguard state settles after ACTION_SCREEN_OFF before deciding. */
-        private const val SCREEN_OFF_SETTLE_MS = 250L
         private const val AA_WATCHDOG_CHECK_MS = 5_000L
         private const val AA_WATCHDOG_STALL_MS = 10_000L
         private const val AA_WATCHDOG_STARTUP_MS = 60_000L
