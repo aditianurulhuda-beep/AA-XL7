@@ -81,11 +81,10 @@ fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit = {}) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = Dash.muted,
             )
-            // Release builds hide the log export here instead of on the home screen.
-            if (!BuildConfig.DEBUG) {
-                Spacer(Modifier.height(12.dp))
-                SendLogsLink()
-            }
+            // Available in every build: debug testers also need it while
+            // connected, when the home screen no longer shows HomeControls.
+            Spacer(Modifier.height(12.dp))
+            SendLogsLink()
         }
     }
 }
