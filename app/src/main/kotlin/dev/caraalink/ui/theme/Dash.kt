@@ -47,6 +47,9 @@ internal interface DashColors {
      * Text drawn *on* the ring disc. The disc is dark metal in every palette,
      * so this must stay light regardless of the palette's overall light/dark
      * mode -- [Text] (near-black on the light palette) would vanish on it.
+     * Note: the speedometer disc fill is now the (lighter) compass blue, so a
+     * dark scrim is drawn behind the readout to keep contrast; this colour is
+     * still used for the readout itself.
      */
     val ringReadout: Color
 }

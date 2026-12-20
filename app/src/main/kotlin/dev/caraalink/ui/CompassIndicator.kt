@@ -132,7 +132,3 @@ private val LABEL_SHIFT_X = 12.dp
 private val LABEL_SHIFT_Y = 4.dp
 
 private const val LOGO_SIZE_RATIO = 0.38f
-
-private val COMPASS_BLUE_LIGHT = Color(0xFF42A5F5)
-private val COMPASS_BLUE_DARK = Color(0xFF1565C0)
-private val COMPASS_BLUE_BORDER = Color(0xFF90CAF9)

@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -294,8 +295,8 @@ fun SpeedometerRing(
 @Composable
 private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
     val trackColor = Dash.track.copy(alpha = 0.3f)
-    val disc1 = Dash.ringDisc1
-    val disc2 = Dash.ringDisc2
+    // Fill speedometer disc with the same blue gradient as the compass.
+    val discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK))
     val tickColor = Dash.ringReadout.copy(alpha = 0.5f)
 
     Canvas(Modifier.fillMaxSize()) {
@@ -307,9 +308,11 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
         val topLeft = Offset((size.width - diameter) / 2, inset)
         val center = Offset(size.width / 2f, size.height / 2f)
 
-        // Background disc
+        // Background disc: fill matches the compass. The outer bezel/border is
+        // retained from the speedometer's own ring, so the two rings are not
+        // fully identical by design.
         drawCircle(
-            Brush.radialGradient(listOf(disc1, disc2)),
+            discBrush,
             center = center,
             radius = diameter / 2f + strokeWidth / 2f
         )
@@ -362,7 +365,12 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
 
 @Composable
 private fun SpeedometerLabel(speedKmh: Float) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.drawBehind {
+            drawCircle(Color.Black.copy(alpha = 0.35f), radius = size.minDimension * 0.45f)
+        },
+    ) {
         Text(
             text = speedKmh.toInt().toString(),
             fontSize = 56.sp,
