@@ -75,6 +75,8 @@
     <string name="settings_car_bluetooth_choose_device">Choose car Bluetooth device</string>
     <string name="settings_car_bluetooth_bt_off">Turn on Bluetooth to list paired devices.</string>
     <string name="settings_car_bluetooth_no_paired">No paired Bluetooth devices found.</string>
+    <string name="settings_car_bluetooth_permission_needed">Bluetooth permission needed to list paired devices.</string>
+    <string name="settings_open_app_settings">Open app settings</string>
     <string name="settings_section_tools">Tools</string>
     <string name="settings_section_about">About</string>
     <string name="settings_audio_route">Mic / speaker for Android Auto</string>

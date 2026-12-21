@@ -3,7 +3,10 @@ package dev.caraalink.ui
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -174,6 +177,10 @@ internal fun CarBluetoothAutoStartRow() {
  * Row to select the remembered car's Bluetooth head unit.
  * Shows the currently remembered device (or "Not set") and opens a picker
  * dialog with paired Bluetooth devices when tapped.
+ *
+ * If [BLUETOOTH_CONNECT] is not granted, shows a permission warning with an
+ * "Open app settings" fallback so the user can grant it manually (some OEMs,
+ * e.g. MIUI/Xiaomi, do not always surface the runtime dialog).
  */
 @Composable
 internal fun CarBluetoothDeviceRow() {
@@ -186,6 +193,7 @@ internal fun CarBluetoothDeviceRow() {
     } else {
         stringResource(R.string.settings_car_bluetooth_not_set)
     }
+    val hasBtConnect = hasBluetoothConnect(context)
 
     var showPicker by remember { mutableStateOf(false) }
     var pairedDevices by remember { mutableStateOf<List<CarBluetoothSettings.PairedDevice>>(emptyList()) }
@@ -208,24 +216,43 @@ internal fun CarBluetoothDeviceRow() {
                 )
             },
             supportingContent = {
-                Text(
-                    showText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(Modifier.fillMaxWidth()) {
+                    if (!hasBtConnect) {
+                        Text(
+                            stringResource(R.string.settings_car_bluetooth_permission_needed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else {
+                        Text(
+                            showText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             },
             trailingContent = {
-                TextButton(onClick = {
-                    if (BluetoothAdapter.getDefaultAdapter()?.isEnabled != true) {
-                        pairedDevices = emptyList()
-                        showPicker = true
-                    } else if (hasBluetoothConnect(context)) {
-                        pairedDevices = CarBluetoothSettings.pairedDevices(context)
-                        showPicker = true
-                    } else {
-                        permissionLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
-                    }
-                }) { Text(stringResource(R.string.settings_choose)) }
+                if (!hasBtConnect) {
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}"),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }) { Text(stringResource(R.string.settings_open_app_settings)) }
+                } else {
+                    TextButton(onClick = {
+                        if (BluetoothAdapter.getDefaultAdapter()?.isEnabled != true) {
+                            pairedDevices = emptyList()
+                            showPicker = true
+                        } else {
+                            pairedDevices = CarBluetoothSettings.pairedDevices(context)
+                            showPicker = true
+                        }
+                    }) { Text(stringResource(R.string.settings_choose)) }
+                }
             },
         )
 

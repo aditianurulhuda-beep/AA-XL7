@@ -1,7 +1,10 @@
 package dev.caraalink.ui
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
+import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -31,6 +34,18 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
         enabled = CarBluetoothSettings.autoStartOnCarBluetooth(context),
         displayState = displayState,
     ) { currentStartConnect() }
+
+    val _savedAddress = CarBluetoothSettings.carBluetoothAddress(context)
+    val _savedName = CarBluetoothSettings.carBluetoothName(context)
+    val _hasBtConnect = ContextCompat.checkSelfPermission(
+        context, android.Manifest.permission.BLUETOOTH_CONNECT
+    ) == PackageManager.PERMISSION_GRANTED
+    Log.i(
+        "AutoStartCarBt",
+        "Home composed: enabled=${CarBluetoothSettings.autoStartOnCarBluetooth(context)} " +
+            "displayState=$displayState hasBtConnect=$_hasBtConnect " +
+            "savedAddress=$_savedAddress savedName=$_savedName",
+    )
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
