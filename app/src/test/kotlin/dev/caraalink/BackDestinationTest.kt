@@ -4,10 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Characterization of the pre-refactor back behaviour: Help/About/
- * DeveloperTools reachable from Settings return there (keeping the
- * flag); everything else -- Changelog included -- goes Home and
- * clears it.
+ * Characterization of back behaviour: Help/About/DeveloperTools
+ * reachable from Settings return there (keeping the flag); Settings
+ * opened from the connected dashboard returns there; everything else
+ * -- Changelog included -- goes Home and clears it.
  */
 class BackDestinationTest {
 
@@ -58,7 +58,10 @@ class BackDestinationTest {
         // Settings opened from Home still goes Home.
         assertEquals(Screen.HOME to false, backDestination(fromSettings = false, screen = Screen.SETTINGS))
         // Settings opened from the connected dashboard returns there.
-        assertEquals(Screen.HOME_CONNECTED to false, backDestination(fromSettings = true, screen = Screen.SETTINGS))
+        assertEquals(
+            Screen.HOME_CONNECTED to false,
+            backDestination(fromSettings = false, screen = Screen.SETTINGS, fromDashboard = true),
+        )
     }
 
     @Test

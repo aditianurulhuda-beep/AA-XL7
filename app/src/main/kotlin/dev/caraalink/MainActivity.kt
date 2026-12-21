@@ -76,12 +76,25 @@ private val SETTINGS_BACK_SCREENS = setOf(Screen.HELP, Screen.ABOUT, Screen.DEV_
  * and clears it. Pure so navigation can be characterized without an
  * Activity.
  */
-internal fun backDestination(fromSettings: Boolean, screen: Screen): Pair<Screen, Boolean> =
+internal data class BackContext(
+    val fromSettings: Boolean,
+    val fromDashboard: Boolean,
+)
+
+/**
+ * Where Back from [screen] lands. [fromSettings] is true while inside a
+ * Settings sub-page (Help/About/DeveloperTools) so Back returns to Settings.
+ * [fromDashboard] is true when Settings was opened from the connected
+ * dashboard, so Back returns there instead of Home.
+ */
+internal fun backDestination(
+    fromSettings: Boolean,
+    screen: Screen,
+    fromDashboard: Boolean = false,
+): Pair<Screen, Boolean> =
     if (fromSettings && screen in SETTINGS_BACK_SCREENS) {
         Screen.SETTINGS to true
-    } else if (fromSettings && screen == Screen.SETTINGS) {
-        // Settings opened from the connected dashboard: Back returns there
-        // instead of Home.
+    } else if (screen == Screen.SETTINGS && fromDashboard) {
         Screen.HOME_CONNECTED to false
     } else {
         Screen.HOME to false
@@ -202,12 +215,11 @@ class MainActivity : AppCompatActivity() {
                 AppSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
             }
             val back = {
-                val (baseDestination, staysFromSettings) = backDestination(fromSettings, screen)
-                val destination = if (screen == Screen.SETTINGS && settingsOpenedFromDashboard) {
-                    Screen.HOME_CONNECTED
-                } else {
-                    baseDestination
-                }
+                val (destination, staysFromSettings) = backDestination(
+                    fromSettings,
+                    screen,
+                    settingsOpenedFromDashboard,
+                )
                 onScreenChange(destination, staysFromSettings)
             }
             // Home and the connected dashboard are siblings: system Back on either
@@ -218,8 +230,8 @@ class MainActivity : AppCompatActivity() {
             MainNavigation(
                 activity = activity,
                 screen = screen,
-                fromSettings = fromSettings,
-                settingsOpenedFromDashboard = settingsOpenedFromDashboard,
+                backContext = BackContext(fromSettings, settingsOpenedFromDashboard),
+                connection = connection,
                 onScreenChange = onScreenChange,
             )
             if (showWhatsNew && whatsNewNote != null) {
@@ -243,18 +255,16 @@ class MainActivity : AppCompatActivity() {
     private fun MainNavigation(
         activity: MainActivity,
         screen: Screen,
-        fromSettings: Boolean,
-        settingsOpenedFromDashboard: Boolean,
+        backContext: BackContext,
+        connection: ConnectionSnapshot,
         onScreenChange: (Screen, Boolean) -> Unit,
     ) {
-        val connection = rememberConnection()
         val back = {
-            val (baseDestination, staysFromSettings) = backDestination(fromSettings, screen)
-            val destination = if (screen == Screen.SETTINGS && settingsOpenedFromDashboard) {
-                Screen.HOME_CONNECTED
-            } else {
-                baseDestination
-            }
+            val (destination, staysFromSettings) = backDestination(
+                backContext.fromSettings,
+                screen,
+                backContext.fromDashboard,
+            )
             onScreenChange(destination, staysFromSettings)
         }
         when (screen) {
@@ -275,7 +285,7 @@ class MainActivity : AppCompatActivity() {
                 connection = connection,
                 onBack = back,
                 onOpenSettings = {
-                    onScreenChange(Screen.SETTINGS, true)
+                    onScreenChange(Screen.SETTINGS, false)
                 },
             )
             Screen.SETTINGS -> SettingsScreen(
