@@ -239,4 +239,5 @@
     <string name="gyro_tilt_lr_label">Tilt Left-Right</string>
     <string name="gyro_tilt_fb_label">Tilt Front-Back</string>
     <string name="compass_label">Compass</string>
+    <string name="compass_unit">degrees</string>
 </resources>

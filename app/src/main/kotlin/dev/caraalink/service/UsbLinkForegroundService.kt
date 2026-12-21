@@ -1,7 +1,6 @@
 package dev.caraalink.service
 
 import android.annotation.SuppressLint
-
 import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothAdapter
@@ -665,9 +664,11 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     override fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        // Unbounded: the wake lock spans the whole USB session and is released in
+        // releaseWakeLock() on stop/destroy, so a timeout would spuriously drop it.
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "caraalink:usb-link").apply {
             setReferenceCounted(false)
-            acquire(/* no timeout — released explicitly on stop/destroy */)
+            acquire()
         }
     }
 

@@ -57,7 +57,7 @@ private val BUSY_WIRELESS_PHASES = setOf(
  * reading device.address / device.name.
  */
 @Composable
-internal fun RememberAutoStartOnCarBluetooth(
+internal fun AutoStartOnCarBluetoothEffect(
     enabled: Boolean,
     displayState: HomeState,
     onStart: () -> Unit,

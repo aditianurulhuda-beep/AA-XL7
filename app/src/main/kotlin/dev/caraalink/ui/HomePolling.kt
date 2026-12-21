@@ -48,7 +48,7 @@ private const val SERVER_POLL_BACKED_OFF_MS = 10_000L
  * immediately on resume, which is when their values are visible anyway.
  */
 @Composable
-internal fun RememberPolling(
+internal fun PollingEffect(
     intervalMs: Long,
     active: Boolean = true,
     vararg keys: Any?,
@@ -86,7 +86,7 @@ fun rememberServerRunning(): Boolean? {
     val env = linkEnvironment()
     var waitingSinceMs by remember(env) { mutableLongStateOf(0L) }
     var intervalMs by remember(env) { mutableLongStateOf(CarSession.SERVER_POLL_MS) }
-    RememberPolling(intervalMs, true, env) {
+    PollingEffect(intervalMs, true, env) {
         val result = try {
             env.serverRunning()
         } catch (e: CancellationException) {

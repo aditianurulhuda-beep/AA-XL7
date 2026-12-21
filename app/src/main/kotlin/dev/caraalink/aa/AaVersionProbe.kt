@@ -1,7 +1,6 @@
 package dev.caraalink.aa
 
 import android.annotation.SuppressLint
-
 import android.content.Context
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -49,7 +48,7 @@ class AaVersionProbe(
         private const val LOG_BYTES_LIMIT = 512
 
         @Volatile
-        @SuppressLint("StaticFieldLeak")
+        @SuppressLint("StaticFieldLeak") // holds an application context; cleared on teardown
         var active: AaVersionProbe? = null
             private set
 

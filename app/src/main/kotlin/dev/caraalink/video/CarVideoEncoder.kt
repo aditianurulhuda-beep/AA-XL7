@@ -1,7 +1,6 @@
 package dev.caraalink.video
 
 import android.annotation.SuppressLint
-
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat

@@ -133,6 +133,8 @@ class AaPreviewActivity : Activity() {
         setContentView(root)
     }
 
+    // Predictive back (API 33+) never reaches this override; add an
+    // OnBackInvokedCallback if back must keep working there.
     @Deprecated("Deprecated in Activity; retained for legacy back handling")
     override fun onBackPressed() {
         finish()
