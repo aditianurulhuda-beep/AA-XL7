@@ -68,8 +68,6 @@ class AaSessionController(
 
     @Volatile private var autoLaunchedAa = false
 
-    private var pendingRestart: Runnable? = null
-
     /** True while the car is in its own menu / reverse camera: keep AA alive when its surface goes away. */
     @Volatile private var keepAaOnSurfaceRelease = false
 
@@ -81,7 +79,6 @@ class AaSessionController(
      */
     fun hideAaForCarMenu() {
         if (display.mode != CarDisplay.Mode.AA) return
-        cancelPendingRestart()
         main.removeCallbacks(aaWatchdogTick)
         keepAaOnSurfaceRelease = true
         autoLaunchedAa = false
@@ -90,14 +87,12 @@ class AaSessionController(
 
     /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
     fun closeAa() {
-        cancelPendingRestart()
         main.removeCallbacks(aaWatchdogTick)
         AaSessionProbe.active?.stop()
         display.showStatus(CarScreen.CLOSED)
     }
 
     fun release() {
-        cancelPendingRestart()
         main.removeCallbacks(aaWatchdogTick)
         pollThread?.interrupt()
         pollThread = null
@@ -315,27 +310,16 @@ class AaSessionController(
 
 
     /**
-     * Tear the AA session down and reopen it (the mirror transport to the car
-     * stays up) so the AA service discovery re-runs with the latest settings --
-     * used for video settings changes. Signalled through AaReconnectBus.
+     * Video settings need a new AA session, but closing the socket makes
+     * gearhead's single-use server deaf, so a silent restart would only fail.
+     * Keep the live session and tell the driver to restart the server; the new
+     * settings take effect on the next genuinely fresh session.
      */
-    private fun cancelPendingRestart() {
-        pendingRestart?.let { main.removeCallbacks(it) }
-        pendingRestart = null
-    }
-
-    private fun restartAaSession(reason: String) {
-        logger.log("AA restart requested ($reason) -- reconnecting session")
-        // A tick before the reopen would take the stopped session for an exit and stay on Closed.
-        main.removeCallbacks(aaWatchdogTick)
-        AaSessionProbe.active?.stop()
-        // A warm restart needs a moment for gearhead to tear down the old session.
-        cancelPendingRestart()
-        val restart = Runnable {
-            if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
-        }
-        pendingRestart = restart
-        main.postDelayed(restart, AA_RESTART_DELAY_MS)
+    private fun onVideoSettingsChanged() {
+        val probe = AaSessionProbe.active
+        if (probe == null || !probe.isConnectionActive) return
+        logger.log("AA video settings changed -- live session kept, driver asked to restart AA server")
+        AndroidAutoServer.notifyNeedsTap(context, notResponding = true)
     }
 
     private fun showAaSurface() {
@@ -345,7 +329,7 @@ class AaSessionController(
         // No mid-session resolution/DPI renegotiation exists in AA (confirmed,
         // see roadmap.md) -- the only way to apply a changed video setting is
         // a full reconnect, so arm the bus Settings signals through.
-        AaReconnectBus.onVideoSettingsChanged = { restartAaSession("video settings changed") }
+        AaReconnectBus.onVideoSettingsChanged = { onVideoSettingsChanged() }
         val config = AaServiceDiscovery.configFromSettings(context)
         aaResolution = config.resolution.width to config.resolution.height
         val fillMode = AppSettings.aaFillMode(context)
@@ -419,7 +403,6 @@ class AaSessionController(
         private const val AA_WATCHDOG_STALL_MAX_MS = 60_000L
         private const val NOT_RESPONDING_RETRY_MS = 5_000L
         private const val AA_REOPEN_SETTLE_MS = 2_000L
-        private const val AA_RESTART_DELAY_MS = 1_500L
         private const val MAX_RESTART_STREAK_SHIFT = 3
     }
 }
