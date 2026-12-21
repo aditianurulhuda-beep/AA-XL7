@@ -45,7 +45,17 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
 
     // Log gate state only when it changes, not on every recomposition.
     val loggedGateState = remember { mutableStateOf("") }
-    val gateState = "${CarBluetoothSettings.autoStartOnCarBluetooth(context)}|$displayState|$hasBtConnect|$savedAddress|$savedName"
+    val gateState = buildString {
+        append(CarBluetoothSettings.autoStartOnCarBluetooth(context))
+        append("|")
+        append(displayState)
+        append("|")
+        append(hasBtConnect)
+        append("|")
+        append(savedAddress)
+        append("|")
+        append(savedName)
+    }
     if (loggedGateState.value != gateState) {
         Log.i(
             "AutoStartCarBt",
