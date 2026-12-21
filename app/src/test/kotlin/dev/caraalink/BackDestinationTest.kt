@@ -43,7 +43,7 @@ class BackDestinationTest {
 
     @Test
     fun topLevelScreensGoHome() {
-        for (screen in listOf(Screen.SETUP, Screen.HOME, Screen.SETTINGS)) {
+        for (screen in listOf(Screen.SETUP, Screen.HOME)) {
             assertEquals(
                 "fromSettings=true, screen=$screen",
                 Screen.HOME to false,
@@ -55,6 +55,10 @@ class BackDestinationTest {
                 backDestination(fromSettings = false, screen = screen),
             )
         }
+        // Settings opened from Home still goes Home.
+        assertEquals(Screen.HOME to false, backDestination(fromSettings = false, screen = Screen.SETTINGS))
+        // Settings opened from the connected dashboard returns there.
+        assertEquals(Screen.HOME_CONNECTED to false, backDestination(fromSettings = true, screen = Screen.SETTINGS))
     }
 
     @Test
