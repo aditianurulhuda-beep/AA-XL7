@@ -74,10 +74,10 @@ internal fun CarProfilesRow(onProfileLoaded: () -> Unit) {
                     )
                 }
             },
-                            confirmButton = {
-                    TextButton(onClick = {
-                        if (newName.isNotBlank()) {
-                            DiagnosticLogger(context, "ui").log("car profile save: ${newName.trim()}")
+            confirmButton = {
+                TextButton(onClick = {
+                    if (newName.isNotBlank()) {
+                        DiagnosticLogger(context, "ui").log("car profile save: ${newName.trim()}")
                         CarProfiles.saveProfile(context, newName.trim())
                         profiles = CarProfiles.listProfiles(context)
                         newName = ""

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.aditixl7.R
+import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.ui.theme.Dash
@@ -63,7 +64,7 @@ internal fun WirelessCarRow() {
             },
             trailingContent = {
                 TextButton(onClick = {
-                    dev.caraalink.diagnostics.DiagnosticLogger(context, "ui").log("forget wireless car")
+                    DiagnosticLogger(context, "ui").log("forget wireless car")
                     AppSettings.setWirelessCar(context, null)
                     car = null
                 }) { Text(stringResource(R.string.settings_forget), fontWeight = FontWeight.Bold) }

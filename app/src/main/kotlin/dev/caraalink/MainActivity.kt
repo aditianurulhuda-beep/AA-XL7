@@ -418,11 +418,32 @@ class MainActivity : AppCompatActivity() {
             if (key == PreferenceKeys.THEME_MODE) applySystemBarStyle()
         }
 
-    /** Logs every persisted preference change so user actions are traceable. */
+    /** Logs every persisted preference change so user actions are traceable.
+     *  Only the key is logged by default; values are included only for the
+     *  video/mic tuning keys where the number matters for debugging, so device
+     *  identity (car address/name, gateway, ...) never lands in the shared log. */
+    private val valueLoggedKeys = setOf(
+        PreferenceKeys.VIDEO_RESOLUTION_MODE,
+        PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_WIDTH,
+        PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_HEIGHT,
+        PreferenceKeys.VIDEO_FRAME_RATE,
+        PreferenceKeys.VIDEO_BITRATE_KBPS,
+        PreferenceKeys.VIDEO_DPI_AUTO,
+        PreferenceKeys.VIDEO_DPI_MANUAL,
+        PreferenceKeys.VIDEO_DOWNSCALE_720P,
+        PreferenceKeys.CAR_ORIENTATION,
+        PreferenceKeys.AA_AUTO_CROP,
+        PreferenceKeys.AA_FILL_MODE,
+        PreferenceKeys.AA_AUDIO_ROUTE,
+        PreferenceKeys.AA_MIC_GAIN,
+        PreferenceKeys.DEBUG_VERBOSE_LOGGING,
+        PreferenceKeys.DEBUG_OVERLAY,
+    )
     private val userPrefListener =
         SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             if (key == null) return@OnSharedPreferenceChangeListener
-            uiLog.log("pref changed: $key=${prefs.all[key]}")
+            val value = if (key in valueLoggedKeys) "=${prefs.all[key]}" else ""
+            uiLog.log("pref changed: $key$value")
         }
 
     private fun applyUiOrientationFromPrefs() {

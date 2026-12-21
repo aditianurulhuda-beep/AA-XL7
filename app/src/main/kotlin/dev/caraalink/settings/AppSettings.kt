@@ -1,6 +1,7 @@
 package dev.caraalink.settings
 
 import dev.aditixl7.BuildConfig
+import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.logSwallowedFailure
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
@@ -386,7 +387,7 @@ object AppSettings {
      * resuming afterwards to continue any setup flow.
      */
     fun openBluetoothSettings(context: Context) {
-        dev.caraalink.diagnostics.DiagnosticLogger(context, "ui").log("open system settings: bluetooth")
+        DiagnosticLogger(context, "ui").log("open system settings: bluetooth")
         val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -398,7 +399,7 @@ object AppSettings {
      * app) when the device exposes it, else the full Wi-Fi settings screen.
      */
     fun openWifiSettings(context: Context) {
-        dev.caraalink.diagnostics.DiagnosticLogger(context, "ui").log("open system settings: wifi")
+        DiagnosticLogger(context, "ui").log("open system settings: wifi")
         val panel = Intent(Settings.Panel.ACTION_WIFI).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -485,7 +486,7 @@ object AppSettings {
 
     /** Opens the system hotspot / tethering settings so the user can turn the phone hotspot on manually. */
     fun openHotspotSettings(context: Context) {
-        dev.caraalink.diagnostics.DiagnosticLogger(context, "ui").log("open system settings: hotspot")
+        DiagnosticLogger(context, "ui").log("open system settings: hotspot")
         // Settings.Panel has no dedicated hotspot action, so use the tethering
         // settings intent; fall back to the Internet connectivity panel (API 29+)
         // on devices where the OEM doesn't expose that activity.
