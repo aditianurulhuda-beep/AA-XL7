@@ -193,7 +193,8 @@ internal class WirelessSessionController(
      * [reuseAaSession] is for reconnects only (LAN address change, sudden drop
      * after streaming): the AA session lives on 127.0.0.1 and is unaffected by
      * the car's network, so it is handed over to the new CarSession instead of
-     * being torn down. A fresh connect still closes the old probe first.
+     * being torn down. A fresh connect also hands over a still-live AA session;
+     * only a dead one is torn down and renegotiated.
      */
     private fun startWirelessSession(reuseAaSession: Boolean = false, onReady: () -> Unit) {
         host.currentSession?.stop()

@@ -85,12 +85,6 @@ class AaSessionController(
         display.showStatus(CarScreen.CLOSED)
     }
 
-    /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
-    fun closeAa() {
-        main.removeCallbacks(aaWatchdogTick)
-        AaSessionProbe.active?.stop()
-        display.showStatus(CarScreen.CLOSED)
-    }
 
     fun release() {
         main.removeCallbacks(aaWatchdogTick)
@@ -318,12 +312,16 @@ class AaSessionController(
     private fun onVideoSettingsChanged() {
         val probe = AaSessionProbe.active
         if (probe == null || !probe.isConnectionActive) return
-        logger.log("AA video settings changed -- live session kept, driver asked to restart AA server")
-        AndroidAutoServer.notifyNeedsTap(context, notResponding = true)
+        // The new resolution is not applied to the live session; the old one
+        // stays negotiated until the driver restarts the head unit server, so
+        // the notification below is the only signal.
+        logger.log(
+            "AA video settings changed -- live session kept, old resolution stays negotiated until AA server restart",
+        )
+        AndroidAutoServer.notifyNeedsTap(context, videoSettings = true)
     }
 
     private fun showAaSurface() {
-        keepAaOnSurfaceRelease = false
         main.removeCallbacks(aaWatchdogTick)
         main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
         // No mid-session resolution/DPI renegotiation exists in AA (confirmed,
@@ -348,6 +346,11 @@ class AaSessionController(
             margin = config.widthMargin to config.heightMargin,
             onSurface = { surface ->
                 if (surface != null) {
+                    // A new surface arriving means the keep-alive latch from a
+                    // previous hideAaForCarMenu() has done its job; clearing it
+                    // here (not at showAaSurface() entry) keeps a late-delivered
+                    // stale release from stopping the session being kept.
+                    keepAaOnSurfaceRelease = false
                     ensureDecoder(surface, myProbe)
                 } else {
                     // End the session for real when leaving AA, not on a restart's teardown.

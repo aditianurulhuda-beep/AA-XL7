@@ -50,12 +50,11 @@ fun startLan(context: Context) {
  * camera, or a network move). Stopping a search still ends the service fully.
  */
 internal fun stopLink(context: Context, keepAa: Boolean = false) {
-    val intent = Intent(context, UsbLinkForegroundService::class.java)
-        .setAction(
-            if (keepAa) UsbLinkForegroundService.ACTION_DISCONNECT
-            else UsbLinkForegroundService.ACTION_STOP,
-        )
-    if (ServiceStartApi.requiresForeground(UsbLinkForegroundService.ACTION_STOP)) {
+    val action =
+        if (keepAa) UsbLinkForegroundService.ACTION_DISCONNECT
+        else UsbLinkForegroundService.ACTION_STOP
+    val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(action)
+    if (ServiceStartApi.requiresForeground(action)) {
         context.startForegroundService(intent)
     } else {
         context.startService(intent)

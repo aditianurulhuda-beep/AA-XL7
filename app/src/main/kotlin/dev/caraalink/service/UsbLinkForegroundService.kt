@@ -568,7 +568,11 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
      */
     private fun disconnectKeepingAa() {
         if (cleaningUp || tornDown) return
-        stopping = false
+        // Branch on the link that was live: only a wireless ring tap keeps the
+        // loopback AA session (and this service) alive for the next connect.
+        // A cable ring tap must tear the service down fully, since the cable
+        // session was built with keepAndroidAuto = false and AA really closes.
+        val wasWireless = ConnectionStateHolder.snapshot.link == CarLink.WIRELESS
         wirelessController.closeWireless(disconnect = true)
         session?.stop()
         session = null
@@ -579,9 +583,15 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
                 wireless = WirelessPhase.IDLE,
             )
         }
-        runCatching { foregroundPolicy.startSession(wireless = true) }
-            .onFailure { Log.w(TAG, "foreground re-declare after disconnect failed", it) }
-        refreshNotification()
+        if (wasWireless) {
+            stopping = false
+            runCatching { foregroundPolicy.startSession(wireless = true) }
+                .onFailure { Log.w(TAG, "foreground re-declare after disconnect failed", it) }
+            refreshNotification()
+        } else {
+            stopping = true
+            stopSelfCleanly()
+        }
     }
 
     private fun enableStandby() {

@@ -42,7 +42,7 @@ object AndroidAutoServer {
         return runCatching { context.startActivity(intent) }.isSuccess
     }
 
-    fun notifyNeedsTap(context: Context, notResponding: Boolean = false) {
+    fun notifyNeedsTap(context: Context, notResponding: Boolean = false, videoSettings: Boolean = false) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
@@ -54,8 +54,13 @@ object AndroidAutoServer {
         val open = settingsIntent(context)?.let {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
-        val title = if (notResponding) R.string.notif_not_responding_title else R.string.notif_needs_tap_title
-        val text = if (notResponding) R.string.notif_not_responding_text else R.string.notif_needs_tap_text
+        val title = when {
+            videoSettings -> R.string.notif_video_settings_title
+            notResponding -> R.string.notif_not_responding_title
+            else -> R.string.notif_needs_tap_title
+        }
+        val text =
+            if (notResponding || videoSettings) R.string.notif_not_responding_text else R.string.notif_needs_tap_text
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_app)
             .setContentTitle(context.getString(title))
