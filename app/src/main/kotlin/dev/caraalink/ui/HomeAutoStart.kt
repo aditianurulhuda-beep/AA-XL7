@@ -48,6 +48,10 @@ private val BUSY_WIRELESS_PHASES = setOf(
  *     [BluetoothDevice.ACTION_ACL_CONNECTED] is used as the primary trigger.
  *   - [BluetoothDevice.ACTION_ACL_CONNECTED] — sent when a specific paired device's ACL
  *     link is established; no EXTRA_STATE needed, the action itself means "connected".
+ *
+ * BLUETOOTH_CONNECT only exists from API 31. On API 29/30 the permission is treated as
+ * granted and the legacy BLUETOOTH permission (declared with maxSdkVersion="30") covers
+ * reading device.address / device.name.
  */
 @Composable
 internal fun rememberAutoStartOnCarBluetooth(
@@ -94,16 +98,14 @@ internal fun rememberAutoStartOnCarBluetooth(
                         return
                     }
 
-                    // Verifikasi: apakah ini head unit yang tersimpan?
-                    // BLUETOOTH_CONNECT (API 31+) dibutuhkan untuk membaca
-                    // device.address / device.name; cek izin dulu, tidak maka
-                    // treat sebagai tidak cocok (hindari SecurityException).
+                    // Verify: is this the remembered head unit?
+                    // BLUETOOTH_CONNECT (API 31+) is needed to read device.address /
+                    // device.name; check permission first, otherwise treat as no match
+                    // (avoid SecurityException). Below API 31 the permission is treated
+                    // as granted.
                     val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
                     val savedName = CarBluetoothSettings.carBluetoothName(ctx)
-                    val hasBtConnect = ContextCompat.checkSelfPermission(
-                        ctx,
-                        android.Manifest.permission.BLUETOOTH_CONNECT,
-                    ) == PackageManager.PERMISSION_GRANTED
+                    val hasBtConnect = hasBluetoothConnect(ctx)
                     val deviceAddress = if (hasBtConnect) device.address else null
                     val deviceName = if (hasBtConnect) device.name else null
                     val addressMatches =
@@ -112,7 +114,7 @@ internal fun rememberAutoStartOnCarBluetooth(
 
                     val snap = ConnectionStateHolder.snapshot
                     val now = System.currentTimeMillis()
-                    // Beberapa alasan melewati auto-start, atau null jika semua gate lulus.
+                    // Several reasons to skip auto-start, or null if all gates pass.
                     val skipReason: String? = run {
                         when {
                             !hasBtConnect -> "BLUETOOTH_CONNECT not granted; cannot verify device"
@@ -157,6 +159,17 @@ internal fun rememberAutoStartOnCarBluetooth(
         }
     }
 }
+
+/** True when BLUETOOTH_CONNECT can be checked/granted (API 31+). Below API 31 it is treated as granted. */
+private fun hasBluetoothConnect(context: Context): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.BLUETOOTH_CONNECT,
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
 
 private fun isConnectionBusy(snap: ConnectionSnapshot): Boolean =
     snap.link != CarLink.NONE ||

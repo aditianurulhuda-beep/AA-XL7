@@ -40,12 +40,19 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val hasBtConnect = ContextCompat.checkSelfPermission(
         context, android.Manifest.permission.BLUETOOTH_CONNECT
     ) == PackageManager.PERMISSION_GRANTED
-    Log.i(
-        "AutoStartCarBt",
-        "Home composed: enabled=${CarBluetoothSettings.autoStartOnCarBluetooth(context)} " +
-            "displayState=$displayState hasBtConnect=$hasBtConnect " +
-            "savedAddress=$savedAddress savedName=$savedName",
-    )
+
+    // Log gate state only when it changes, not on every recomposition.
+    val loggedGateState by remember { mutableStateOf("") }
+    val gateState = "${CarBluetoothSettings.autoStartOnCarBluetooth(context)}|$displayState|$hasBtConnect|$savedAddress|$savedName"
+    if (loggedGateState != gateState) {
+        Log.i(
+            "AutoStartCarBt",
+            "Home composed: enabled=${CarBluetoothSettings.autoStartOnCarBluetooth(context)} " +
+                "displayState=$displayState hasBtConnect=$hasBtConnect " +
+                "savedAddress=$savedAddress savedName=$savedName",
+        )
+        loggedGateState = gateState
+    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {

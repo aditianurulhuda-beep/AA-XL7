@@ -2,10 +2,12 @@ package dev.caraalink.ui
 
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -234,7 +236,9 @@ internal fun CarBluetoothDeviceRow() {
                     }) { Text(stringResource(R.string.settings_open_app_settings)) }
                 } else {
                     TextButton(onClick = {
-                        if (BluetoothAdapter.getDefaultAdapter()?.isEnabled != true) {
+                        val manager = context.getSystemService(BluetoothManager::class.java)
+                        val adapter = manager?.adapter
+                        if (adapter == null || !adapter.isEnabled) {
                             pairedDevices = emptyList()
                             showPicker = true
                         } else {
@@ -261,8 +265,14 @@ internal fun CarBluetoothDeviceRow() {
 }
 
 private fun hasBluetoothConnect(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(context, android.Manifest.permission.BLUETOOTH_CONNECT) ==
-        PackageManager.PERMISSION_GRANTED
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.BLUETOOTH_CONNECT,
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
 
 /** Simple dialog listing paired Bluetooth devices to pick the car head unit. */
 @Composable
@@ -271,7 +281,8 @@ private fun BluetoothPickerDialog(
     devices: List<CarBluetoothSettings.PairedDevice>,
     onDeviceSelected: (CarBluetoothSettings.PairedDevice) -> Unit,
 ) {
-    val adapter = BluetoothAdapter.getDefaultAdapter()
+    val manager = context.getSystemService(BluetoothManager::class.java)
+    val adapter = manager?.adapter
     val btEnabled = adapter?.isEnabled == true
 
     AlertDialog(
