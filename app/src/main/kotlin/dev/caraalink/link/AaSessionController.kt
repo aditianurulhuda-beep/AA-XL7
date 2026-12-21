@@ -68,18 +68,25 @@ class AaSessionController(
 
     @Volatile private var autoLaunchedAa = false
 
-    private var pendingRestart: Runnable? = null
+    /** True while the car is in its own menu / reverse camera: keep AA alive when its surface goes away. */
+    @Volatile private var keepAaOnSurfaceRelease = false
 
-    /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
-    fun closeAa() {
-        cancelPendingRestart()
+    /**
+     * HOME/BACK from the head unit means "leave AA on the car screen", usually
+     * for CarbitLink's own menu or the reverse camera. The loopback AA session
+     * stays up; the next CONFIG_CAPTURE (or car-side tap) re-shows it without a
+     * new handshake, which gearhead's single-use server cannot answer.
+     */
+    fun hideAaForCarMenu() {
+        if (display.mode != CarDisplay.Mode.AA) return
         main.removeCallbacks(aaWatchdogTick)
-        AaSessionProbe.active?.stop()
+        keepAaOnSurfaceRelease = true
+        autoLaunchedAa = false
         display.showStatus(CarScreen.CLOSED)
     }
 
+
     fun release() {
-        cancelPendingRestart()
         main.removeCallbacks(aaWatchdogTick)
         pollThread?.interrupt()
         pollThread = null
@@ -135,32 +142,36 @@ class AaSessionController(
         display.showStatus(CarScreen.STARTING)
         logger.log("openAndroidAuto: checking 127.0.0.1:5277 before starting")
         Thread({
-            if (!AndroidAutoServer.isRunning()) {
-                logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
-                openingAa = false
-                main.post {
-                    if (isReleased()) return@post
-                    display.showStatus(CarScreen.WAITING)
-                    AndroidAutoServer.notifyNeedsTap(context)
-                    startServerPoll(CarSession.SERVER_POLL_MS)
+            // openingAa must clear on EVERY exit: an exception here used to leave
+            // it true forever, so every later open was ignored and the car stayed
+            // on STARTING with no session behind it.
+            try {
+                if (!AndroidAutoServer.isRunning()) {
+                    logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
+                    main.post {
+                        if (isReleased()) return@post
+                        display.showStatus(CarScreen.WAITING)
+                        AndroidAutoServer.notifyNeedsTap(context)
+                        startServerPoll(CarSession.SERVER_POLL_MS)
+                    }
+                    return@Thread
                 }
-                return@Thread
-            }
-            // Gearhead tears down the previous session for ~2s after an exit; don't race it.
-            Thread.sleep(AA_REOPEN_SETTLE_MS)
-            if (!CarSession.mayAutoOpenAa(isReleased(), display.screen)) {
-                logger.log("openAndroidAuto: unplugged or closed while starting -- not opening")
+                // Gearhead tears down the previous session for ~2s after an exit; don't race it.
+                Thread.sleep(AA_REOPEN_SETTLE_MS)
+                if (!CarSession.mayAutoOpenAa(isReleased(), display.screen)) {
+                    logger.log("openAndroidAuto: unplugged or closed while starting -- not opening")
+                    return@Thread
+                }
+                logger.log("openAndroidAuto: starting AA session probe")
+                val probe = AaSessionProbe(context)
+                probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
+                probe.onGaveUp = { main.post { onAaNotResponding() } }
+                probe.onConnectionActiveChanged = { active -> onAaSessionActiveChanged?.invoke(active) }
+                probe.start()
+                main.post { if (!isReleased()) showAaSurface() }
+            } finally {
                 openingAa = false
-                return@Thread
             }
-            logger.log("openAndroidAuto: starting AA session probe")
-            val probe = AaSessionProbe(context)
-            probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
-            probe.onGaveUp = { main.post { onAaNotResponding() } }
-            probe.onConnectionActiveChanged = { active -> onAaSessionActiveChanged?.invoke(active) }
-            probe.start()
-            openingAa = false
-            main.post { if (!isReleased()) showAaSurface() }
         }, "AA-server-check").start()
     }
 
@@ -293,27 +304,21 @@ class AaSessionController(
 
 
     /**
-     * Tear the AA session down and reopen it (the mirror transport to the car
-     * stays up) so the AA service discovery re-runs with the latest settings --
-     * used for video settings changes. Signalled through AaReconnectBus.
+     * Video settings need a new AA session, but closing the socket makes
+     * gearhead's single-use server deaf, so a silent restart would only fail.
+     * Keep the live session and tell the driver to restart the server; the new
+     * settings take effect on the next genuinely fresh session.
      */
-    private fun cancelPendingRestart() {
-        pendingRestart?.let { main.removeCallbacks(it) }
-        pendingRestart = null
-    }
-
-    private fun restartAaSession(reason: String) {
-        logger.log("AA restart requested ($reason) -- reconnecting session")
-        // A tick before the reopen would take the stopped session for an exit and stay on Closed.
-        main.removeCallbacks(aaWatchdogTick)
-        AaSessionProbe.active?.stop()
-        // A warm restart needs a moment for gearhead to tear down the old session.
-        cancelPendingRestart()
-        val restart = Runnable {
-            if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
-        }
-        pendingRestart = restart
-        main.postDelayed(restart, AA_RESTART_DELAY_MS)
+    private fun onVideoSettingsChanged() {
+        val probe = AaSessionProbe.active
+        if (probe == null || !probe.isConnectionActive) return
+        // The new resolution is not applied to the live session; the old one
+        // stays negotiated until the driver restarts the head unit server, so
+        // the notification below is the only signal.
+        logger.log(
+            "AA video settings changed -- live session kept, old resolution stays negotiated until AA server restart",
+        )
+        AndroidAutoServer.notifyNeedsTap(context, videoSettings = true)
     }
 
     private fun showAaSurface() {
@@ -322,7 +327,7 @@ class AaSessionController(
         // No mid-session resolution/DPI renegotiation exists in AA (confirmed,
         // see roadmap.md) -- the only way to apply a changed video setting is
         // a full reconnect, so arm the bus Settings signals through.
-        AaReconnectBus.onVideoSettingsChanged = { restartAaSession("video settings changed") }
+        AaReconnectBus.onVideoSettingsChanged = { onVideoSettingsChanged() }
         val config = AaServiceDiscovery.configFromSettings(context)
         aaResolution = config.resolution.width to config.resolution.height
         val fillMode = AppSettings.aaFillMode(context)
@@ -341,10 +346,18 @@ class AaSessionController(
             margin = config.widthMargin to config.heightMargin,
             onSurface = { surface ->
                 if (surface != null) {
+                    // A new surface arriving means the keep-alive latch from a
+                    // previous hideAaForCarMenu() has done its job; clearing it
+                    // here (not at showAaSurface() entry) keeps a late-delivered
+                    // stale release from stopping the session being kept.
+                    keepAaOnSurfaceRelease = false
                     ensureDecoder(surface, myProbe)
                 } else {
                     // End the session for real when leaving AA, not on a restart's teardown.
-                    if (display.mode != CarDisplay.Mode.AA && AaSessionProbe.active === myProbe) {
+                    if (display.mode != CarDisplay.Mode.AA &&
+                        AaSessionProbe.active === myProbe &&
+                        !keepAaOnSurfaceRelease
+                    ) {
                         myProbe?.stop()
                     }
                     aaDecoder?.stop()
@@ -393,7 +406,6 @@ class AaSessionController(
         private const val AA_WATCHDOG_STALL_MAX_MS = 60_000L
         private const val NOT_RESPONDING_RETRY_MS = 5_000L
         private const val AA_REOPEN_SETTLE_MS = 2_000L
-        private const val AA_RESTART_DELAY_MS = 1_500L
         private const val MAX_RESTART_STREAK_SHIFT = 3
     }
 }

@@ -21,6 +21,7 @@ import dev.caraalink.diagnostics.ConnectionHistory
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaReconnectBus
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.wireless.LanNetworkModeDetector
 
 /**
  * One connection to the head unit: ADB transport, PXC control, mirror
@@ -61,6 +62,9 @@ class CarSession(
 
     /** When true, the next transport open should treat the AA session as stale and restart it from scratch. */
     private var aaSessionInvalidated = false
+
+    /** LAN identity the streaming session started on; a change means the car link moved, not the head unit. */
+    private var lanSignatureAtStart: String? = null
 
     /**
      * The mirror frame pipeline; the encoder, bitrate and redraw reach it
@@ -127,6 +131,7 @@ class CarSession(
     fun startWireless(allowLan: Boolean = false) {
         sessionMode = CarLink.WIRELESS
         sessionStartMs = System.currentTimeMillis()
+        lanSignatureAtStart = if (allowLan) LanNetworkModeDetector.signature(context) else null
         features.start()
         transport = SocketTransport(logger, channels(), ::onTransportClosed, allowLan).also { it.start() }
     }
@@ -157,12 +162,16 @@ class CarSession(
         // next transport open invalidates the old AA session and starts a fresh
         // handshake instead of resurrecting a dead one.
         val isLikelyCarPowerCycle = isCarPowerCycleDrop(end)
-        if (isLikelyCarPowerCycle) {
+        // A LAN move (hotspot -> Wi-Fi) breaks the car's TCP link just like a power
+        // cycle, but the AA session on 127.0.0.1 is untouched and must be handed
+        // over, not torn down. The network signature tells the two apart.
+        val lanChanged = isLanNetworkChange(lanSignatureAtStart, LanNetworkModeDetector.signature(context))
+        if (isLikelyCarPowerCycle && !lanChanged) {
             aaSessionInvalidated = true
             logger.log("Transport closed by car power cycle -- AA session marked stale for restart")
         }
         val wireless = sessionMode == CarLink.WIRELESS
-        if (wireless && isLikelyCarPowerCycle && !released) {
+        if (shouldInvalidateAaOnDrop(wireless, isLikelyCarPowerCycle, lanChanged, released)) {
             // The service owns wireless reconnect (closeWireless + LAN discovery/hello
             // + timeout) and builds a NEW CarSession for the retry, which would not
             // see aaSessionInvalidated -- and with keepAndroidAuto, release() below
@@ -311,7 +320,9 @@ class CarSession(
     override fun onKey(key: Int) {
         logger.log("car key $key")
         if (key == MirrorControlChannel.KEY_HOME || key == MirrorControlChannel.KEY_BACK) {
-            aaController.closeAa()
+            // The driver may just be leaving CarbitLink for its own menu or the
+            // reverse camera. Keep the local AA session alive for the return.
+            aaController.hideAaForCarMenu()
         }
     }
 
@@ -363,6 +374,21 @@ class CarSession(
         /** A drop that looks like the car lost power / its TCP link, not a user stop. */
         internal fun isCarPowerCycleDrop(end: TransportEnd): Boolean =
             end == TransportEnd.CAR_CLOSED || end == TransportEnd.IO_FAILURE
+
+        /** The phone moved between hotspot and Wi-Fi mid-session, so only the car link needs rebuilding. */
+        internal fun isLanNetworkChange(startedWith: String?, current: String?): Boolean =
+            startedWith != null && current != null && startedWith != current
+
+        /** Only a genuine head-unit restart invalidates the loopback AA session. */
+        internal fun shouldInvalidateAaOnDrop(
+            wireless: Boolean,
+            powerCycle: Boolean,
+            lanChanged: Boolean,
+            released: Boolean,
+        ): Boolean {
+            if (!wireless || !powerCycle || released) return false
+            return !lanChanged
+        }
 
         /**
          * Whether this session may retry its own transport in place. Cable only:

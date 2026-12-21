@@ -333,6 +333,10 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
                 stopping = true
                 stopSelfCleanly()
             }
+            ACTION_DISCONNECT -> {
+                Log.i(TAG, "onStartCommand: ACTION_DISCONNECT")
+                disconnectKeepingAa()
+            }
         }
         return START_NOT_STICKY
     }
@@ -555,6 +559,41 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         }
     }
 
+    /**
+     * Ring tap while connected: drop the car link only. Gearhead's head unit
+     * server cannot be restarted by us once we close its socket, so the local
+     * AA session and this foreground service stay alive and the next connect
+     * hands the session over to the rebuilt car link. Only turning the AA
+     * server off (or the app/process ending) really ends the session.
+     */
+    private fun disconnectKeepingAa() {
+        if (cleaningUp || tornDown) return
+        // Branch on the link that was live: only a wireless ring tap keeps the
+        // loopback AA session (and this service) alive for the next connect.
+        // A cable ring tap must tear the service down fully, since the cable
+        // session was built with keepAndroidAuto = false and AA really closes.
+        val wasWireless = ConnectionStateHolder.snapshot.link == CarLink.WIRELESS
+        wirelessController.closeWireless(disconnect = true)
+        session?.stop()
+        session = null
+        ConnectionStateHolder.update {
+            it.copy(
+                link = CarLink.NONE,
+                phase = ConnectionPhase.DISCONNECTED,
+                wireless = WirelessPhase.IDLE,
+            )
+        }
+        if (wasWireless) {
+            stopping = false
+            runCatching { foregroundPolicy.startSession(wireless = true) }
+                .onFailure { Log.w(TAG, "foreground re-declare after disconnect failed", it) }
+            refreshNotification()
+        } else {
+            stopping = true
+            stopSelfCleanly()
+        }
+    }
+
     private fun enableStandby() {
         standbyMode = true
         AppSettings.setStandbyEnabled(this, true)
@@ -728,6 +767,8 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         const val ACTION_START_SNIFFER = "dev.caraalink.service.action.START_SNIFFER"
         const val ACTION_START_ADB_PROBE = "dev.caraalink.service.action.START_ADB_PROBE"
         const val ACTION_STOP = "dev.caraalink.service.action.STOP"
+        /** Drop the car link but keep the local AA session and this service alive for a handover. */
+        const val ACTION_DISCONNECT = "dev.caraalink.service.action.DISCONNECT"
         const val ACTION_START_SESSION = "dev.caraalink.service.action.START_SESSION"
         /** A session that just failed stops the service; a leftover ERROR seen by a later update must not. */
         internal fun shouldStopOnError(previous: ConnectionPhase?, snapshot: ConnectionSnapshot): Boolean =

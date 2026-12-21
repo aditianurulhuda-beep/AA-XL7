@@ -30,6 +30,13 @@ import dev.caraalink.wireless.WirelessLink
 import dev.caraalink.wireless.findCar
 import java.net.InetAddress
 
+/** A live loopback session is handed over; only a dead one needs a fresh handshake. */
+internal fun shouldReuseAaSession(explicit: Boolean, connectionActive: Boolean): Boolean =
+    explicit || connectionActive
+
+/** Reconnects hand the loopback AA session over; fresh connects need a clean handshake. */
+internal fun shouldTearDownAa(reuseAaSession: Boolean): Boolean = !reuseAaSession
+
 /**
  * Owns the wireless (Wi-Fi Direct + LAN/hotspot) session lifecycle:
  * discovery, hello handshake, search/connect timeouts, and reconnect
@@ -182,20 +189,37 @@ internal class WirelessSessionController(
             TransportKind.WIFI
         }
 
-    private fun startWirelessSession(onReady: () -> Unit) {
+    /**
+     * [reuseAaSession] is for reconnects only (LAN address change, sudden drop
+     * after streaming): the AA session lives on 127.0.0.1 and is unaffected by
+     * the car's network, so it is handed over to the new CarSession instead of
+     * being torn down. A fresh connect also hands over a still-live AA session;
+     * only a dead one is torn down and renegotiated.
+     */
+    private fun startWirelessSession(reuseAaSession: Boolean = false, onReady: () -> Unit) {
         host.currentSession?.stop()
         host.currentSession = null
         // Cancel a still-pending start so rapid connect taps don't create two sessions.
         pendingStart?.let { teardownHandler.removeCallbacks(it) }
-        // Fresh AA handshake for wireless: stop the previous AA probe and await teardown
-        // before the new CarSession connects, so a stale socket on port 5277 can't leave
-        // the head unit thinking the old session is alive ("Already connected"/STUCK STARTING).
         // The wait runs on a background thread: startWirelessSession() is reached from
         // onStartCommand on the main thread, where a 3s join would stall the UI.
-        // USB handoff reuse (keepAndroidAuto) is unchanged -- wireless always starts fresh.
         val start = Runnable {
-            val stopped = AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
-            wirelessLog.log("AA probe teardown ${if (stopped) "confirmed" else "timed out"} before fresh handshake")
+            // Auto-start BT, QS tile, widget and a network move all reach this
+            // method. Whichever fires first, a still-connected AA session is
+            // handed over instead of being torn down and renegotiated.
+            val reuse = shouldReuseAaSession(reuseAaSession, AaSessionProbe.active?.isConnectionActive == true)
+            val stopped = if (shouldTearDownAa(reuse)) {
+                // Fresh handshake: a stale socket on port 5277 can leave the head unit
+                // thinking the old session is alive ("Already connected"/STUCK STARTING).
+                val tornDown = AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
+                wirelessLog.log(
+                    "AA probe teardown ${if (tornDown) "confirmed" else "timed out"} before fresh handshake",
+                )
+                tornDown
+            } else {
+                wirelessLog.log("AA probe kept for handover -- only the car link is rebuilt")
+                true
+            }
             pendingStart = null
             // Session creation touches CarSession's main-thread Handler, so post it back.
             handler.post {
@@ -458,7 +482,7 @@ internal class WirelessSessionController(
             ConnectionStateHolder.update {
                 it.copy(wireless = WirelessPhase.SEARCHING, phase = ConnectionPhase.DISCONNECTED)
             }
-            startWirelessSession {
+            startWirelessSession(reuseAaSession = true) {
                 if (lanMode) {
                     // Tiered reconnect: try the last known car IP first (fast path),
                     // fall back to a full LAN scan only if that misses.

@@ -370,7 +370,9 @@ private fun homeRingTap(c: HomeRingTapContext): (HomeState) -> Unit = { tapped -
             if (c.mockSessionActive) {
                 MockLinkSessionHolder.state = null
             } else {
-                stopLink(c.context)
+                // Dropping the car link is not the end of the AA session: the
+                // local session is kept for the next connect / network move.
+                stopLink(c.context, keepAa = true)
             }
             c.setShowTurnOffServerPrompt(true)
         }
