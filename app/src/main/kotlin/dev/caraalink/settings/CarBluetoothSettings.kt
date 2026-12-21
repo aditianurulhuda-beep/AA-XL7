@@ -3,6 +3,7 @@ package dev.caraalink.settings
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 
@@ -45,12 +46,10 @@ object CarBluetoothSettings {
     /**
      * Returns paired Bluetooth devices whose name is not blank, sorted by name.
      * Returns empty list if Bluetooth is off or [BLUETOOTH_CONNECT] is not granted.
+     * Below API 31 the permission is treated as granted (legacy BLUETOOTH covers reads).
      */
     fun pairedDevices(context: Context): List<PairedDevice> {
-        val hasPermission = ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.BLUETOOTH_CONNECT,
-        ) == PackageManager.PERMISSION_GRANTED
+        val hasPermission = hasBluetoothConnect(context)
         val adapter = if (hasPermission) {
             context.getSystemService(BluetoothManager::class.java)?.adapter
         } else {
@@ -74,6 +73,17 @@ object CarBluetoothSettings {
             }.getOrDefault(emptyList())
         }
     }
+
+    /** True when BLUETOOTH_CONNECT can be checked/granted (API 31+). Below API 31 it is treated as granted. */
+    private fun hasBluetoothConnect(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.BLUETOOTH_CONNECT,
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
 
     /** Remember a paired Bluetooth device as the car's head unit. */
     fun rememberCarBluetoothDevice(context: Context, device: PairedDevice) {

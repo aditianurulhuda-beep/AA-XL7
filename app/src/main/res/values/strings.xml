@@ -68,7 +68,7 @@
     <string name="settings_connection_mode_wireless">Wireless</string>
     <string name="settings_auto_start_head_unit_desc">Start connection automatically when a head unit is found on the network.</string>
     <string name="settings_auto_start_car_bluetooth">Auto-start when car Bluetooth connects</string>
-    <string name="settings_auto_start_car_bluetooth_desc">Start connection automatically when the remembered car connects App must be open on Home READY</string>
+    <string name="settings_auto_start_car_bluetooth_desc">Start connection automatically when the remembered car Bluetooth device connects. (App must be open on Home/READY.)</string>
     <string name="settings_car_bluetooth_head_unit">Car Bluetooth device</string>
     <string name="settings_car_bluetooth_not_set">Not set</string>
     <string name="settings_choose">Choose</string>
