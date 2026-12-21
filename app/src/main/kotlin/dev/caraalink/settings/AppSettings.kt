@@ -255,6 +255,20 @@ object AppSettings {
         prefs(context).edit { putLong(PreferenceKeys.LAST_UPDATE_CHECK_MS, value) }
 
     /**
+     * One-time migration: installs that switched the removed "check
+     * automatically" toggle off must not silently start getting the weekly
+     * check. A far-future timestamp keeps them opted out without bringing the
+     * toggle back.
+     */
+    fun migrateLegacyUpdateOptOut(context: Context) {
+        val prefs = prefs(context)
+        if (prefs.contains(PreferenceKeys.LAST_UPDATE_CHECK_MS)) return
+        if (!prefs.getBoolean(PreferenceKeys.LEGACY_UPDATE_AUTO_CHECK, true)) {
+            setLastUpdateCheckMs(context, Long.MAX_VALUE)
+        }
+    }
+
+    /**
      * When on (default), `AaServiceDiscovery.configFromSettings()` computes
      * `width_margin`/`height_margin` automatically from the car's real
      * reported screen size (CarScreenInfo) vs. the chosen AA resolution's

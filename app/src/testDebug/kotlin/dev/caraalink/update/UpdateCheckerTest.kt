@@ -3,6 +3,9 @@ package dev.caraalink.update
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.PreferenceKeys
+import dev.caraalink.settings.edit
+import dev.caraalink.settings.prefs
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,5 +65,18 @@ class UpdateCheckerTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         AppSettings.setLastUpdateCheckMs(context, 42L)
         assertEquals(42L, AppSettings.lastUpdateCheckMs(context))
+    }
+
+    @Test
+    fun legacyOptOutStaysOptedOutAfterMigration() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        prefs(context).edit {
+            remove(PreferenceKeys.LAST_UPDATE_CHECK_MS)
+            putBoolean(PreferenceKeys.LEGACY_UPDATE_AUTO_CHECK, false)
+        }
+        AppSettings.migrateLegacyUpdateOptOut(context)
+        val lastCheckMs = AppSettings.lastUpdateCheckMs(context)
+        assertEquals(Long.MAX_VALUE, lastCheckMs)
+        assertFalse(UpdateChecker.isUpdateCheckDue(System.currentTimeMillis(), lastCheckMs))
     }
 }

@@ -51,6 +51,7 @@ object UpdateChecker {
      * so the next cold start can retry.
      */
     fun checkIfDue(context: Context) {
+        AppSettings.migrateLegacyUpdateOptOut(context)
         val lastCheckMs = AppSettings.lastUpdateCheckMs(context)
         if (!isUpdateCheckDue(System.currentTimeMillis(), lastCheckMs)) return
         checkNow(context, manual = false) { completed ->

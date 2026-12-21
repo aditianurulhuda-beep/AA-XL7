@@ -123,13 +123,13 @@ Settings are grouped into **Language → Appearance → Connection → Video →
 - **Target frame rate:** e.g. 30 fps.
 - **Video bitrate (kbps):** e.g. 8000 kbps.
 - **Built-in defaults:** on first launch the app applies XL7-tuned defaults (800×480 @ 30 fps, downscale off). These are applied automatically, not via a settings button.
-- **Check for updates automatically:** toggle whether the app checks this repository once per launch.
 - **Auto-save crash log to Downloads:** save a crash log on failure.
 
 Changing video settings reconnects the running AA session with the new values.
 
 ### Tools
-- **Check for updates:** checks this repository once per launch and notifies only when something newer exists.
+- **Check for updates:** checks this repository on demand and notifies only when something newer exists.
+- **Automatic update check:** silent, at most once a week on a cold app start; notifies only when a newer release exists. Installs that turned the old toggle off stay opted out.
 - **Developer tools (debug only):** log export/clear, Car Preview (real Android Auto session on the phone with decoded video + touch), Connection Diagnostics, Connection History.
 
 ### About
