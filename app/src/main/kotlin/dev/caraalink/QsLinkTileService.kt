@@ -284,6 +284,7 @@ class QsLinkTileService : TileService() {
 
     /** API < 34 has no PendingIntent overload; lint cannot follow the guard in [openApp]. */
     @SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
     private fun startLegacyCollapse(intent: Intent) {
         startActivityAndCollapse(intent)
     }

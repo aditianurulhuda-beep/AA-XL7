@@ -10,7 +10,6 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 /**
@@ -32,6 +31,7 @@ class ConnectionDiagnosticsActivity : Activity() {
     private val mainScope = MainScope()
     private var collectJob: Job? = null
 
+    @Suppress("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         statusView = TextView(this).apply {
@@ -60,18 +60,19 @@ class ConnectionDiagnosticsActivity : Activity() {
     private fun dp(value: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 
+    @Suppress("TooGenericExceptionCaught")
     override fun onResume() {
         super.onResume()
         // Collect from the current snapshot (no drop(1)), so no gap between
         // initial render and first collected emission. drop(1) would lose any
         // change between the two lines. Error handling keeps the collector alive.
         collectJob = mainScope.launch {
-            ConnectionStateHolder.state
-                .catch { e ->
-                    DiagnosticLogger(this@ConnectionDiagnosticsActivity, "ConnDiag")
-                        .log("collect error: ${e.message}")
-                }
-                .collect { render(it) }
+            try {
+                ConnectionStateHolder.state.collect { render(it) }
+            } catch (e: Exception) {
+                DiagnosticLogger(this@ConnectionDiagnosticsActivity, "ConnDiag")
+                    .log("collect error: ${e.message}")
+            }
         }
     }
 

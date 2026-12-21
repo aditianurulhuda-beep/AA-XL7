@@ -133,6 +133,7 @@ class AaPreviewActivity : Activity() {
         setContentView(root)
     }
 
+    @Deprecated("Deprecated in Activity; retained for legacy back handling")
     override fun onBackPressed() {
         finish()
     }

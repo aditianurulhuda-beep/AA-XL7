@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import android.annotation.SuppressLint
+
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
@@ -9,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.caraalink.settings.AppSettings
@@ -18,6 +20,8 @@ import dev.caraalink.wireless.WifiGateway
 
 
 @Composable
+@Suppress("DEPRECATION")
+@SuppressLint("InlinedApi")
 internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val context = args.context
     val env = args.env
@@ -32,7 +36,7 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val prereqFlow = args.prereqFlow
     val onConnectConsumed = args.onConnectConsumed
 
-    rememberAutoStartOnCarBluetooth(
+    RememberAutoStartOnCarBluetooth(
         enabled = CarBluetoothSettings.autoStartOnCarBluetooth(context),
         displayState = displayState,
     ) { currentStartConnect() }

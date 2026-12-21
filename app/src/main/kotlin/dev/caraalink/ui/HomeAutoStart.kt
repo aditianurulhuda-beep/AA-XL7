@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
+import androidx.core.content.IntentCompat
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
@@ -14,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,13 +57,13 @@ private val BUSY_WIRELESS_PHASES = setOf(
  * reading device.address / device.name.
  */
 @Composable
-internal fun rememberAutoStartOnCarBluetooth(
+internal fun RememberAutoStartOnCarBluetooth(
     enabled: Boolean,
     displayState: HomeState,
     onStart: () -> Unit,
 ) {
     val context = LocalContext.current
-    var lastAutoStart by remember { mutableStateOf(0L) }
+    var lastAutoStart by remember { mutableLongStateOf(0L) }
 
     DisposableEffect(context, enabled, displayState) {
         if (!enabled || displayState != HomeState.READY) {
@@ -72,7 +74,9 @@ internal fun rememberAutoStartOnCarBluetooth(
                 @SuppressLint("MissingPermission")
                 override fun onReceive(ctx: Context, intent: Intent?) {
                     val action = intent?.action
-                    val device = intent?.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                    val device = intent?.let {
+                        IntentCompat.getParcelableExtra(it, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                    }
                     val state = intent?.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) ?: -1
                     val prevState = intent?.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_STATE, -1) ?: -1
                     Log.d(

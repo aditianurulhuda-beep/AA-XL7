@@ -15,6 +15,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -121,12 +122,12 @@ class MainActivity : AppCompatActivity() {
      * Home's TTL check. Snapshot state so a second command arriving while
      * Home's validation effect is suspended still re-keys that effect.
      */
-    private val connectCommandRequestedAtMs = mutableStateOf(0L)
+    private val connectCommandRequestedAtMs = mutableLongStateOf(0L)
 
     private fun captureConnectCommand() {
         if (LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT)) {
             connectCommandRequested.value = true
-            connectCommandRequestedAtMs.value = SystemClock.elapsedRealtime()
+            connectCommandRequestedAtMs.longValue = SystemClock.elapsedRealtime()
         }
     }
 
@@ -266,7 +267,7 @@ class MainActivity : AppCompatActivity() {
                 onOpenHomeConnected = { onScreenChange(Screen.HOME_CONNECTED, false) },
                 connectCommand = ConnectCommand(
                     requested = activity.connectCommandRequested.value,
-                    atMs = activity.connectCommandRequestedAtMs.value,
+                    atMs = activity.connectCommandRequestedAtMs.longValue,
                 ),
                 onConnectConsumed = { activity.connectCommandRequested.value = false },
             )

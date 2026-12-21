@@ -1,5 +1,7 @@
 package dev.caraalink.video
 
+import android.annotation.SuppressLint
+
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
@@ -45,6 +47,7 @@ class CarVideoEncoder(
         }
     }
 
+    @SuppressLint("InlinedApi")
     fun start() {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)

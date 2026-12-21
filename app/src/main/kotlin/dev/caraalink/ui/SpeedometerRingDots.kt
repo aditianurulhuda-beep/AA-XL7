@@ -113,7 +113,7 @@ fun SpeedometerRingDots(
 
 @Composable
 private fun SpeedometerDotsCanvas(displaySpeed: Float) {
-    val palette = SpeedometerPalette()
+    val palette = speedometerPalette()
     Canvas(modifier = Modifier.fillMaxSize()) {
         val geometry = speedometerGeometry()
         drawCircle(palette.discBrush, center = geometry.center, radius = geometry.discRadius)
@@ -125,7 +125,7 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float) {
 }
 
 @Composable
-private fun SpeedometerPalette(): SpeedometerColors = SpeedometerColors(
+private fun speedometerPalette(): SpeedometerColors = SpeedometerColors(
     discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK)),
     trackColor = Dash.track.copy(alpha = TRACK_ALPHA),
     purple = Dash.purple,
