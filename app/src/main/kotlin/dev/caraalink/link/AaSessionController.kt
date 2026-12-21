@@ -70,6 +70,24 @@ class AaSessionController(
 
     private var pendingRestart: Runnable? = null
 
+    /** True while the car is in its own menu / reverse camera: keep AA alive when its surface goes away. */
+    @Volatile private var keepAaOnSurfaceRelease = false
+
+    /**
+     * HOME/BACK from the head unit means "leave AA on the car screen", usually
+     * for CarbitLink's own menu or the reverse camera. The loopback AA session
+     * stays up; the next CONFIG_CAPTURE (or car-side tap) re-shows it without a
+     * new handshake, which gearhead's single-use server cannot answer.
+     */
+    fun hideAaForCarMenu() {
+        if (display.mode != CarDisplay.Mode.AA) return
+        cancelPendingRestart()
+        main.removeCallbacks(aaWatchdogTick)
+        keepAaOnSurfaceRelease = true
+        autoLaunchedAa = false
+        display.showStatus(CarScreen.CLOSED)
+    }
+
     /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
     fun closeAa() {
         cancelPendingRestart()
@@ -321,6 +339,7 @@ class AaSessionController(
     }
 
     private fun showAaSurface() {
+        keepAaOnSurfaceRelease = false
         main.removeCallbacks(aaWatchdogTick)
         main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
         // No mid-session resolution/DPI renegotiation exists in AA (confirmed,
@@ -348,7 +367,10 @@ class AaSessionController(
                     ensureDecoder(surface, myProbe)
                 } else {
                     // End the session for real when leaving AA, not on a restart's teardown.
-                    if (display.mode != CarDisplay.Mode.AA && AaSessionProbe.active === myProbe) {
+                    if (display.mode != CarDisplay.Mode.AA &&
+                        AaSessionProbe.active === myProbe &&
+                        !keepAaOnSurfaceRelease
+                    ) {
                         myProbe?.stop()
                     }
                     aaDecoder?.stop()

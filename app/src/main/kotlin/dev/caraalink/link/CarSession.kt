@@ -320,7 +320,9 @@ class CarSession(
     override fun onKey(key: Int) {
         logger.log("car key $key")
         if (key == MirrorControlChannel.KEY_HOME || key == MirrorControlChannel.KEY_BACK) {
-            aaController.closeAa()
+            // The driver may just be leaving CarbitLink for its own menu or the
+            // reverse camera. Keep the local AA session alive for the return.
+            aaController.hideAaForCarMenu()
         }
     }
 

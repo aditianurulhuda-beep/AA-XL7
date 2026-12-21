@@ -44,9 +44,17 @@ fun startLan(context: Context) {
     )
 }
 
-internal fun stopLink(context: Context) {
+/**
+ * [keepAa] is true for the ring tap while CONNECTED: the car link is dropped
+ * but the loopback AA session stays up for the next connect (car menu, reverse
+ * camera, or a network move). Stopping a search still ends the service fully.
+ */
+internal fun stopLink(context: Context, keepAa: Boolean = false) {
     val intent = Intent(context, UsbLinkForegroundService::class.java)
-        .setAction(UsbLinkForegroundService.ACTION_STOP)
+        .setAction(
+            if (keepAa) UsbLinkForegroundService.ACTION_DISCONNECT
+            else UsbLinkForegroundService.ACTION_STOP,
+        )
     if (ServiceStartApi.requiresForeground(UsbLinkForegroundService.ACTION_STOP)) {
         context.startForegroundService(intent)
     } else {
