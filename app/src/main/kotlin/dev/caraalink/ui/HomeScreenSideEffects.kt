@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.CarBluetoothSettings
 import dev.caraalink.wireless.WifiGateway
 
 
@@ -19,7 +20,6 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val hotspotEnabled = args.hotspotEnabled
     val hotspotHint = args.hotspotHint
     val setHotspotHint = args.setHotspotHint
-    val allPrereqsReady = args.allPrereqsReady
     val currentStartConnect = args.currentStartConnect
     val onPermissionsRevoked = args.onPermissionsRevoked
     val connectRequested = args.connectRequested
@@ -27,13 +27,8 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val prereqFlow = args.prereqFlow
     val onConnectConsumed = args.onConnectConsumed
 
-    rememberAutoStartOnNetwork(
-        enabled = AppSettings.autoStartOnHeadUnit(context),
-        ready = allPrereqsReady,
-        displayState = displayState,
-    ) { currentStartConnect() }
-    rememberAutoStartOnHotspotTurnedOn(
-        enabled = AppSettings.autoStartOnHeadUnit(context),
+    rememberAutoStartOnCarBluetooth(
+        enabled = CarBluetoothSettings.autoStartOnCarBluetooth(context),
         displayState = displayState,
     ) { currentStartConnect() }
 

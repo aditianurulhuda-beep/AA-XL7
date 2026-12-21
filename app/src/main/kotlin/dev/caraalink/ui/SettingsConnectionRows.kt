@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.CarBluetoothSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.ui.theme.Dash
 
@@ -137,20 +138,23 @@ internal fun CarNameRow() {
 }
 
 @Composable
-internal fun AutoStartRow() {
+internal fun CarBluetoothAutoStartRow() {
     val context = LocalContext.current
-    var on by rememberPrefState { AppSettings.autoStartOnHeadUnit(context) }
+    var on by rememberPrefState { CarBluetoothSettings.autoStartOnCarBluetooth(context) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = {
-                Text(stringResource(R.string.settings_auto_start_head_unit), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.settings_auto_start_car_bluetooth),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             },
-            supportingContent = { Text(stringResource(R.string.settings_auto_start_head_unit_desc)) },
+            supportingContent = { Text(stringResource(R.string.settings_auto_start_car_bluetooth_desc)) },
             trailingContent = {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v
-                    AppSettings.setAutoStartOnHeadUnit(context, v)
+                    CarBluetoothSettings.setAutoStartOnCarBluetooth(context, v)
                 })
             },
         )

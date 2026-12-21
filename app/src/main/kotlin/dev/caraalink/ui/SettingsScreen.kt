@@ -43,7 +43,7 @@ fun SettingsScreen(
             SectionHeader(stringResource(R.string.settings_section_connection))
             WirelessCarRow()
             ConnectionModeRow()
-            AutoStartRow()
+            CarBluetoothAutoStartRow()
             AudioRouteRow()
             MicGainRow()
             UiOrientationRow(activity)

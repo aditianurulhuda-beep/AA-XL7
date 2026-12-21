@@ -63,6 +63,8 @@
     <string name="settings_connection_mode_usb">USB</string>
     <string name="settings_connection_mode_wireless">Wireless</string>
     <string name="settings_auto_start_head_unit_desc">Mulai koneksi otomatis saat head unit ditemukan di jaringan.</string>
+    <string name="settings_auto_start_car_bluetooth">Mulai otomatis saat Bluetooth mobil terhubung</string>
+    <string name="settings_auto_start_car_bluetooth_desc">Mulai koneksi otomatis saat perangkat Bluetooth mobil yang diingat terhubung.</string>
     <string name="settings_section_tools">Alat</string>
     <string name="settings_audio_route">Mic / speaker untuk Android Auto</string>
     <string name="settings_audio_route_bt_preferred">Bluetooth jika tersedia, lain ponsel</string>

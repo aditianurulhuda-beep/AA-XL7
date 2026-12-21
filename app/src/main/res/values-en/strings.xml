@@ -179,6 +179,8 @@
     <string name="settings_connection_mode_usb">USB</string>
     <string name="settings_connection_mode_wireless">Wireless</string>
     <string name="settings_auto_start_head_unit_desc">Start connection automatically when a head unit is found on the network.</string>
+    <string name="settings_auto_start_car_bluetooth">Auto-start when car Bluetooth connects</string>
+    <string name="settings_auto_start_car_bluetooth_desc">"Start connection automatically when the remembered car's Bluetooth device connects."</string>
     <string name="settings_section_tools">Tools</string>
     <string name="settings_audio_route">Mic / speaker for Android Auto</string>
     <string name="settings_audio_route_bt_preferred">Bluetooth if connected, else phone</string>
