@@ -1,11 +1,13 @@
 package dev.caraalink.service
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -257,7 +259,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     private val mediaButtonReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != Intent.ACTION_MEDIA_BUTTON) return
-            val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return
+            val event = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return
             val codeName = when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_NEXT -> "MEDIA_NEXT"
                 KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "MEDIA_PREVIOUS"
@@ -342,7 +344,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     }
 
     private fun handleStart(intent: Intent, recordUsbAttempt: Boolean = false, begin: (UsbAccessory) -> Unit) {
-        val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY)
+        val accessory = IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_ACCESSORY, UsbAccessory::class.java)
         if (accessory == null) {
             Log.w(TAG, "handleStart: ${intent.action} with no EXTRA_ACCESSORY")
             return
@@ -658,12 +660,15 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         }
     }
 
+    @SuppressLint("WakelockTimeout")
     override fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        // Unbounded: the wake lock spans the whole USB session and is released in
+        // releaseWakeLock() on stop/destroy, so a timeout would spuriously drop it.
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "caraalink:usb-link").apply {
             setReferenceCounted(false)
-            acquire(/* no timeout — released explicitly on stop/destroy */)
+            acquire()
         }
     }
 
@@ -737,6 +742,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
          * [withMic] and on API ≥ 30 (the type does not exist below, and
          * passing it throws).
          */
+        @SuppressLint("InlinedApi")
         internal fun foregroundTypes(
             wireless: Boolean,
             sdkInt: Int,

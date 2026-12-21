@@ -10,8 +10,9 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 
 /**
  * Live view of [ConnectionStateHolder] — phase, accessory identity, byte
@@ -32,6 +33,7 @@ class ConnectionDiagnosticsActivity : Activity() {
     private val mainScope = MainScope()
     private var collectJob: Job? = null
 
+    @Suppress("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         statusView = TextView(this).apply {
@@ -66,7 +68,7 @@ class ConnectionDiagnosticsActivity : Activity() {
         // initial render and first collected emission. drop(1) would lose any
         // change between the two lines. Error handling keeps the collector alive.
         collectJob = mainScope.launch {
-            ConnectionStateHolder.state
+            (ConnectionStateHolder.state as Flow<ConnectionSnapshot>)
                 .catch { e ->
                     DiagnosticLogger(this@ConnectionDiagnosticsActivity, "ConnDiag")
                         .log("collect error: ${e.message}")

@@ -120,7 +120,7 @@ private fun rememberSearchElapsedSec(state: HomeState): Long {
             elapsedSec = 0L
         }
     }
-    rememberPolling(SEARCH_TICK_MS, active = searching) {
+    PollingEffect(SEARCH_TICK_MS, active = searching) {
         if (startMs == 0L) startMs = System.currentTimeMillis()
         elapsedSec = (System.currentTimeMillis() - startMs) / SEARCH_TICK_MS
     }

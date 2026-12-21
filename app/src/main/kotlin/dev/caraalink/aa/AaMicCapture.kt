@@ -102,6 +102,7 @@ class AaMicCapture(
     }
 
     @SuppressLint("MissingPermission") // caller is responsible for RECORD_AUDIO having been granted
+    @Suppress("DEPRECATION")
     fun start() {
         if (!running.compareAndSet(false, true)) return
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager

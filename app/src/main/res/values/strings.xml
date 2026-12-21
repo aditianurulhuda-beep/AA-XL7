@@ -246,6 +246,6 @@
     <string name="gyro_tilt_fb_label">Tilt Front-Back</string>
     <string name="gyro_tilt_fb_unit" translatable="false">degrees</string>
     <string name="compass_label">Compass</string>
-    <string name="compass_unit" translatable="false">degrees</string>
+    <string name="compass_unit">degrees</string>
     <string name="clino_zero" translatable="false">Zero clinometer</string>
 </resources>

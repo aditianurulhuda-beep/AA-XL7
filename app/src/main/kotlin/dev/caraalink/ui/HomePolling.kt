@@ -15,7 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.caraalink.connection.ConnectionSnapshot
@@ -48,7 +48,7 @@ private const val SERVER_POLL_BACKED_OFF_MS = 10_000L
  * immediately on resume, which is when their values are visible anyway.
  */
 @Composable
-internal fun rememberPolling(
+internal fun PollingEffect(
     intervalMs: Long,
     active: Boolean = true,
     vararg keys: Any?,
@@ -86,7 +86,7 @@ fun rememberServerRunning(): Boolean? {
     val env = linkEnvironment()
     var waitingSinceMs by remember(env) { mutableLongStateOf(0L) }
     var intervalMs by remember(env) { mutableLongStateOf(CarSession.SERVER_POLL_MS) }
-    rememberPolling(intervalMs, true, env) {
+    PollingEffect(intervalMs, true, env) {
         val result = try {
             env.serverRunning()
         } catch (e: CancellationException) {

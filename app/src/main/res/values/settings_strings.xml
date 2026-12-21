@@ -34,20 +34,20 @@
     <string name="pref_auto_crop_summary">Computes the AA video crop automatically from this car\'s real screen size, instead of a plain letterbox. Turn off if the picture looks worse than Fit/Fill alone.</string>
     <string name="pref_car_profiles_summary">Save/load video and AA settings per car (screen shape, resolution, fill mode, etc.)</string>
     <string name="pref_downscale_title">Downscale resolution</string>
-    <string name="pref_downscale_summary">Send AA a 720p frame instead of 1080p -- fewer pixels for the same adaptive bitrate to cover, less blocky. Separate from Custom resolution below.</string>
+    <string name="pref_downscale_summary">Send AA a 720p frame instead of 1080p — fewer pixels for the same adaptive bitrate to cover, less blocky. Separate from Custom resolution below.</string>
     <string name="pref_fill_mode_title">Car screen fill</string>
     <string name="pref_fill_mode_summary">AA has no resolution matching this car\'s screen shape, so one of these is unavoidable</string>
     <string name="pref_sniffer_title">Protocol sniffer</string>
-    <string name="pref_sniffer_summary">Log every CarbitLink/Android Auto control message with a hex preview, including video/audio frames (noisy -- exported from Developer tools)</string>
+    <string name="pref_sniffer_summary">Log every CarbitLink/Android Auto control message with a hex preview, including video/audio frames (noisy — exported from Developer tools)</string>
     <string name="pref_debug_overlay_title">On-screen debug overlay</string>
     <string name="pref_debug_overlay_summary">Show fps/bitrate/drops over the mirror, AA session, and this app\'s own screen</string>
     <string name="pref_crash_log_title">Auto-save crash log to Downloads</string>
-    <string name="pref_crash_log_summary">On a crash, save the current log straight to Downloads automatically -- no need to dig through Developer tools afterward</string>
+    <string name="pref_crash_log_summary">On a crash, save the current log straight to Downloads automatically — no need to dig through Developer tools afterward</string>
     <string name="pref_developer_tools_title">Developer tools</string>
     <string name="pref_developer_tools_summary">Log export, Car Preview</string>
 
     <!-- Dialogs opened from Settings, plus dynamically built preference summaries. -->
-    <string name="pref_save_current_entry">+ %1$s...</string>
+    <string name="pref_save_current_entry">+ %1$s…</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="pref_summary_mode">Mode: %1$s</string>
@@ -58,7 +58,7 @@
 
     <!-- Update dialog opened from Settings. -->
     <string name="update_download_prompt">Download and install now?</string>
-    <string name="update_no_apk">No APK attached to this release -- opening its GitHub page instead.</string>
+    <string name="update_no_apk">No APK attached to this release — opening its GitHub page instead.</string>
     <string name="update_download_button">Download</string>
     <string name="update_later">Later</string>
     <string name="update_notification_title">Downloading AA Bridge update</string>

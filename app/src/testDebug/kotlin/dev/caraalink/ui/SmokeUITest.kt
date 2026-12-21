@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
  * Dijalankan di JVM via Robolectric — tidak butuh emulator/perangkat.
  *
  * Catatan penting:
- *  - HomeScreen dan SetupScreen punya polling `while(true)` (lewat `rememberPolling`).
+ *  - HomeScreen dan SetupScreen punya polling `while(true)` (lewat `PollingEffect`).
  *    Tes ini TIDAK BOLEH memanggil `advanceTimeBy()` / `advanceUntilIdle()` agar loop virtual-time
  *    tidak berjalan tak terhingga. Cukup `setContent` + assert node yang sudah ada.
  *  - [ComposeFlowTest] men-seed `FakeLinkEnvironment`, jadi tidak ada probing port 5277
