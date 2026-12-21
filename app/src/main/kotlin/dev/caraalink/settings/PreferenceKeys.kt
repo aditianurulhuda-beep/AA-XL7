@@ -60,7 +60,9 @@ object PreferenceKeys {
     const val AA_MIC_GAIN = "aa_mic_gain"
 
     // ---- Updates / changelog ----
-    const val UPDATE_AUTO_CHECK = "update_auto_check"
+    const val LAST_UPDATE_CHECK_MS = "last_update_check_ms"
+    /** Removed toggle, read once to keep legacy opt-outs out of the weekly check. */
+    const val LEGACY_UPDATE_AUTO_CHECK = "update_auto_check"
     const val CHANGELOG_LAST_SEEN_VERSION = "changelog_last_seen_version"
 
     // ---- Language / locale ----

@@ -251,8 +251,22 @@ object AppSettings {
     fun setAaFillMode(context: Context, value: AaFillMode) =
         setEnum(context, PreferenceKeys.AA_FILL_MODE, value)
 
-    fun setUpdateAutoCheck(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, value) }
+    fun setLastUpdateCheckMs(context: Context, value: Long) =
+        prefs(context).edit { putLong(PreferenceKeys.LAST_UPDATE_CHECK_MS, value) }
+
+    /**
+     * One-time migration: installs that switched the removed "check
+     * automatically" toggle off must not silently start getting the weekly
+     * check. A far-future timestamp keeps them opted out without bringing the
+     * toggle back.
+     */
+    fun migrateLegacyUpdateOptOut(context: Context) {
+        val prefs = prefs(context)
+        if (prefs.contains(PreferenceKeys.LAST_UPDATE_CHECK_MS)) return
+        if (!prefs.getBoolean(PreferenceKeys.LEGACY_UPDATE_AUTO_CHECK, true)) {
+            setLastUpdateCheckMs(context, Long.MAX_VALUE)
+        }
+    }
 
     /**
      * When on (default), `AaServiceDiscovery.configFromSettings()` computes
@@ -327,8 +341,8 @@ object AppSettings {
         prefs(context).edit { putFloat(PreferenceKeys.AA_MIC_GAIN, value.coerceIn(AA_MIC_GAIN_MIN, AA_MIC_GAIN_MAX)) }
 
 
-    fun updateAutoCheck(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, true)
+    fun lastUpdateCheckMs(context: Context): Long =
+        prefs(context).getLong(PreferenceKeys.LAST_UPDATE_CHECK_MS, 0L)
 
     fun changelogLastSeenVersion(context: Context): String =
         prefs(context).getString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, "").orEmpty()

@@ -148,7 +148,6 @@ private fun AdvancedTogglesSection() {
     var autoCrop by rememberPrefState { AppSettings.aaAutoCrop(context) }
     var downscale by rememberPrefState { AppSettings.videoDownscale720p(context) }
     var fillMode by rememberPrefState { AppSettings.aaFillMode(context) }
-    var updateAutoCheck by rememberPrefState { AppSettings.updateAutoCheck(context) }
     var debugOverlay by rememberPrefState { AppSettings.debugOverlay(context) }
     var autoSaveCrashLog by rememberPrefState { AppSettings.autoSaveCrashLog(context) }
 
@@ -178,10 +177,6 @@ private fun AdvancedTogglesSection() {
             }
         },
     )
-    AdvancedSwitchRow(R.string.pref_update_auto_title, updateAutoCheck) { v ->
-        updateAutoCheck = v
-        AppSettings.setUpdateAutoCheck(context, v)
-    }
     if (BuildConfig.DEBUG) {
         AdvancedSwitchRow(R.string.pref_debug_overlay_title, debugOverlay) { v ->
             debugOverlay = v
