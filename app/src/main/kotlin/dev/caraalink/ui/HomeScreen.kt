@@ -344,6 +344,7 @@ private data class HomeRingTapContext(
 )
 
 private fun homeRingTap(c: HomeRingTapContext): (HomeState) -> Unit = { tapped ->
+    dev.caraalink.diagnostics.DiagnosticLogger(c.context, "ui").log("home ring tap: $tapped")
     when (tapped) {
         HomeState.READY -> {
             if (c.modeReady && c.serverRunning && AppSettings.isBluetoothEnabled(c.context)) {
@@ -483,6 +484,7 @@ private fun rememberHomeConnectivity(context: Context, connection: ConnectionSna
 private fun rememberStartConnect(context: Context, mockMode: Boolean): () -> Unit =
     remember(context, mockMode) {
         {
+            dev.caraalink.diagnostics.DiagnosticLogger(context, "ui").log("start connect (mock=$mockMode)")
             if (mockMode) {
                 MockLinkSessionHolder.sawServerRunning = false
                 MockLinkSessionHolder.state = HomeState.SEARCHING

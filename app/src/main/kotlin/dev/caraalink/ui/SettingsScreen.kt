@@ -57,6 +57,7 @@ fun SettingsScreen(
             SectionHeader(stringResource(R.string.settings_section_about))
             DashGroup {
                 SettingsRow(rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.settings_updates)) {
+                    dev.caraalink.diagnostics.DiagnosticLogger(context, "ui").log("check updates (manual)")
                     UpdateChecker.checkNow(context, manual = true)
                 }
                 SettingsRow(

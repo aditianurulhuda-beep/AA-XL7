@@ -63,6 +63,7 @@ internal fun WirelessCarRow() {
             },
             trailingContent = {
                 TextButton(onClick = {
+                    dev.caraalink.diagnostics.DiagnosticLogger(context, "ui").log("forget wireless car")
                     AppSettings.setWirelessCar(context, null)
                     car = null
                 }) { Text(stringResource(R.string.settings_forget), fontWeight = FontWeight.Bold) }
