@@ -100,6 +100,20 @@ class WirelessSessionControllerTest {
     }
 
     @Test
+    fun reconnectKeepsAaSessionWhileFreshConnectTearsItDown() {
+        // A LAN address change only rebuilds the car link; the AA session is on loopback.
+        assertFalse(shouldTearDownAa(reuseAaSession = true))
+        assertTrue(shouldTearDownAa(reuseAaSession = false))
+    }
+
+    @Test
+    fun liveAaSessionIsHandedOverEvenWhenTheConnectCameFromAutoStart() {
+        assertTrue(shouldReuseAaSession(explicit = false, connectionActive = true))
+        assertTrue(shouldReuseAaSession(explicit = true, connectionActive = false))
+        assertFalse(shouldReuseAaSession(explicit = false, connectionActive = false))
+    }
+
+    @Test
     fun lanStartWithExistingSessionIsIgnoredWithoutStoppingTheService() {
         ConnectionStateHolder.update { it.copy(link = CarLink.CABLE) }
         val host = FakeHost()

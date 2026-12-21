@@ -80,6 +80,40 @@ class CarSessionReconnectTest {
     }
 
     @Test
+    fun lanMoveIsNotTreatedAsHeadUnitPowerCycle() {
+        // hotspot -> Wi-Fi breaks the car's TCP link but the loopback AA session lives on.
+        assertTrue(CarSession.isLanNetworkChange("HOTSPOT|192.168.43.1", "WIFI|192.168.1.1"))
+        assertFalse(CarSession.isLanNetworkChange("WIFI|192.168.1.1", "WIFI|192.168.1.1"))
+        assertFalse(CarSession.isLanNetworkChange(null, "WIFI|192.168.1.1"))
+        assertFalse(CarSession.isLanNetworkChange("HOTSPOT|192.168.43.1", null))
+    }
+
+    @Test
+    fun lanMoveKeepsAaSessionWhilePowerCycleStillInvalidatesIt() {
+        // Same IO_FAILURE drop, only the network signature differs.
+        assertFalse(
+            CarSession.shouldInvalidateAaOnDrop(
+                wireless = true, powerCycle = true, lanChanged = true, released = false,
+            ),
+        )
+        assertTrue(
+            CarSession.shouldInvalidateAaOnDrop(
+                wireless = true, powerCycle = true, lanChanged = false, released = false,
+            ),
+        )
+        assertFalse(
+            CarSession.shouldInvalidateAaOnDrop(
+                wireless = false, powerCycle = true, lanChanged = false, released = false,
+            ),
+        )
+        assertFalse(
+            CarSession.shouldInvalidateAaOnDrop(
+                wireless = true, powerCycle = true, lanChanged = false, released = true,
+            ),
+        )
+    }
+
+    @Test
     fun transportEndClassificationPreservesReconnectSemantics() {
         // The legacy string fallback must classify exactly the strings
         // the old substring checks acted on.

@@ -135,32 +135,36 @@ class AaSessionController(
         display.showStatus(CarScreen.STARTING)
         logger.log("openAndroidAuto: checking 127.0.0.1:5277 before starting")
         Thread({
-            if (!AndroidAutoServer.isRunning()) {
-                logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
-                openingAa = false
-                main.post {
-                    if (isReleased()) return@post
-                    display.showStatus(CarScreen.WAITING)
-                    AndroidAutoServer.notifyNeedsTap(context)
-                    startServerPoll(CarSession.SERVER_POLL_MS)
+            // openingAa must clear on EVERY exit: an exception here used to leave
+            // it true forever, so every later open was ignored and the car stayed
+            // on STARTING with no session behind it.
+            try {
+                if (!AndroidAutoServer.isRunning()) {
+                    logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
+                    main.post {
+                        if (isReleased()) return@post
+                        display.showStatus(CarScreen.WAITING)
+                        AndroidAutoServer.notifyNeedsTap(context)
+                        startServerPoll(CarSession.SERVER_POLL_MS)
+                    }
+                    return@Thread
                 }
-                return@Thread
-            }
-            // Gearhead tears down the previous session for ~2s after an exit; don't race it.
-            Thread.sleep(AA_REOPEN_SETTLE_MS)
-            if (!CarSession.mayAutoOpenAa(isReleased(), display.screen)) {
-                logger.log("openAndroidAuto: unplugged or closed while starting -- not opening")
+                // Gearhead tears down the previous session for ~2s after an exit; don't race it.
+                Thread.sleep(AA_REOPEN_SETTLE_MS)
+                if (!CarSession.mayAutoOpenAa(isReleased(), display.screen)) {
+                    logger.log("openAndroidAuto: unplugged or closed while starting -- not opening")
+                    return@Thread
+                }
+                logger.log("openAndroidAuto: starting AA session probe")
+                val probe = AaSessionProbe(context)
+                probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
+                probe.onGaveUp = { main.post { onAaNotResponding() } }
+                probe.onConnectionActiveChanged = { active -> onAaSessionActiveChanged?.invoke(active) }
+                probe.start()
+                main.post { if (!isReleased()) showAaSurface() }
+            } finally {
                 openingAa = false
-                return@Thread
             }
-            logger.log("openAndroidAuto: starting AA session probe")
-            val probe = AaSessionProbe(context)
-            probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
-            probe.onGaveUp = { main.post { onAaNotResponding() } }
-            probe.onConnectionActiveChanged = { active -> onAaSessionActiveChanged?.invoke(active) }
-            probe.start()
-            openingAa = false
-            main.post { if (!isReleased()) showAaSurface() }
         }, "AA-server-check").start()
     }
 
