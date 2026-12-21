@@ -60,7 +60,7 @@ The Home screen is the command centre. A **status ring** doubles as the connect/
 | **Not found** | Couldn't reach the head unit | Retries the search |
 | **Wi-Fi off** | Wi-Fi is disabled | Opens Wi-Fi settings |
 
-A **speedometer ring** shows GPS speed (km/h) while connected.
+A **speedometer ring** shows GPS speed (km/h) while connected; a cruise-control icon appears in the readout once speed reaches 43 km/h.
 
 Below the ring are **connectivity tiles** (AA Server, Hotspot, Bluetooth, Wi-Fi) as circular buttons — green when on, red when off, pulsing red/amber when the link needs attention. The tile layout adapts to portrait/landscape orientation.
 
@@ -87,9 +87,9 @@ The XL7 head unit has no usable Wi-Fi Direct menu, but it answers when the phone
 
 The app finds the head unit by mDNS (`_EasyConn._tcp.`) or by probing the local subnet for the CarbitLink hello port (port 10930), sends the same hello used by Wi-Fi Direct, and waits for the car to connect back on the mirror ports. When the phone itself is the hotspot, it uses its own `wlan`/`ap` address as the network gateway instead of the cellular one. The head unit's address is discovered every time, so this keeps working when the network changes. A dropped link opens a fresh session and retries rather than stopping on the first Wi-Fi blip. The mode is remembered.
 
-**Auto-start (optional):** in Settings → Connection, enable "Auto-start when head unit detected". When enabled, AA XL7 starts the link automatically once the phone and the head unit are on the same network (Wi-Fi router, or the phone's hotspot after the head unit joins it). No manual tap required.
+**Auto-start (optional):** in Settings → Connection, enable "Auto-start when car Bluetooth connects" and pick the car's Bluetooth head unit under "Car Bluetooth device" (the phone must be paired with the car first). When enabled, AA XL7 starts the link automatically when that Bluetooth device connects — as long as the app is open on Home/READY, LAN/Wi-Fi is ready, and the Android Auto server is running. It never triggers on unrelated Bluetooth devices (headset, watch, speaker). No manual tap required.
 
-**Standby:** when auto-start is on and the AA server is running, a standby watcher keeps an eye on the network. If the connection drops (e.g. head unit power cycle) it auto-reconnects on its own — re-running car discovery and the hello handshake — without a manual tap. The status ring shows "reconnecting" while it retries. Standby cooldowns and attempt budgets are per-network so switching networks resets the counter.
+**Standby:** when standby is enabled (Quick Settings tile) and the AA server is running, a standby watcher keeps an eye on the network. If the connection drops (e.g. head unit power cycle) it auto-reconnects on its own — re-running car discovery and the hello handshake — without a manual tap. The status ring shows "reconnecting" while it retries. Standby cooldowns and attempt budgets are per-network so switching networks resets the counter.
 
 If it cannot find your car, send the logs from Developer tools and include the head unit model and the network in use.
 
@@ -102,17 +102,19 @@ Settings are grouped into **Language → Appearance → Connection → Video →
 
 ### Appearance
 - **Theme:** System default (follows day/night), Light (Savanna Ivory), or Dark (Google Maps Night style).
-- **App orientation:** Auto (follow phone), Landscape, or Portrait — applied immediately, no relaunch needed.
 
 ### Connection
 - **Connection mode:** Auto (USB if cable connected), USB (forced), or Wireless (forced).
-- **Auto-start when head unit detected:** starts the link automatically on a known network.
+- **Auto-start when car Bluetooth connects:** starts the link automatically when the remembered car Bluetooth device connects (app must be open on Home/READY).
+- **Car Bluetooth device:** pick and remember the car's paired Bluetooth head unit used for auto-start.
+- **App orientation:** Auto (follow phone), Landscape, or Portrait — applied immediately, no relaunch needed.
 - **Wireless car:** the last connected head unit is remembered by name/address; tap **Forget** to clear it.
 - **Mic / speaker for Android Auto:** audio route (see Every drive above).
 - **Microphone gain:** 0.1× – 5.0× slider.
 - **Car name:** customizable display name for the connected car (max 10 characters, default "Suzuki XL7").
 
 ### Video
+- **Car screen shape:** Auto (detected from the head unit), Landscape, or Portrait.
 - **Resolution:** Auto (match head unit) or Custom (exact width × height). Custom inputs are hidden in Auto mode.
 - **DPI:** Auto-detect (scales off the video frame size) or Manual (fixed value). Manual DPI is hidden while auto-detect is on.
 - **Car screen fill:** Fit (letterbox/pillarbox, nothing cropped) or Fill (covers the whole panel, may clip AA's UI). The XL7 panel is 1920×720 (2.67:1); AA has no resolution matching it, so one of these is unavoidable.
@@ -120,8 +122,9 @@ Settings are grouped into **Language → Appearance → Connection → Video →
 - **Auto-crop to car screen shape:** computes the AA video crop automatically from the car's real reported screen size instead of plain letterboxing.
 - **Target frame rate:** e.g. 30 fps.
 - **Video bitrate (kbps):** e.g. 8000 kbps.
-- **Fast video defaults:** one-tap move to 720p @ 30 fps with downscale on.
-- **XL7 video defaults:** one-tap move to native 800×480 @ 30 fps with downscale off.
+- **Built-in defaults:** on first launch the app applies XL7-tuned defaults (800×480 @ 30 fps, downscale off). These are applied automatically, not via a settings button.
+- **Check for updates automatically:** toggle whether the app checks this repository once per launch.
+- **Auto-save crash log to Downloads:** save a crash log on failure.
 
 Changing video settings reconnects the running AA session with the new values.
 
