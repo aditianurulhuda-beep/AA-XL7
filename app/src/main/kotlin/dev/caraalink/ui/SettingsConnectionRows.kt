@@ -7,8 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -197,14 +195,6 @@ internal fun CarBluetoothDeviceRow() {
 
     var showPicker by remember { mutableStateOf(false) }
     var pairedDevices by remember { mutableStateOf<List<CarBluetoothSettings.PairedDevice>>(emptyList()) }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            pairedDevices = CarBluetoothSettings.pairedDevices(context)
-            showPicker = true
-        }
-    }
 
     DashGroup {
         ListItem(

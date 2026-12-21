@@ -35,16 +35,16 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
         displayState = displayState,
     ) { currentStartConnect() }
 
-    val _savedAddress = CarBluetoothSettings.carBluetoothAddress(context)
-    val _savedName = CarBluetoothSettings.carBluetoothName(context)
-    val _hasBtConnect = ContextCompat.checkSelfPermission(
+    val savedAddress = CarBluetoothSettings.carBluetoothAddress(context)
+    val savedName = CarBluetoothSettings.carBluetoothName(context)
+    val hasBtConnect = ContextCompat.checkSelfPermission(
         context, android.Manifest.permission.BLUETOOTH_CONNECT
     ) == PackageManager.PERMISSION_GRANTED
     Log.i(
         "AutoStartCarBt",
         "Home composed: enabled=${CarBluetoothSettings.autoStartOnCarBluetooth(context)} " +
-            "displayState=$displayState hasBtConnect=$_hasBtConnect " +
-            "savedAddress=$_savedAddress savedName=$_savedName",
+            "displayState=$displayState hasBtConnect=$hasBtConnect " +
+            "savedAddress=$savedAddress savedName=$savedName",
     )
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
