@@ -32,6 +32,9 @@ object UpdateChecker {
     private const val CHANNEL_ID = "app_updates"
     private const val NOTIFICATION_ID = 4
     private const val HTTP_TIMEOUT_MS = 5000
+
+    /** Silent automatic checks run at most once every seven days. */
+    internal const val AUTO_CHECK_INTERVAL_MS = 7L * 24 * 60 * 60 * 1000
     private const val HTTP_OK_FIRST = 200
     private const val HTTP_OK_LAST = 299
     private const val HTTP_NOT_FOUND = 404
@@ -41,18 +44,30 @@ object UpdateChecker {
 
     private fun logger(context: Context) = DiagnosticLogger(context, "update-checker")
 
-    /** Called from MainActivity.onCreate() -- silent unless something newer actually exists. */
+    /**
+     * Called once from MainActivity.onCreate() on a cold start. Silent unless
+     * something newer actually exists. A completed response (including "no
+     * release yet") marks the check as done; a network failure leaves it due
+     * so the next cold start can retry.
+     */
     fun checkIfDue(context: Context) {
-        if (!AppSettings.updateAutoCheck(context)) return
-        checkNow(context, manual = false)
+        val lastCheckMs = AppSettings.lastUpdateCheckMs(context)
+        if (!isUpdateCheckDue(System.currentTimeMillis(), lastCheckMs)) return
+        checkNow(context, manual = false) { completed ->
+            if (completed) AppSettings.setLastUpdateCheckMs(context, System.currentTimeMillis())
+        }
     }
 
+    internal fun isUpdateCheckDue(nowMs: Long, lastCheckMs: Long): Boolean =
+        lastCheckMs <= 0L || nowMs - lastCheckMs >= AUTO_CHECK_INTERVAL_MS
+
     /** [manual] controls whether a "you're up to date" / error Toast shows; a found update always prompts. */
-    fun checkNow(context: Context, manual: Boolean) {
+    fun checkNow(context: Context, manual: Boolean, onCompleted: ((Boolean) -> Unit)? = null) {
         Thread({
             val result = runCatching { checkLatestRelease() }
             val outcome = result.getOrNull()
             logger(context).log("update check: ${result.exceptionOrNull() ?: outcome ?: "up to date"}")
+            onCompleted?.invoke(result.isSuccess)
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 when {
                     result.isFailure -> if (manual) {
@@ -151,11 +166,8 @@ object UpdateChecker {
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
     /**
-     * Shows a popup with a Download button when called while the app is in
-     * the foreground (the only caller, MainActivity, always passes itself as
-     * an Activity context); also raises a notification covering the case
-     * where the check landed while the user wasn't looking at the dialog
-     * (e.g. they dismissed it, or the screen was off during the auto-check).
+     * Shows a popup with a Download button. Also raises a notification in case
+     * the dialog is dismissed or the app is backgrounded during the check.
      */
     private fun promptUpdate(context: Context, info: UpdateInfo) {
         notify(context, info)
@@ -234,9 +246,9 @@ object UpdateChecker {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "App updates", NotificationManager.IMPORTANCE_DEFAULT),
         )
-        // Tapping the notification re-opens the app rather than a browser --
-        // MainActivity.onCreate() runs checkIfDue() again, which re-shows the
-        // download dialog since the same newer version is still out there.
+        // Tapping the notification re-opens the app. The seven-day throttle
+        // prevents an immediate re-check, so the manual check in Settings
+        // stays available for anyone who wants to confirm it again.
         val intent = Intent(context, context.javaClass).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
         )

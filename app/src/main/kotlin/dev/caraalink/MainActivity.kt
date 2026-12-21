@@ -113,11 +113,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // True when the next recreate() is triggered by a language switch; skips
-    // the automatic GitHub update check so changing language doesn't hit the
-    // network on every tap.
-    private var skipUpdateCheckOnRecreate = false
-
     override fun attachBaseContext(newBase: Context) {
         // Localize the activity context from the persisted preference before
         // creation. Applying the locale at
@@ -129,23 +124,17 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean("skip_update_check_on_recreate", skipUpdateCheckOnRecreate)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Skip automatic update check when this recreate was triggered by a
-        // language switch (flag persisted via onSaveInstanceState below).
-        skipUpdateCheckOnRecreate = savedInstanceState?.getBoolean("skip_update_check_on_recreate") ?: false
         applyUiOrientationFromPrefs()
         applySystemBarStyle()
         Log.i(TAG, "onCreate: launch intent action=${intent?.action} extras=${intent?.extras}")
         CrashMarker.consumeLastCrash(this)?.let { summary ->
             Toast.makeText(this, getString(R.string.crash_restart, summary), Toast.LENGTH_LONG).show()
         }
-        if (!skipUpdateCheckOnRecreate) {
+        // Cold start only: recreations (rotation, language switch, theme)
+        // must not hit the network again.
+        if (savedInstanceState == null) {
             UpdateChecker.checkIfDue(this)
         }
         LaunchSourceHolder.capture(intent, isRecreate = savedInstanceState != null)
@@ -272,7 +261,6 @@ class MainActivity : AppCompatActivity() {
                 },
                 onLanguageChange = { lang ->
                     activity.uiLog.log("language changed to $lang")
-                    activity.skipUpdateCheckOnRecreate = true
                     AppSettings.setAppLanguage(activity, lang)
                     activity.recreate()
                 },

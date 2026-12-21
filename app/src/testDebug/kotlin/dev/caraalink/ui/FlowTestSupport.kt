@@ -23,8 +23,9 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
 /**
- * Shared setup for Robolectric flow tests: permissions granted, update check
- * disabled (no network), changelog popup already seen, and known prefs.
+ * Shared setup for Robolectric flow tests: permissions granted, automatic
+ * update check already done recently (no network), changelog popup already
+ * seen, and known prefs.
  */
 internal object FlowTestSeed {
     fun apply(
@@ -34,7 +35,7 @@ internal object FlowTestSeed {
         carConnectedOnce: Boolean,
     ) {
         prefs(app).edit {
-            putBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, false)
+            putLong(PreferenceKeys.LAST_UPDATE_CHECK_MS, System.currentTimeMillis())
             putBoolean(PreferenceKeys.SETUP_COMPLETE, setupComplete)
             putBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, setupComplete)
             putBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, carConnectedOnce)
