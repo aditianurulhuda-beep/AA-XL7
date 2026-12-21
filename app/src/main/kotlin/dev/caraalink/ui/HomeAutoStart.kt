@@ -41,6 +41,13 @@ private val BUSY_WIRELESS_PHASES = setOf(
  * LAN/Wi-Fi ready, Android Auto server running, cooldown elapsed, display READY.
  * Replaces the Wi-Fi-gateway-based auto-start; a match on an unrelated Bluetooth
  * device (headset, watch, speaker) never triggers.
+ *
+ * Two Bluetooth broadcasts are observed:
+ *   - [BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED] — generic adapter state change;
+ *     some OEMs (e.g. MIUI/Xiaomi) deliver it without [BluetoothAdapter.EXTRA_STATE], so
+ *     [BluetoothDevice.ACTION_ACL_CONNECTED] is used as the primary trigger.
+ *   - [BluetoothDevice.ACTION_ACL_CONNECTED] — sent when a specific paired device's ACL
+ *     link is established; no EXTRA_STATE needed, the action itself means "connected".
  */
 @Composable
 internal fun rememberAutoStartOnCarBluetooth(
@@ -60,20 +67,33 @@ internal fun rememberAutoStartOnCarBluetooth(
                     val action = intent?.action
                     val device = intent?.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
                     val state = intent?.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) ?: -1
+                    val prevState = intent?.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_STATE, -1) ?: -1
                     Log.d(
                         TAG,
-                        "onReceive action=$action state=$state deviceNull=${device == null} " +
+                        "onReceive action=$action state=$state prevState=$prevState deviceNull=${device == null} " +
                             "deviceAddress=${runCatching { device?.address }.getOrNull()} " +
                             "deviceName=${runCatching { device?.name }.getOrNull()}",
                     )
-                    if (action != BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED) return
-                    if (state != BluetoothAdapter.STATE_CONNECTED || device == null) {
+
+                    val isConnected = when (action) {
+                        BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                            // ACL link established for this specific device: treat as connected.
+                            true
+                        }
+                        BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED -> {
+                            state == BluetoothAdapter.STATE_CONNECTED
+                        }
+                        else -> false
+                    }
+
+                    if (!isConnected || device == null) {
                         Log.d(
                             TAG,
-                            "Ignore non-CONNECTED state ($state) or null device",
+                            "Ignore non-CONNECTED action/state (action=$action state=$state) or null device",
                         )
                         return
                     }
+
                     // Verifikasi: apakah ini head unit yang tersimpan?
                     // BLUETOOTH_CONNECT (API 31+) dibutuhkan untuk membaca
                     // device.address / device.name; cek izin dulu, tidak maka
@@ -123,7 +143,10 @@ internal fun rememberAutoStartOnCarBluetooth(
                 }
             }
 
-            val filter = IntentFilter(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED)
+            val filter = IntentFilter().apply {
+                addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+                addAction(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED)
+            }
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ContextCompat.RECEIVER_EXPORTED
             } else {
