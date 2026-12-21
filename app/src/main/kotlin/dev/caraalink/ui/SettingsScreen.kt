@@ -44,6 +44,7 @@ fun SettingsScreen(
             WirelessCarRow()
             ConnectionModeRow()
             CarBluetoothAutoStartRow()
+            CarBluetoothDeviceRow()
             AudioRouteRow()
             MicGainRow()
             UiOrientationRow(activity)

@@ -1,6 +1,12 @@
 package dev.caraalink.ui
 
 import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -21,9 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -159,6 +168,118 @@ internal fun CarBluetoothAutoStartRow() {
             },
         )
     }
+}
+
+/**
+ * Row to select the remembered car's Bluetooth head unit.
+ * Shows the currently remembered device (or "Not set") and opens a picker
+ * dialog with paired Bluetooth devices when tapped.
+ */
+@Composable
+internal fun CarBluetoothDeviceRow() {
+    val context = LocalContext.current
+    var savedAddress by rememberPrefState { CarBluetoothSettings.carBluetoothAddress(context) }
+    val savedName = CarBluetoothSettings.carBluetoothName(context)
+    val displayName = if (!savedName.isNullOrBlank()) savedName else savedAddress.orEmpty()
+    val showText = if (displayName.isNotBlank()) displayName else stringResource(R.string.settings_car_bluetooth_not_set)
+
+    var showPicker by remember { mutableStateOf(false) }
+    var pairedDevices by remember { mutableStateOf<List<CarBluetoothSettings.PairedDevice>>(emptyList()) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            pairedDevices = CarBluetoothSettings.pairedDevices(context)
+            showPicker = true
+        }
+    }
+
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Text(stringResource(R.string.settings_car_bluetooth_head_unit), style = MaterialTheme.typography.bodyLarge)
+            },
+            supportingContent = { Text(showText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingContent = {
+                TextButton(onClick = {
+                    if (BluetoothAdapter.getDefaultAdapter()?.isEnabled != true) {
+                        pairedDevices = emptyList()
+                        showPicker = true
+                    } else if (hasBluetoothConnect(context)) {
+                        pairedDevices = CarBluetoothSettings.pairedDevices(context)
+                        showPicker = true
+                    } else {
+                        permissionLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+                    }
+                }) { Text(stringResource(R.string.settings_choose)) }
+            },
+        )
+
+        if (showPicker) {
+            BluetoothPickerDialog(
+                onDismissRequest = { showPicker = false },
+                devices = pairedDevices,
+                onDeviceSelected = { device ->
+                    CarBluetoothSettings.rememberCarBluetoothDevice(context, device)
+                    savedAddress = device.address
+                    showPicker = false
+                },
+            )
+        }
+    }
+}
+
+private fun hasBluetoothConnect(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, android.Manifest.permission.BLUETOOTH_CONNECT) ==
+        PackageManager.PERMISSION_GRANTED
+
+/** Simple dialog listing paired Bluetooth devices to pick the car head unit. */
+@Composable
+private fun BluetoothPickerDialog(
+    onDismissRequest: () -> Unit,
+    devices: List<CarBluetoothSettings.PairedDevice>,
+    onDeviceSelected: (CarBluetoothSettings.PairedDevice) -> Unit,
+) {
+    val adapter = BluetoothAdapter.getDefaultAdapter()
+    val btEnabled = adapter?.isEnabled == true
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(stringResource(R.string.settings_car_bluetooth_choose_device)) },
+        text = {
+            Column(Modifier.fillMaxWidth()) {
+                if (!btEnabled) {
+                    Text(
+                        text = stringResource(R.string.settings_car_bluetooth_bt_off),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else if (devices.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_car_bluetooth_no_paired),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    devices.forEach { device ->
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.clickable { onDeviceSelected(device) },
+                            headlineContent = { Text(device.name, style = MaterialTheme.typography.bodyLarge) },
+                            supportingContent = { Text(device.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }
 
 @Composable

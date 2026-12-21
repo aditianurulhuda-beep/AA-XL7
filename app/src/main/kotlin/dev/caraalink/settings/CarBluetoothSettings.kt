@@ -1,6 +1,13 @@
 package dev.caraalink.settings
 
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.util.Log
+import androidx.core.content.ContextCompat
+
+private const val TAG = "CarBluetoothSettings"
 
 /**
  * Settings specific to the Bluetooth-based auto-start feature.
@@ -28,4 +35,44 @@ object CarBluetoothSettings {
         prefs(context).getString(PreferenceKeys.CAR_BLUETOOTH_NAME, null)
     fun setCarBluetoothName(context: Context, name: String?) =
         prefs(context).edit { putString(PreferenceKeys.CAR_BLUETOOTH_NAME, name) }
+
+    /** Clear the remembered car Bluetooth selection. */
+    fun clearCarBluetooth(context: Context) =
+        prefs(context).edit {
+            putString(PreferenceKeys.CAR_BLUETOOTH_ADDRESS, null)
+            putString(PreferenceKeys.CAR_BLUETOOTH_NAME, null)
+        }
+
+    /**
+     * Returns paired Bluetooth devices whose name is not blank, sorted by name.
+     * Returns empty list if Bluetooth is off or [BLUETOOTH_CONNECT] is not granted.
+     */
+    fun pairedDevices(context: Context): List<PairedDevice> {
+        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.BLUETOOTH_CONNECT) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return emptyList()
+        }
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return emptyList()
+        if (!adapter.isEnabled) return emptyList()
+        return runCatching {
+            adapter.bondedDevices.toList()
+                .mapNotNull { d ->
+                    val name = runCatching { d.name }.getOrNull()
+                    val address = runCatching { d.address }.getOrNull()
+                    if (!name.isNullOrBlank() && !address.isNullOrBlank()) PairedDevice(name, address) else null
+                }
+                .sortedBy { it.name }
+        }.getOrDefault(emptyList())
+    }
+
+    /** Remember a paired Bluetooth device as the car's head unit. */
+    fun rememberCarBluetoothDevice(context: Context, device: PairedDevice) {
+        setCarBluetoothAddress(context, device.address)
+        setCarBluetoothName(context, device.name)
+        Log.i(TAG, "Remembered car Bluetooth device: ${device.name} (${device.address})")
+    }
+
+    /** A paired Bluetooth device candidate for the car head unit. */
+    data class PairedDevice(val name: String, val address: String)
 }
