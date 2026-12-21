@@ -4,11 +4,11 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.content.ContextCompat
-import android.content.Intent
-import android.content.IntentFilter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -16,15 +16,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
+import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.WirelessPhase
-import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.CarBluetoothSettings
 
 private const val TAG = "AutoStartCarBt"
 private const val AUTO_START_COOLDOWN_MS = 10_000L
+
+private val BUSY_WIRELESS_PHASES = setOf(
+    WirelessPhase.SEARCHING,
+    WirelessPhase.CONNECTING,
+    WirelessPhase.RECONNECTING,
+)
 
 /**
  * Auto-starts when the remembered car's Bluetooth device connects.
@@ -49,70 +56,58 @@ internal fun rememberAutoStartOnCarBluetooth(
         } else {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(ctx: Context, intent: Intent?) {
-                    if (intent?.action != BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED) return
+                    if (intent?.action == BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED) {
+                        val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                        val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
+                        if (state == BluetoothAdapter.STATE_CONNECTED && device != null) {
+                            // Verifikasi: apakah ini head unit yang tersimpan?
+                            // BLUETOOTH_CONNECT (API 31+) dibutuhkan untuk membaca
+                            // device.address / device.name; cek izin dulu, tidak maka
+                            // treat sebagai tidak cocok (hindari SecurityException).
+                            val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
+                            val savedName = CarBluetoothSettings.carBluetoothName(ctx)
+                            val hasBtConnect = ContextCompat.checkSelfPermission(
+                                ctx,
+                                android.Manifest.permission.BLUETOOTH_CONNECT,
+                            ) == PackageManager.PERMISSION_GRANTED
+                            val deviceAddress = if (hasBtConnect) device.address else null
+                            val deviceName = if (hasBtConnect) device.name else null
+                            val addressMatches =
+                                !savedAddress.isNullOrEmpty() && savedAddress == deviceAddress
+                            val nameMatches = !savedName.isNullOrEmpty() && savedName == deviceName
 
-                    val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
-                    val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
-
-                    if (state != BluetoothAdapter.STATE_CONNECTED || device == null) return
-
-                    // Verifikasi: apakah ini head unit yang tersimpan?
-                    // BLUETOOTH_CONNECT (API 31+) dibutuhkan untuk membaca
-                    // device.address / device.name; cek izin dulu, tidak maka
-                    // treat sebagai tidak cocok (hindari SecurityException).
-                    val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
-                    val savedName = CarBluetoothSettings.carBluetoothName(ctx)
-                    val hasBtConnect = ContextCompat.checkSelfPermission(
-                        ctx, android.Manifest.permission.BLUETOOTH_CONNECT
-                    ) == PackageManager.PERMISSION_GRANTED
-                    val deviceAddress = if (hasBtConnect) device.address else null
-                    val deviceName = if (hasBtConnect) device.name else null
-                    val addressMatches = !savedAddress.isNullOrEmpty() && savedAddress == deviceAddress
-                    val nameMatches = !savedName.isNullOrEmpty() && savedName == deviceName
-
-                    if (!hasBtConnect) {
-                        Log.w(TAG, "BLUETOOTH_CONNECT not granted; cannot verify device")
-                        return
+                            val snap = ConnectionStateHolder.snapshot
+                            val now = System.currentTimeMillis()
+                            // Beberapa alasan melewati auto-start, atau null jika semua gate lulus.
+                            val skipReason: String? = run {
+                                when {
+                                    !hasBtConnect -> "BLUETOOTH_CONNECT not granted; cannot verify device"
+                                    !addressMatches && !nameMatches ->
+                                        "device does not match remembered car Bluetooth"
+                                    isConnectionBusy(snap) -> {
+                                        "Already connected or reconnecting (link=${snap.link}, " +
+                                            "phase=${snap.phase}, wireless=${snap.wireless}); " +
+                                            "skipping auto-start"
+                                    }
+                                    !AppSettings.isLanReady(ctx) -> "LAN/Wi-Fi not ready"
+                                    !AndroidAutoServer.isRunning() -> "Android Auto server not running"
+                                    now - lastAutoStart < AUTO_START_COOLDOWN_MS -> "cooldown not elapsed"
+                                    else -> null
+                                }
+                            }
+                            if (skipReason != null) {
+                                Log.d(
+                                    TAG,
+                                    "Skip auto-start ($skipReason); device=$deviceName ($deviceAddress), " +
+                                        "savedAddress=$savedAddress, savedName=$savedName",
+                                )
+                            } else {
+                                Log.i(TAG, "All gates passed; starting AA auto-connect")
+                                lastAutoStart = now
+                                onStart()
+                            }
+                        }
                     }
-                    Log.d(TAG, "Bluetooth device connected: $deviceName ($deviceAddress), savedAddress=$savedAddress, savedName=$savedName, addressMatches=$addressMatches, nameMatches=$nameMatches")
-                    if (!addressMatches && !nameMatches) {
-                        Log.d(TAG, "Device does not match remembered car Bluetooth")
-                        return
-                    }
-
-                    // Semua gate harus lulus baru mulai koneksi.
-                    val snap = ConnectionStateHolder.snapshot
-                    val now = System.currentTimeMillis()
-                    // Jangan pernah bentrok dengan sesi aktif atau auto-reconnect:
-                    // link apa pun selain NONE berarti sudah ada koneksi/percobaan,
-                    // phase terhubung mencakup ATTACHED/STREAMING/RECONNECTING,
-                    // dan fase wireless SEARCHING/CONNECTING/RECONNECTING adalah
-                    // window reconnect milik service.
-                    if (snap.link != CarLink.NONE ||
-                        snap.phase.isCarConnected() ||
-                        snap.wireless == WirelessPhase.SEARCHING ||
-                        snap.wireless == WirelessPhase.CONNECTING ||
-                        snap.wireless == WirelessPhase.RECONNECTING
-                    ) {
-                        Log.d(TAG, "Already connected or reconnecting (link=${snap.link}, phase=${snap.phase}, wireless=${snap.wireless}); skipping auto-start")
-                        return
-                    }
-                    if (!AppSettings.isLanReady(ctx)) {
-                        Log.d(TAG, "LAN/Wi-Fi not ready; skipping auto-start")
-                        return
-                    }
-                    if (!AndroidAutoServer.isRunning()) {
-                        Log.d(TAG, "Android Auto server not running; skipping auto-start")
-                        return
-                    }
-                    if (now - lastAutoStart < AUTO_START_COOLDOWN_MS) {
-                        Log.d(TAG, "Cooldown not elapsed; skipping auto-start")
-                        return
-                    }
-
-                    Log.i(TAG, "All gates passed; starting AA auto-connect")
-                    lastAutoStart = now
-                    onStart()
                 }
             }
 
@@ -122,3 +117,8 @@ internal fun rememberAutoStartOnCarBluetooth(
         }
     }
 }
+
+private fun isConnectionBusy(snap: ConnectionSnapshot): Boolean =
+    snap.link != CarLink.NONE ||
+        snap.phase.isCarConnected() ||
+        snap.wireless in BUSY_WIRELESS_PHASES

@@ -1,6 +1,5 @@
 package dev.caraalink.settings
 
-import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -48,22 +47,32 @@ object CarBluetoothSettings {
      * Returns empty list if Bluetooth is off or [BLUETOOTH_CONNECT] is not granted.
      */
     fun pairedDevices(context: Context): List<PairedDevice> {
-        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.BLUETOOTH_CONNECT) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return emptyList()
+        val hasPermission = ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.BLUETOOTH_CONNECT,
+        ) == PackageManager.PERMISSION_GRANTED
+        val adapter = if (hasPermission) {
+            context.getSystemService(BluetoothManager::class.java)?.adapter
+        } else {
+            null
         }
-        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return emptyList()
-        if (!adapter.isEnabled) return emptyList()
-        return runCatching {
-            adapter.bondedDevices.toList()
-                .mapNotNull { d ->
-                    val name = runCatching { d.name }.getOrNull()
-                    val address = runCatching { d.address }.getOrNull()
-                    if (!name.isNullOrBlank() && !address.isNullOrBlank()) PairedDevice(name, address) else null
-                }
-                .sortedBy { it.name }
-        }.getOrDefault(emptyList())
+        return if (!hasPermission || adapter == null || !adapter.isEnabled) {
+            emptyList()
+        } else {
+            runCatching {
+                adapter.bondedDevices.toList()
+                    .mapNotNull { d ->
+                        val name = runCatching { d.name }.getOrNull()
+                        val address = runCatching { d.address }.getOrNull()
+                        if (!name.isNullOrBlank() && !address.isNullOrBlank()) {
+                            PairedDevice(name, address)
+                        } else {
+                            null
+                        }
+                    }
+                    .sortedBy { it.name }
+            }.getOrDefault(emptyList())
+        }
     }
 
     /** Remember a paired Bluetooth device as the car's head unit. */

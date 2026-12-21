@@ -181,7 +181,11 @@ internal fun CarBluetoothDeviceRow() {
     var savedAddress by rememberPrefState { CarBluetoothSettings.carBluetoothAddress(context) }
     val savedName = CarBluetoothSettings.carBluetoothName(context)
     val displayName = if (!savedName.isNullOrBlank()) savedName else savedAddress.orEmpty()
-    val showText = if (displayName.isNotBlank()) displayName else stringResource(R.string.settings_car_bluetooth_not_set)
+    val showText = if (displayName.isNotBlank()) {
+        displayName
+    } else {
+        stringResource(R.string.settings_car_bluetooth_not_set)
+    }
 
     var showPicker by remember { mutableStateOf(false) }
     var pairedDevices by remember { mutableStateOf<List<CarBluetoothSettings.PairedDevice>>(emptyList()) }
@@ -198,9 +202,18 @@ internal fun CarBluetoothDeviceRow() {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = {
-                Text(stringResource(R.string.settings_car_bluetooth_head_unit), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.settings_car_bluetooth_head_unit),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             },
-            supportingContent = { Text(showText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            supportingContent = {
+                Text(
+                    showText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
             trailingContent = {
                 TextButton(onClick = {
                     if (BluetoothAdapter.getDefaultAdapter()?.isEnabled != true) {
@@ -267,7 +280,13 @@ private fun BluetoothPickerDialog(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             modifier = Modifier.clickable { onDeviceSelected(device) },
                             headlineContent = { Text(device.name, style = MaterialTheme.typography.bodyLarge) },
-                            supportingContent = { Text(device.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            supportingContent = {
+                                Text(
+                                    device.address,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
                         )
                     }
                 }
