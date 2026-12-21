@@ -64,7 +64,7 @@
     <string name="settings_connection_mode_wireless">Wireless</string>
     <string name="settings_auto_start_head_unit_desc">Mulai koneksi otomatis saat head unit ditemukan di jaringan.</string>
     <string name="settings_auto_start_car_bluetooth">Mulai otomatis saat Bluetooth mobil terhubung</string>
-    <string name="settings_auto_start_car_bluetooth_desc">Mulai koneksi otomatis saat perangkat Bluetooth mobil yang diingat terhubung. (Aplikasi harus terbuka di Home/READY.)</string>
+    <string name="settings_auto_start_car_bluetooth_desc">Mulai koneksi otomatis saat perangkat Bluetooth mobil yang diingat terhubung Aplikasi harus terbuka di Home READY</string>
     <string name="settings_car_bluetooth_head_unit">Perangkat Bluetooth mobil</string>
     <string name="settings_car_bluetooth_not_set">Belum diatur</string>
     <string name="settings_choose">Pilih</string>

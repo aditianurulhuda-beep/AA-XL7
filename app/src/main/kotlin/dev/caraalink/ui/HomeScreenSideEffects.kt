@@ -7,6 +7,8 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -42,16 +44,16 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     ) == PackageManager.PERMISSION_GRANTED
 
     // Log gate state only when it changes, not on every recomposition.
-    val loggedGateState by remember { mutableStateOf("") }
+    val loggedGateState = remember { mutableStateOf("") }
     val gateState = "${CarBluetoothSettings.autoStartOnCarBluetooth(context)}|$displayState|$hasBtConnect|$savedAddress|$savedName"
-    if (loggedGateState != gateState) {
+    if (loggedGateState.value != gateState) {
         Log.i(
             "AutoStartCarBt",
             "Home composed: enabled=${CarBluetoothSettings.autoStartOnCarBluetooth(context)} " +
                 "displayState=$displayState hasBtConnect=$hasBtConnect " +
                 "savedAddress=$savedAddress savedName=$savedName",
         )
-        loggedGateState = gateState
+        loggedGateState.value = gateState
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle

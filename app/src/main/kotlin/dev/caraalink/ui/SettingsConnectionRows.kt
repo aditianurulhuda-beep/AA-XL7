@@ -252,6 +252,7 @@ internal fun CarBluetoothDeviceRow() {
 
         if (showPicker) {
             BluetoothPickerDialog(
+                context = context,
                 onDismissRequest = { showPicker = false },
                 devices = pairedDevices,
                 onDeviceSelected = { device ->
@@ -277,6 +278,7 @@ private fun hasBluetoothConnect(context: Context): Boolean =
 /** Simple dialog listing paired Bluetooth devices to pick the car head unit. */
 @Composable
 private fun BluetoothPickerDialog(
+    context: Context,
     onDismissRequest: () -> Unit,
     devices: List<CarBluetoothSettings.PairedDevice>,
     onDeviceSelected: (CarBluetoothSettings.PairedDevice) -> Unit,
