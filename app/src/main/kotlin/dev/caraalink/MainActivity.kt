@@ -197,7 +197,11 @@ class MainActivity : AppCompatActivity() {
                 val (destination, staysFromSettings) = backDestination(fromSettings, screen)
                 onScreenChange(destination, staysFromSettings)
             }
-            BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
+            // Home and the connected dashboard are siblings: system Back on either
+            // minimizes the app instead of navigating between them. In-app toggles
+            // (the dashboard chevron) still use back() to switch.
+            val isRootScreen = screen == Screen.HOME || screen == Screen.SETUP || screen == Screen.HOME_CONNECTED
+            BackHandler(enabled = !isRootScreen) { back() }
             MainNavigation(
                 activity = activity,
                 screen = screen,
