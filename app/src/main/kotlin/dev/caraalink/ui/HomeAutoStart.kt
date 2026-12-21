@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
@@ -56,63 +57,72 @@ internal fun rememberAutoStartOnCarBluetooth(
         } else {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(ctx: Context, intent: Intent?) {
-                    if (intent?.action == BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED) {
-                        val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
-                        val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
-                        if (state == BluetoothAdapter.STATE_CONNECTED && device != null) {
-                            // Verifikasi: apakah ini head unit yang tersimpan?
-                            // BLUETOOTH_CONNECT (API 31+) dibutuhkan untuk membaca
-                            // device.address / device.name; cek izin dulu, tidak maka
-                            // treat sebagai tidak cocok (hindari SecurityException).
-                            val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
-                            val savedName = CarBluetoothSettings.carBluetoothName(ctx)
-                            val hasBtConnect = ContextCompat.checkSelfPermission(
-                                ctx,
-                                android.Manifest.permission.BLUETOOTH_CONNECT,
-                            ) == PackageManager.PERMISSION_GRANTED
-                            val deviceAddress = if (hasBtConnect) device.address else null
-                            val deviceName = if (hasBtConnect) device.name else null
-                            val addressMatches =
-                                !savedAddress.isNullOrEmpty() && savedAddress == deviceAddress
-                            val nameMatches = !savedName.isNullOrEmpty() && savedName == deviceName
+                    val action = intent?.action
+                    Log.d(
+                        TAG,
+                        "onReceive action=$action package=${intent?.getPackage()}",
+                    )
+                    if (action != BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED) return
+                    val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                    val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
+                    if (state == BluetoothAdapter.STATE_CONNECTED && device != null) {
+                        // Verifikasi: apakah ini head unit yang tersimpan?
+                        // BLUETOOTH_CONNECT (API 31+) dibutuhkan untuk membaca
+                        // device.address / device.name; cek izin dulu, tidak maka
+                        // treat sebagai tidak cocok (hindari SecurityException).
+                        val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
+                        val savedName = CarBluetoothSettings.carBluetoothName(ctx)
+                        val hasBtConnect = ContextCompat.checkSelfPermission(
+                            ctx,
+                            android.Manifest.permission.BLUETOOTH_CONNECT,
+                        ) == PackageManager.PERMISSION_GRANTED
+                        val deviceAddress = if (hasBtConnect) device.address else null
+                        val deviceName = if (hasBtConnect) device.name else null
+                        val addressMatches =
+                            !savedAddress.isNullOrEmpty() && savedAddress == deviceAddress
+                        val nameMatches = !savedName.isNullOrEmpty() && savedName == deviceName
 
-                            val snap = ConnectionStateHolder.snapshot
-                            val now = System.currentTimeMillis()
-                            // Beberapa alasan melewati auto-start, atau null jika semua gate lulus.
-                            val skipReason: String? = run {
-                                when {
-                                    !hasBtConnect -> "BLUETOOTH_CONNECT not granted; cannot verify device"
-                                    !addressMatches && !nameMatches ->
-                                        "device does not match remembered car Bluetooth"
-                                    isConnectionBusy(snap) -> {
-                                        "Already connected or reconnecting (link=${snap.link}, " +
-                                            "phase=${snap.phase}, wireless=${snap.wireless}); " +
-                                            "skipping auto-start"
-                                    }
-                                    !AppSettings.isLanReady(ctx) -> "LAN/Wi-Fi not ready"
-                                    !AndroidAutoServer.isRunning() -> "Android Auto server not running"
-                                    now - lastAutoStart < AUTO_START_COOLDOWN_MS -> "cooldown not elapsed"
-                                    else -> null
+                        val snap = ConnectionStateHolder.snapshot
+                        val now = System.currentTimeMillis()
+                        // Beberapa alasan melewati auto-start, atau null jika semua gate lulus.
+                        val skipReason: String? = run {
+                            when {
+                                !hasBtConnect -> "BLUETOOTH_CONNECT not granted; cannot verify device"
+                                !addressMatches && !nameMatches ->
+                                    "device does not match remembered car Bluetooth"
+                                isConnectionBusy(snap) -> {
+                                    "Already connected or reconnecting (link=${snap.link}, " +
+                                        "phase=${snap.phase}, wireless=${snap.wireless}); " +
+                                        "skipping auto-start"
                                 }
+                                !AppSettings.isLanReady(ctx) -> "LAN/Wi-Fi not ready"
+                                !AndroidAutoServer.isRunning() -> "Android Auto server not running"
+                                now - lastAutoStart < AUTO_START_COOLDOWN_MS -> "cooldown not elapsed"
+                                else -> null
                             }
-                            if (skipReason != null) {
-                                Log.d(
-                                    TAG,
-                                    "Skip auto-start ($skipReason); device=$deviceName ($deviceAddress), " +
-                                        "savedAddress=$savedAddress, savedName=$savedName",
-                                )
-                            } else {
-                                Log.i(TAG, "All gates passed; starting AA auto-connect")
-                                lastAutoStart = now
-                                onStart()
-                            }
+                        }
+                        if (skipReason != null) {
+                            Log.d(
+                                TAG,
+                                "Skip auto-start ($skipReason); device=$deviceName ($deviceAddress), " +
+                                    "savedAddress=$savedAddress, savedName=$savedName",
+                            )
+                        } else {
+                            Log.i(TAG, "All gates passed; starting AA auto-connect")
+                            lastAutoStart = now
+                            onStart()
                         }
                     }
                 }
             }
 
             val filter = IntentFilter(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED)
-            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.RECEIVER_EXPORTED
+            } else {
+                0
+            }
+            ContextCompat.registerReceiver(context, receiver, filter, flags)
             onDispose { runCatching { context.unregisterReceiver(receiver) } }
         }
     }
