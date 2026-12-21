@@ -1,13 +1,19 @@
 package dev.caraalink.ui
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
+import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.CarBluetoothSettings
 import dev.caraalink.wireless.WifiGateway
 
 
@@ -19,7 +25,6 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val hotspotEnabled = args.hotspotEnabled
     val hotspotHint = args.hotspotHint
     val setHotspotHint = args.setHotspotHint
-    val allPrereqsReady = args.allPrereqsReady
     val currentStartConnect = args.currentStartConnect
     val onPermissionsRevoked = args.onPermissionsRevoked
     val connectRequested = args.connectRequested
@@ -27,15 +32,39 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val prereqFlow = args.prereqFlow
     val onConnectConsumed = args.onConnectConsumed
 
-    rememberAutoStartOnNetwork(
-        enabled = AppSettings.autoStartOnHeadUnit(context),
-        ready = allPrereqsReady,
+    rememberAutoStartOnCarBluetooth(
+        enabled = CarBluetoothSettings.autoStartOnCarBluetooth(context),
         displayState = displayState,
     ) { currentStartConnect() }
-    rememberAutoStartOnHotspotTurnedOn(
-        enabled = AppSettings.autoStartOnHeadUnit(context),
-        displayState = displayState,
-    ) { currentStartConnect() }
+
+    val savedAddress = CarBluetoothSettings.carBluetoothAddress(context)
+    val savedName = CarBluetoothSettings.carBluetoothName(context)
+    val hasBtConnect = ContextCompat.checkSelfPermission(
+        context, android.Manifest.permission.BLUETOOTH_CONNECT
+    ) == PackageManager.PERMISSION_GRANTED
+
+    // Log gate state only when it changes, not on every recomposition.
+    val loggedGateState = remember { mutableStateOf("") }
+    val gateState = buildString {
+        append(CarBluetoothSettings.autoStartOnCarBluetooth(context))
+        append("|")
+        append(displayState)
+        append("|")
+        append(hasBtConnect)
+        append("|")
+        append(savedAddress)
+        append("|")
+        append(savedName)
+    }
+    if (loggedGateState.value != gateState) {
+        Log.i(
+            "AutoStartCarBt",
+            "Home composed: enabled=${CarBluetoothSettings.autoStartOnCarBluetooth(context)} " +
+                "displayState=$displayState hasBtConnect=$hasBtConnect " +
+                "savedAddress=$savedAddress savedName=$savedName",
+        )
+        loggedGateState.value = gateState
+    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {

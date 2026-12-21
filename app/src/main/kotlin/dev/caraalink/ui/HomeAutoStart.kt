@@ -1,104 +1,180 @@
 package dev.caraalink.ui
 
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.Build
+import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import dev.caraalink.aa.AndroidAutoServer
+import dev.caraalink.connection.CarLink
+import dev.caraalink.connection.ConnectionSnapshot
+import dev.caraalink.connection.ConnectionStateHolder
+import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.settings.AppSettings
-import dev.caraalink.wireless.WifiGateway
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import android.content.BroadcastReceiver
-import android.content.IntentFilter
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import android.net.wifi.WifiManager
-import android.net.Network
+import dev.caraalink.settings.CarBluetoothSettings
 
+private const val TAG = "AutoStartCarBt"
 private const val AUTO_START_COOLDOWN_MS = 10_000L
-private const val WIFI_AP_STATE_ENABLED = 13
-private const val HOTSPOT_JOIN_DELAY_MS = 5000L
 
-/** Auto-starts when Wi-Fi becomes available, if enabled and ready. Cooldown 10s. */
+private val BUSY_WIRELESS_PHASES = setOf(
+    WirelessPhase.SEARCHING,
+    WirelessPhase.CONNECTING,
+    WirelessPhase.RECONNECTING,
+)
+
+/**
+ * Auto-starts when the remembered car's Bluetooth device connects.
+ *
+ * Gate: feature enabled, device matches stored MAC/name, not already connected,
+ * LAN/Wi-Fi ready, Android Auto server running, cooldown elapsed, display READY.
+ * Replaces the Wi-Fi-gateway-based auto-start; a match on an unrelated Bluetooth
+ * device (headset, watch, speaker) never triggers.
+ *
+ * Two Bluetooth broadcasts are observed:
+ *   - [BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED] — generic adapter state change;
+ *     some OEMs (e.g. MIUI/Xiaomi) deliver it without [BluetoothAdapter.EXTRA_STATE], so
+ *     [BluetoothDevice.ACTION_ACL_CONNECTED] is used as the primary trigger.
+ *   - [BluetoothDevice.ACTION_ACL_CONNECTED] — sent when a specific paired device's ACL
+ *     link is established; no EXTRA_STATE needed, the action itself means "connected".
+ *
+ * BLUETOOTH_CONNECT only exists from API 31. On API 29/30 the permission is treated as
+ * granted and the legacy BLUETOOTH permission (declared with maxSdkVersion="30") covers
+ * reading device.address / device.name.
+ */
 @Composable
-internal fun rememberAutoStartOnNetwork(
+internal fun rememberAutoStartOnCarBluetooth(
     enabled: Boolean,
-    ready: Boolean,
     displayState: HomeState,
     onStart: () -> Unit,
 ) {
     val context = LocalContext.current
     var lastAutoStart by remember { mutableStateOf(0L) }
-    DisposableEffect(context, enabled, ready, displayState) {
-        if (!enabled || !ready || displayState != HomeState.READY) {
-            onDispose { }
-        } else {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE)
-                as ConnectivityManager
-            val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
-                    // Only auto-start when the head unit is on the same network as last time
-                    // (hotspot or the same Wi-Fi router), to avoid triggering on unrelated Wi-Fi.
-                    val lastGw = AppSettings.lastConnectedGateway(context)
-                    val wm = context.getSystemService(Context.WIFI_SERVICE)
-                        as? WifiManager
-                    val currentGw = wm?.dhcpInfo?.gateway?.let { WifiGateway.format(it) }.orEmpty()
-                    if (lastGw.isNotEmpty() && currentGw.isNotEmpty() && lastGw != currentGw) return
-                    val now = System.currentTimeMillis()
-                    if (now - lastAutoStart < AUTO_START_COOLDOWN_MS) return
-                    lastAutoStart = now
-                    onStart()
-                }
-            }
-            val req = NetworkRequest.Builder()
-                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                .build()
-            cm.registerNetworkCallback(req, callback)
-            onDispose { cm.unregisterNetworkCallback(callback) }
-        }
-    }
-}
 
-/** Auto-starts when the phone hotspot turns on (experimental): waits for the head unit to join, then starts. */
-@Composable
-internal fun rememberAutoStartOnHotspotTurnedOn(enabled: Boolean, displayState: HomeState, onStart: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val currentDisplayState by rememberUpdatedState(displayState)
     DisposableEffect(context, enabled, displayState) {
         if (!enabled || displayState != HomeState.READY) {
             onDispose { }
         } else {
-            var pendingJob: Job? = null
             val receiver = object : BroadcastReceiver() {
-                override fun onReceive(ctx: Context, intent: Intent) {
-                    val state = intent.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1)
-                    if (state == WIFI_AP_STATE_ENABLED) {
-                        pendingJob?.cancel()
-                        pendingJob = scope.launch {
-                            kotlinx.coroutines.delay(HOTSPOT_JOIN_DELAY_MS)
-                            if (AppSettings.isLanReady(ctx) && currentDisplayState == HomeState.READY) {
-                                onStart()
-                            }
+                // Diagnostic reads use runCatching; gate checks permission below.
+                @SuppressLint("MissingPermission")
+                override fun onReceive(ctx: Context, intent: Intent?) {
+                    val action = intent?.action
+                    val device = intent?.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                    val state = intent?.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) ?: -1
+                    val prevState = intent?.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_STATE, -1) ?: -1
+                    Log.d(
+                        TAG,
+                        "onReceive action=$action state=$state prevState=$prevState deviceNull=${device == null} " +
+                            "deviceAddress=${runCatching { device?.address }.getOrNull()} " +
+                            "deviceName=${runCatching { device?.name }.getOrNull()}",
+                    )
+
+                    val isConnected = when (action) {
+                        BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                            // ACL link established for this specific device: treat as connected.
+                            true
                         }
+                        BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED -> {
+                            state == BluetoothAdapter.STATE_CONNECTED
+                        }
+                        else -> false
+                    }
+
+                    if (!isConnected || device == null) {
+                        Log.d(
+                            TAG,
+                            "Ignore non-CONNECTED action/state (action=$action state=$state) or null device",
+                        )
+                        return
+                    }
+
+                    // Verify: is this the remembered head unit?
+                    // BLUETOOTH_CONNECT (API 31+) is needed to read device.address /
+                    // device.name; check permission first, otherwise treat as no match
+                    // (avoid SecurityException). Below API 31 the permission is treated
+                    // as granted.
+                    val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
+                    val savedName = CarBluetoothSettings.carBluetoothName(ctx)
+                    val hasBtConnect = hasBluetoothConnect(ctx)
+                    val deviceAddress = if (hasBtConnect) device.address else null
+                    val deviceName = if (hasBtConnect) device.name else null
+                    val addressMatches =
+                        !savedAddress.isNullOrEmpty() && savedAddress == deviceAddress
+                    val nameMatches = !savedName.isNullOrEmpty() && savedName == deviceName
+
+                    val snap = ConnectionStateHolder.snapshot
+                    val now = System.currentTimeMillis()
+                    // Several reasons to skip auto-start, or null if all gates pass.
+                    val skipReason: String? = run {
+                        when {
+                            !hasBtConnect -> "BLUETOOTH_CONNECT not granted; cannot verify device"
+                            !addressMatches && !nameMatches ->
+                                "device does not match remembered car Bluetooth"
+                            isConnectionBusy(snap) -> {
+                                "Already connected or reconnecting (link=${snap.link}, " +
+                                    "phase=${snap.phase}, wireless=${snap.wireless}); " +
+                                    "skipping auto-start"
+                            }
+                            !AppSettings.isLanReady(ctx) -> "LAN/Wi-Fi not ready"
+                            !AndroidAutoServer.isRunning() -> "Android Auto server not running"
+                            now - lastAutoStart < AUTO_START_COOLDOWN_MS -> "cooldown not elapsed"
+                            else -> null
+                        }
+                    }
+                    if (skipReason != null) {
+                        Log.d(
+                            TAG,
+                            "Skip auto-start ($skipReason); device=$deviceName ($deviceAddress), " +
+                                "savedAddress=$savedAddress, savedName=$savedName",
+                        )
+                    } else {
+                        Log.i(TAG, "All gates passed; starting AA auto-connect")
+                        lastAutoStart = now
+                        onStart()
                     }
                 }
             }
-            val filter = IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")
-            context.registerReceiver(receiver, filter)
-            onDispose {
-                pendingJob?.cancel()
-                runCatching { context.unregisterReceiver(receiver) }
+
+            val filter = IntentFilter().apply {
+                addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+                addAction(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED)
             }
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.RECEIVER_EXPORTED
+            } else {
+                0
+            }
+            ContextCompat.registerReceiver(context, receiver, filter, flags)
+            onDispose { runCatching { context.unregisterReceiver(receiver) } }
         }
     }
 }
+
+/** True when BLUETOOTH_CONNECT can be checked/granted (API 31+). Below API 31 it is treated as granted. */
+private fun hasBluetoothConnect(context: Context): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.BLUETOOTH_CONNECT,
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
+
+private fun isConnectionBusy(snap: ConnectionSnapshot): Boolean =
+    snap.link != CarLink.NONE ||
+        snap.phase.isCarConnected() ||
+        snap.wireless in BUSY_WIRELESS_PHASES

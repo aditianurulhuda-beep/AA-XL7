@@ -1,6 +1,14 @@
 package dev.caraalink.ui
 
 import android.app.Activity
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -21,9 +30,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.CarBluetoothSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.ui.theme.Dash
 
@@ -137,24 +149,185 @@ internal fun CarNameRow() {
 }
 
 @Composable
-internal fun AutoStartRow() {
+internal fun CarBluetoothAutoStartRow() {
     val context = LocalContext.current
-    var on by rememberPrefState { AppSettings.autoStartOnHeadUnit(context) }
+    var on by rememberPrefState { CarBluetoothSettings.autoStartOnCarBluetooth(context) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = {
-                Text(stringResource(R.string.settings_auto_start_head_unit), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.settings_auto_start_car_bluetooth),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             },
-            supportingContent = { Text(stringResource(R.string.settings_auto_start_head_unit_desc)) },
+            supportingContent = { Text(stringResource(R.string.settings_auto_start_car_bluetooth_desc)) },
             trailingContent = {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v
-                    AppSettings.setAutoStartOnHeadUnit(context, v)
+                    CarBluetoothSettings.setAutoStartOnCarBluetooth(context, v)
                 })
             },
         )
     }
+}
+
+/**
+ * Row to select the remembered car's Bluetooth head unit.
+ * Shows the currently remembered device (or "Not set") and opens a picker
+ * dialog with paired Bluetooth devices when tapped.
+ *
+ * If [BLUETOOTH_CONNECT] is not granted, shows a permission warning with an
+ * "Open app settings" fallback so the user can grant it manually (some OEMs,
+ * e.g. MIUI/Xiaomi, do not always surface the runtime dialog).
+ */
+@Composable
+internal fun CarBluetoothDeviceRow() {
+    val context = LocalContext.current
+    var savedAddress by rememberPrefState { CarBluetoothSettings.carBluetoothAddress(context) }
+    val savedName = CarBluetoothSettings.carBluetoothName(context)
+    val displayName = if (!savedName.isNullOrBlank()) savedName else savedAddress.orEmpty()
+    val showText = if (displayName.isNotBlank()) {
+        displayName
+    } else {
+        stringResource(R.string.settings_car_bluetooth_not_set)
+    }
+    val hasBtConnect = hasBluetoothConnect(context)
+
+    var showPicker by remember { mutableStateOf(false) }
+    var pairedDevices by remember { mutableStateOf<List<CarBluetoothSettings.PairedDevice>>(emptyList()) }
+
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Text(
+                    stringResource(R.string.settings_car_bluetooth_head_unit),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            supportingContent = {
+                Column(Modifier.fillMaxWidth()) {
+                    if (!hasBtConnect) {
+                        Text(
+                            stringResource(R.string.settings_car_bluetooth_permission_needed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else {
+                        Text(
+                            showText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            trailingContent = {
+                if (!hasBtConnect) {
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}"),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }) { Text(stringResource(R.string.settings_open_app_settings)) }
+                } else {
+                    TextButton(onClick = {
+                        val manager = context.getSystemService(BluetoothManager::class.java)
+                        val adapter = manager?.adapter
+                        if (adapter == null || !adapter.isEnabled) {
+                            pairedDevices = emptyList()
+                            showPicker = true
+                        } else {
+                            pairedDevices = CarBluetoothSettings.pairedDevices(context)
+                            showPicker = true
+                        }
+                    }) { Text(stringResource(R.string.settings_choose)) }
+                }
+            },
+        )
+
+        if (showPicker) {
+            BluetoothPickerDialog(
+                context = context,
+                onDismissRequest = { showPicker = false },
+                devices = pairedDevices,
+                onDeviceSelected = { device ->
+                    CarBluetoothSettings.rememberCarBluetoothDevice(context, device)
+                    savedAddress = device.address
+                    showPicker = false
+                },
+            )
+        }
+    }
+}
+
+private fun hasBluetoothConnect(context: Context): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.BLUETOOTH_CONNECT,
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
+
+/** Simple dialog listing paired Bluetooth devices to pick the car head unit. */
+@Composable
+private fun BluetoothPickerDialog(
+    context: Context,
+    onDismissRequest: () -> Unit,
+    devices: List<CarBluetoothSettings.PairedDevice>,
+    onDeviceSelected: (CarBluetoothSettings.PairedDevice) -> Unit,
+) {
+    val manager = context.getSystemService(BluetoothManager::class.java)
+    val adapter = manager?.adapter
+    val btEnabled = adapter?.isEnabled == true
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(stringResource(R.string.settings_car_bluetooth_choose_device)) },
+        text = {
+            Column(Modifier.fillMaxWidth()) {
+                if (!btEnabled) {
+                    Text(
+                        text = stringResource(R.string.settings_car_bluetooth_bt_off),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else if (devices.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_car_bluetooth_no_paired),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    devices.forEach { device ->
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.clickable { onDeviceSelected(device) },
+                            headlineContent = { Text(device.name, style = MaterialTheme.typography.bodyLarge) },
+                            supportingContent = {
+                                Text(
+                                    device.address,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }
 
 @Composable

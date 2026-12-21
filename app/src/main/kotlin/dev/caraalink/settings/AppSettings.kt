@@ -66,11 +66,6 @@ object AppSettings {
         prefs(context).getString(PreferenceKeys.CAR_DISPLAY_NAME, "Suzuki XL7") ?: "Suzuki XL7"
     fun setCarDisplayName(context: Context, name: String) =
         prefs(context).edit { putString(PreferenceKeys.CAR_DISPLAY_NAME, name) }
-    fun autoStartOnHeadUnit(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, false)
-    fun setAutoStartOnHeadUnit(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, value) }
-
     fun standbyEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.STANDBY_ENABLED, false)
 
