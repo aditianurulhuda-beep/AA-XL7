@@ -76,9 +76,26 @@ private val SETTINGS_BACK_SCREENS = setOf(Screen.HELP, Screen.ABOUT, Screen.DEV_
  * and clears it. Pure so navigation can be characterized without an
  * Activity.
  */
-internal fun backDestination(fromSettings: Boolean, screen: Screen): Pair<Screen, Boolean> =
+internal data class BackContext(
+    val fromSettings: Boolean,
+    val fromDashboard: Boolean,
+)
+
+/**
+ * Where Back from [screen] lands. [fromSettings] is true while inside a
+ * Settings sub-page (Help/About/DeveloperTools) so Back returns to Settings.
+ * [fromDashboard] is true when Settings was opened from the connected
+ * dashboard, so Back returns there instead of Home.
+ */
+internal fun backDestination(
+    fromSettings: Boolean,
+    screen: Screen,
+    fromDashboard: Boolean = false,
+): Pair<Screen, Boolean> =
     if (fromSettings && screen in SETTINGS_BACK_SCREENS) {
         Screen.SETTINGS to true
+    } else if (screen == Screen.SETTINGS && fromDashboard) {
+        Screen.HOME_CONNECTED to false
     } else {
         Screen.HOME to false
     }
@@ -175,7 +192,11 @@ class MainActivity : AppCompatActivity() {
             AutoCloseOnConnect(activity)
             var screen by rememberSaveable { mutableStateOf(firstScreen) }
             var fromSettings by rememberSaveable { mutableStateOf(false) }
+            var settingsOpenedFromDashboard by rememberSaveable { mutableStateOf(false) }
             val onScreenChange: (Screen, Boolean) -> Unit = { destination, staysFromSettings ->
+                if (destination == Screen.SETTINGS) {
+                    settingsOpenedFromDashboard = screen == Screen.HOME_CONNECTED
+                }
                 uiLog.log("navigate: ${screen.name} -> ${destination.name} fromSettings=$staysFromSettings")
                 screen = destination
                 fromSettings = staysFromSettings
@@ -194,7 +215,11 @@ class MainActivity : AppCompatActivity() {
                 AppSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
             }
             val back = {
-                val (destination, staysFromSettings) = backDestination(fromSettings, screen)
+                val (destination, staysFromSettings) = backDestination(
+                    fromSettings,
+                    screen,
+                    settingsOpenedFromDashboard,
+                )
                 onScreenChange(destination, staysFromSettings)
             }
             // Home and the connected dashboard are siblings: system Back on either
@@ -205,7 +230,7 @@ class MainActivity : AppCompatActivity() {
             MainNavigation(
                 activity = activity,
                 screen = screen,
-                fromSettings = fromSettings,
+                backContext = BackContext(fromSettings, settingsOpenedFromDashboard),
                 connection = connection,
                 onScreenChange = onScreenChange,
             )
@@ -230,18 +255,24 @@ class MainActivity : AppCompatActivity() {
     private fun MainNavigation(
         activity: MainActivity,
         screen: Screen,
-        fromSettings: Boolean,
+        backContext: BackContext,
         connection: ConnectionSnapshot,
         onScreenChange: (Screen, Boolean) -> Unit,
     ) {
         val back = {
-            val (destination, staysFromSettings) = backDestination(fromSettings, screen)
+            val (destination, staysFromSettings) = backDestination(
+                backContext.fromSettings,
+                screen,
+                backContext.fromDashboard,
+            )
             onScreenChange(destination, staysFromSettings)
         }
         when (screen) {
             Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME, false) }, activity = activity)
             Screen.HOME -> HomeScreen(
-                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
+                onOpenSettings = {
+                    onScreenChange(Screen.SETTINGS, false)
+                },
                 onPermissionsRevoked = { onScreenChange(Screen.SETUP, false) },
                 onOpenHomeConnected = { onScreenChange(Screen.HOME_CONNECTED, false) },
                 connectCommand = ConnectCommand(
