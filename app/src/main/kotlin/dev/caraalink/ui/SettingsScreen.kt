@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
+import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.update.UpdateChecker
 
 @Composable
@@ -57,6 +58,7 @@ fun SettingsScreen(
             SectionHeader(stringResource(R.string.settings_section_about))
             DashGroup {
                 SettingsRow(rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.settings_updates)) {
+                    DiagnosticLogger(context, "ui").log("check updates (manual)")
                     UpdateChecker.checkNow(context, manual = true)
                 }
                 SettingsRow(

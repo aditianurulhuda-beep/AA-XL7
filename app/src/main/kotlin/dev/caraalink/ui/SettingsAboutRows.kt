@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
+import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.CarProfiles
 
 /** Car profiles: load / delete / save, migrated from the legacy settings screen. */
@@ -48,6 +49,7 @@ internal fun CarProfilesRow(onProfileLoaded: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(name, modifier = Modifier.weight(1f))
                             TextButton(onClick = {
+                                DiagnosticLogger(context, "ui").log("car profile load: $name")
                                 CarProfiles.loadProfile(context, name)
                                 onProfileLoaded()
                                 val msg = context.getString(R.string.profile_loaded, name)
@@ -55,6 +57,7 @@ internal fun CarProfilesRow(onProfileLoaded: () -> Unit) {
                                 show = false
                             }) { Text(stringResource(R.string.profile_load)) }
                             TextButton(onClick = {
+                                DiagnosticLogger(context, "ui").log("car profile delete: $name")
                                 CarProfiles.deleteProfile(context, name)
                                 profiles = CarProfiles.listProfiles(context)
                                 val msg = context.getString(R.string.profile_deleted, name)
@@ -74,6 +77,7 @@ internal fun CarProfilesRow(onProfileLoaded: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     if (newName.isNotBlank()) {
+                        DiagnosticLogger(context, "ui").log("car profile save: ${newName.trim()}")
                         CarProfiles.saveProfile(context, newName.trim())
                         profiles = CarProfiles.listProfiles(context)
                         newName = ""

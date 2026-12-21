@@ -26,6 +26,7 @@ import dev.caraalink.aa.AaVersionProbe
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.diagnostics.ConnectionMetrics
+import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.PreferenceKeys
@@ -84,6 +85,9 @@ internal fun backDestination(fromSettings: Boolean, screen: Screen): Pair<Screen
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
+
+    private val uiLog by lazy { DiagnosticLogger(this, "ui") }
+
     companion object {
         private const val TAG = "MainActivity"
     }
@@ -171,6 +175,11 @@ class MainActivity : AppCompatActivity() {
             AutoCloseOnConnect(activity)
             var screen by rememberSaveable { mutableStateOf(firstScreen) }
             var fromSettings by rememberSaveable { mutableStateOf(false) }
+            val onScreenChange: (Screen, Boolean) -> Unit = { destination, staysFromSettings ->
+                uiLog.log("navigate: ${screen.name} -> ${destination.name} fromSettings=$staysFromSettings")
+                screen = destination
+                fromSettings = staysFromSettings
+            }
             val whatsNewNote = remember {
                 val launchedByCarFlag = launchedByCar(activity.intent)
                 val seenVersion = AppSettings.changelogLastSeenVersion(activity)
@@ -186,8 +195,7 @@ class MainActivity : AppCompatActivity() {
             }
             val back = {
                 val (destination, staysFromSettings) = backDestination(fromSettings, screen)
-                screen = destination
-                fromSettings = staysFromSettings
+                onScreenChange(destination, staysFromSettings)
             }
             BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
             MainNavigation(
@@ -195,10 +203,7 @@ class MainActivity : AppCompatActivity() {
                 screen = screen,
                 fromSettings = fromSettings,
                 connection = connection,
-                onScreenChange = { destination, staysFromSettings ->
-                    screen = destination
-                    fromSettings = staysFromSettings
-                },
+                onScreenChange = onScreenChange,
             )
             if (showWhatsNew && whatsNewNote != null) {
                 WhatsNewDialog(
@@ -208,8 +213,7 @@ class MainActivity : AppCompatActivity() {
                         showWhatsNew = false
                     },
                     onViewAll = {
-                        fromSettings = true
-                        screen = Screen.CHANGELOG
+                        onScreenChange(Screen.CHANGELOG, true)
                         markChangelogSeen()
                         showWhatsNew = false
                     },
@@ -263,6 +267,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 },
                 onLanguageChange = { lang ->
+                    activity.uiLog.log("language changed to $lang")
                     activity.skipUpdateCheckOnRecreate = true
                     AppSettings.setAppLanguage(activity, lang)
                     activity.recreate()
@@ -413,6 +418,34 @@ class MainActivity : AppCompatActivity() {
             if (key == PreferenceKeys.THEME_MODE) applySystemBarStyle()
         }
 
+    /** Logs every persisted preference change so user actions are traceable.
+     *  Only the key is logged by default; values are included only for the
+     *  video/mic tuning keys where the number matters for debugging, so device
+     *  identity (car address/name, gateway, ...) never lands in the shared log. */
+    private val valueLoggedKeys = setOf(
+        PreferenceKeys.VIDEO_RESOLUTION_MODE,
+        PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_WIDTH,
+        PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_HEIGHT,
+        PreferenceKeys.VIDEO_FRAME_RATE,
+        PreferenceKeys.VIDEO_BITRATE_KBPS,
+        PreferenceKeys.VIDEO_DPI_AUTO,
+        PreferenceKeys.VIDEO_DPI_MANUAL,
+        PreferenceKeys.VIDEO_DOWNSCALE_720P,
+        PreferenceKeys.CAR_ORIENTATION,
+        PreferenceKeys.AA_AUTO_CROP,
+        PreferenceKeys.AA_FILL_MODE,
+        PreferenceKeys.AA_AUDIO_ROUTE,
+        PreferenceKeys.AA_MIC_GAIN,
+        PreferenceKeys.DEBUG_VERBOSE_LOGGING,
+        PreferenceKeys.DEBUG_OVERLAY,
+    )
+    private val userPrefListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == null) return@OnSharedPreferenceChangeListener
+            val value = if (key in valueLoggedKeys) "=${prefs.all[key]}" else ""
+            uiLog.log("pref changed: $key$value")
+        }
+
     private fun applyUiOrientationFromPrefs() {
         requestedOrientation = AppSettings.uiOrientation(this).activityInfoOrientation()
     }
@@ -420,12 +453,14 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         prefs(this).registerOnSharedPreferenceChangeListener(themeModeListener)
+        prefs(this).registerOnSharedPreferenceChangeListener(userPrefListener)
         // No auto-connect: LAN/hotspot is started explicitly with "Connect without a cable".
         // Auto-starting caused repeated session churn that broke the car's connect-back.
     }
 
     override fun onStop() {
         prefs(this).unregisterOnSharedPreferenceChangeListener(themeModeListener)
+        prefs(this).unregisterOnSharedPreferenceChangeListener(userPrefListener)
         super.onStop()
     }
 
