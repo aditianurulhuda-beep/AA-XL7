@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
@@ -67,6 +68,8 @@ internal fun rememberAutoStartOnCarBluetooth(
             onDispose { }
         } else {
             val receiver = object : BroadcastReceiver() {
+                // Diagnostic reads use runCatching; gate checks permission below.
+                @SuppressLint("MissingPermission")
                 override fun onReceive(ctx: Context, intent: Intent?) {
                     val action = intent?.action
                     val device = intent?.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
