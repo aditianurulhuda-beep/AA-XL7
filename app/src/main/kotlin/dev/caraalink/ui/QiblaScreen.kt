@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.res.Configuration
 import android.hardware.SensorManager
+import android.location.Geocoder
+import java.util.Locale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +41,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
+import dev.caraalink.sensor.GeoPoint
 import dev.caraalink.sensor.isQiblaAligned
 import dev.caraalink.sensor.magneticDeclinationDegrees
 import dev.caraalink.sensor.qiblaBearingDegrees
@@ -60,7 +64,29 @@ private data class QiblaViewState(
     val lowAccuracy: Boolean,
     val isLiveLocation: Boolean,
     val hasLocationPermission: Boolean,
+    val cityName: String?,
 )
+
+@Composable
+private fun rememberCityName(location: GeoPoint?, context: Context): String? {
+    var cityName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(location) {
+        val point = location
+        cityName = if (point == null) {
+            null
+        } else {
+            runCatching {
+                if (!Geocoder.isPresent()) null else {
+                    Geocoder(context, Locale.getDefault())
+                        .getFromLocation(point.latitude, point.longitude, 1)
+                        ?.firstOrNull()
+                        ?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
+                }
+            }.getOrNull()
+        }
+    }
+    return cityName
+}
 
 /**
  * Halaman opsional (diaktifkan dari Settings) untuk panduan arah kiblat.
@@ -99,6 +125,7 @@ fun QiblaScreen(
     val currentAccuracy by compassSensor.accuracy.collectAsStateWithLifecycle(null)
     val location by locationProvider.location.collectAsStateWithLifecycle(null)
     val isLiveLocation by locationProvider.hasLiveFix.collectAsStateWithLifecycle(false)
+    val cityName = rememberCityName(location, context)
 
     // Deklinasi berubah sangat lambat; hitung ulang hanya bila lokasi berpindah
     // ~11 km, bukan setiap kali GPS memberi fix.
@@ -123,6 +150,7 @@ fun QiblaScreen(
         lowAccuracy = accuracy != null && accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW,
         isLiveLocation = isLiveLocation,
         hasLocationPermission = hasLocationPermission,
+        cityName = cityName,
     )
 
     PrimaryPageScaffold(
@@ -288,16 +316,19 @@ private fun QiblaReadout(state: QiblaViewState, onGrantPermission: () -> Unit) {
     ) {
         val bearing = state.bearingDegrees
         val distanceKm = state.distanceKm
-        if (bearing != null && distanceKm != null) {
+        if (state.cityName != null) {
             Text(
-                text = stringResource(R.string.qibla_bearing_value, bearing.toInt()),
+                text = state.cityName,
                 style = MaterialTheme.typography.titleMedium,
                 color = Dash.text,
                 textAlign = TextAlign.Center,
             )
+        }
+        if (bearing != null && distanceKm != null) {
             Text(
                 text = stringResource(
-                    R.string.qibla_distance_value,
+                    R.string.qibla_summary,
+                    bearing.toInt(),
                     NumberFormat.getIntegerInstance().format(distanceKm.roundToInt()),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
