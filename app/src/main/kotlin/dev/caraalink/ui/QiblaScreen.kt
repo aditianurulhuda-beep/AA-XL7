@@ -316,39 +316,24 @@ private fun QiblaReadout(state: QiblaViewState, onGrantPermission: () -> Unit) {
     ) {
         val bearing = state.bearingDegrees
         val distanceKm = state.distanceKm
-        if (state.cityName != null) {
-            Text(
-                text = state.cityName,
-                style = MaterialTheme.typography.titleMedium,
-                color = Dash.text,
-                textAlign = TextAlign.Center,
-            )
-        }
         if (bearing != null && distanceKm != null) {
+            val parts = buildList {
+                state.cityName?.let { add(it) }
+                add(
+                    stringResource(
+                        R.string.qibla_summary,
+                        bearing.toInt(),
+                        NumberFormat.getIntegerInstance().format(distanceKm.roundToInt()),
+                    ),
+                )
+                if (!state.isLiveLocation) add(stringResource(R.string.qibla_cached_location))
+            }
             Text(
-                text = stringResource(
-                    R.string.qibla_summary,
-                    bearing.toInt(),
-                    NumberFormat.getIntegerInstance().format(distanceKm.roundToInt()),
-                ),
+                text = parts.joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Dash.muted,
                 textAlign = TextAlign.Center,
             )
-            Text(
-                text = stringResource(if (state.aligned) R.string.qibla_aligned else R.string.qibla_align_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (state.aligned) Dash.success else Dash.muted,
-                textAlign = TextAlign.Center,
-            )
-            if (!state.isLiveLocation) {
-                Text(
-                    text = stringResource(R.string.qibla_cached_location),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Dash.muted,
-                    textAlign = TextAlign.Center,
-                )
-            }
         } else if (state.hasLocationPermission) {
             Text(
                 text = stringResource(R.string.qibla_location_waiting),
