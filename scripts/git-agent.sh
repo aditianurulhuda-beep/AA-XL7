@@ -365,8 +365,8 @@ cmd_build_verifier() {
 
   case "$sub" in
     --mark)
-      [ -n "$branch" ] || err "build-verifier --mark <branch> butuh nama branch."
-      write_verified_marker "$branch" "$(git rev-parse "$branch")"
+      # Deprecated alias; gunakan mark-verified <branch> untuk kejelasan.
+      cmd_mark_verified "$branch"
       ;;
     *)
       info "Build-verifier (V-01): wajib sebelum push."
@@ -374,11 +374,28 @@ cmd_build_verifier() {
       info "Path: $REPO_ROOT"
       info ""
       info "Setelah build HIJAU, tulis verified marker:"
-      info "  ./scripts/git-agent.sh build-verifier --mark <branch>"
+      info "  ./scripts/git-agent.sh mark-verified <branch>"
       info ""
       info "Lalu push dengan: ./scripts/git-agent.sh push <branch> --verified"
       ;;
   esac
+}
+
+# ---------------------------------------------------------------------------
+# Modul: Mark Verified (anti self-attestation untuk --verified)
+# Menulis file .git-agent-verified dengan <branch> <branch_tip_hash>.
+# Hanya menulis marker; TIDAK menjalankan build-verifier.
+# ---------------------------------------------------------------------------
+cmd_mark_verified() {
+  local branch="${1:-}"
+  [ -n "$branch" ] || err "mark-verified <branch> butuh nama branch."
+
+  # Validasi branch benar-benar ada sebelum menulis marker.
+  local branch_tip
+  branch_tip="$(git rev-parse --verify "$branch^{commit}" 2>/dev/null)" || \
+    err "Branch '$branch' tidak ditemukan."
+
+  write_verified_marker "$branch" "$branch_tip"
 }
 
 # ---------------------------------------------------------------------------
@@ -577,6 +594,7 @@ Perintah yang tersedia:
   issue list                     Lihat issue di GitHub
   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
   build-verifier                 Info delegasi ke subagent build-verifier
+  mark-verified <branch>         Tulis verified marker setelah build HIJAU
 "
 
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || err "Bukan direktori git repo."
@@ -611,6 +629,7 @@ Perintah yang tersedia:
       esac
       ;;
     build-verifier)         cmd_build_verifier "${@:2}" ;;
+    mark-verified)          cmd_mark_verified "${@:2}" ;;
     *)                      err "Perintah tidak dikenal: $cmd" ;;
   esac
 }
