@@ -32,7 +32,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 | `git worktree list` | Daftar worktree + deteksi folder yatim di `worktrees/` |
 | `git worktree add <nama> <branch> [base]` | Buat worktree baru di `worktrees/aa-xl7-<nama>` |
 | `git worktree cleanup <path> [--apply]` | Bersihkan worktree setelah merge (dry-run default) |
-| `git push <branch> [--verified]` | Alur push gate: fetch → build-verifier → push → buka/reuse PR |
+| `git push <branch> [--build\|--no-build\|--verified\|--rebase]` | Alur push gate: fetch → rebase check → build gate otomatis → push → buka/reuse PR |
 | `gh pr list` / `gh issue list` | Lihat PR / issue di GitHub |
 | `gh pr detail <branch\|nomor>` | Cek apakah PR sudah `MERGED` |
 | `build-verifier` | Info delegasi ke subagent build-verifier |
@@ -42,24 +42,15 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 
 ```
 1. git fetch origin
-2. Cek commit belum di-push (origin/<branch>..HEAD)
-3. Panggil subagent build-verifier:
-   ./gradlew test
-   ./gradlew detektMain
-   ./gradlew assembleDebug
-4. Setelah HIJAU, tulis verified marker:
-   ./scripts/git-agent.sh mark-verified <branch>
-   (menulis .git-agent-verified dengan <branch> <branch_tip_hash>)
-5. Konfirmasi HIJAU, lalu: git push <branch> --verified
-   (tanpa --verified, dan tanpa marker yang valid, script akan menolak push)
+2. Cek apakah branch tertinggal dari origin/main (potensi rebase). Jika tertinggal, rebase (manual atau --rebase) sebelum lanjut.
+3. Cek commit belum di-push (origin/<branch>..HEAD); jika tidak ada, berhenti.
+4. Build gate otomatis bila marker tidak valid (seamless): ./gradlew test, detektMain, assembleDebug; lalu tulis marker. Flag --build memaksa; --no-build/--verified mewajibkan marker valid.
+5. git push origin <branch> (batch)
 6. Buka PR via gh pr create (base: main), atau reuse PR yang sudah ada
 7. Kembalikan URL PR + status
 ```
 
-Flag `--verified` wajib. Ia memeriksa file marker `.git-agent-verified` yang berisi
-`<branch> <HEAD_hash>`. Marker harus cocok dengan branch target dan HEAD saat ini.
-Ini mencegah self-attestation: agent tidak boleh `--verified` tanpa build-verifier
-yang sebenarnya telah dijalankan dan marker yang dibuat setelahnya.
+Flag `--verified`/`--no-build` mewajibkan marker valid (perilaku lama). Default menjalankan build gate otomatis bila marker tidak valid. `--rebase` menjalankan rebase otomatis bila tertinggal dari origin/main.
 
 ## Alur Cleanup Worktree (V-03)
 
@@ -74,9 +65,10 @@ Default: dry-run (tidak mengubah apa pun). Gunakan `--apply` untuk eksekusi sebe
 4. Cek git -C <path> status --porcelain harus kosong
 5. Jika semua lolos:
    git worktree remove <path>
-   git branch -d <branch> (atau -D hanya untuk squash-merge dengan PR_MERGED_GH)
+   git branch -d <branch> (fallback -D jika gagal padahal ada bukti merge)
    git worktree prune
-6. Deteksi sisa folder .gradle/ -> saran rm -rf (G-10)
+   hapus sisa folder yang hanya berisi .gradle/
+6. Sisa folder .gradle/ dihapus otomatis oleh --apply jika tidak ada file lain; sisanya dilaporkan (G-10)
 ```
 
 ## Aturan Keamanan (Hard Rules)
