@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -182,46 +183,99 @@ private fun QiblaSensorsEffect(
 private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val compassSize = (if (isLandscape) LANDSCAPE_COMPASS_SIZE_DP else PORTRAIT_COMPASS_SIZE_DP).dp
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.height(16.dp))
-        CompassIndicator(
-            headingDegrees = state.trueHeadingDegrees,
-            size = compassSize,
-            qiblaBearingDegrees = state.bearingDegrees,
-            tag = UiTags.QIBLA_COMPASS,
-        )
-        Spacer(Modifier.height(16.dp))
-        DashGroup {
-            QiblaReadout(state, onGrantPermission)
-        }
-        if (state.lowAccuracy) {
-            Spacer(Modifier.height(8.dp))
-            DashGroup {
-                Text(
-                    text = stringResource(R.string.qibla_calibrate),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Dash.amber,
-                    modifier = Modifier.padding(16.dp),
+    if (isLandscape) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                DashGroup {
+                    QiblaReadout(state, onGrantPermission)
+                }
+                if (state.lowAccuracy) {
+                    Spacer(Modifier.height(8.dp))
+                    DashGroup {
+                        Text(
+                            text = stringResource(R.string.qibla_calibrate),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Dash.amber,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                SectionHeader(stringResource(R.string.qibla_prayer_times_title))
+                DashGroup {
+                    Text(
+                        text = stringResource(R.string.qibla_prayer_times_soon),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Dash.muted,
+                        modifier = Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES_WIP),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                CompassIndicator(
+                    headingDegrees = state.trueHeadingDegrees,
+                    size = compassSize,
+                    qiblaBearingDegrees = state.bearingDegrees,
+                    tag = UiTags.QIBLA_COMPASS,
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
-        SectionHeader(stringResource(R.string.qibla_prayer_times_title))
-        DashGroup {
-            Text(
-                text = stringResource(R.string.qibla_prayer_times_soon),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Dash.muted,
-                modifier = Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES_WIP),
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(16.dp))
+            CompassIndicator(
+                headingDegrees = state.trueHeadingDegrees,
+                size = compassSize,
+                qiblaBearingDegrees = state.bearingDegrees,
+                tag = UiTags.QIBLA_COMPASS,
             )
+            Spacer(Modifier.height(16.dp))
+            DashGroup {
+                QiblaReadout(state, onGrantPermission)
+            }
+            if (state.lowAccuracy) {
+                Spacer(Modifier.height(8.dp))
+                DashGroup {
+                    Text(
+                        text = stringResource(R.string.qibla_calibrate),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Dash.amber,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            SectionHeader(stringResource(R.string.qibla_prayer_times_title))
+            DashGroup {
+                Text(
+                    text = stringResource(R.string.qibla_prayer_times_soon),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Dash.muted,
+                    modifier = Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES_WIP),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
         }
-        Spacer(Modifier.height(16.dp))
     }
 }
 
