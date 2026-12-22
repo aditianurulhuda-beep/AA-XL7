@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package dev.caraalink.ui.theme
 
 import androidx.compose.runtime.Composable
