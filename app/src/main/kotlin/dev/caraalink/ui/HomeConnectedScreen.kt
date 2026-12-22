@@ -192,24 +192,11 @@ private data class ConnectedIndicators(
 private fun LandscapeIndicators(
     i: ConnectedIndicators,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = i.carName,
-            modifier = Modifier
-                .padding(bottom = 8.dp)
-                .testTag(UiTags.HOME_CONNECTED_CAR_NAME),
-            style = MaterialTheme.typography.titleMedium,
-            color = Dash.text,
-            textAlign = TextAlign.Center,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
         ClinoIndicator(
             tiltLr = i.tiltLr,
             tiltFb = i.tiltFb,
@@ -217,7 +204,6 @@ private fun LandscapeIndicators(
         )
         CompassIndicator(i.heading, size = i.circleSize)
         ConnectedSpeedometerColumn(i.speedKmhFlow, i.circleSize)
-    }
     }
 }
 
