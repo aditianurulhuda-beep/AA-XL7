@@ -153,7 +153,7 @@ fun HomeConnectedScreen(
         Text(
             text = indicators.carName,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(if (isLandscape) Alignment.TopCenter else Alignment.BottomCenter)
                 .padding(8.dp)
                 .testTag(UiTags.HOME_CONNECTED_CAR_NAME),
             style = MaterialTheme.typography.titleMedium,
