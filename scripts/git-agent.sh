@@ -12,7 +12,7 @@
 #   worktree list                  Daftar worktree + deteksi folder yatim
 #   worktree add <nama> <branch> [base]  Buat worktree baru
 #   worktree cleanup <path> [--apply]    Bersihkan worktree setelah merge
-#   push <branch> [--verified]     Alur push gate (fetch -> build-verifier -> push -> PR)
+#   push <branch> [--build|--no-build|--verified]  Alur push gate (build gate otomatis bila marker tidak valid -> push -> PR)
 #   pr list                        Lihat PR di GitHub
 #   issue list                     Lihat issue di GitHub
 #   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
@@ -373,10 +373,11 @@ cmd_build_verifier() {
       info "Tugas: ./gradlew test, detektMain, assembleDebug"
       info "Path: $REPO_ROOT"
       info ""
-      info "Setelah build HIJAU, tulis verified marker:"
-      info "  ./scripts/git-agent.sh mark-verified <branch>"
+      info "Cara seamless (baru): push langsung menjalankan build gate bila marker tidak valid:"
+      info "  ./scripts/git-agent.sh push <branch>"
       info ""
-      info "Lalu push dengan: ./scripts/git-agent.sh push <branch> --verified"
+      info "Atau paksa build: ./scripts/git-agent.sh push <branch> --build"
+      info "Atau pakai marker lama: ./scripts/git-agent.sh push <branch> --verified"
       ;;
   esac
 }
@@ -466,7 +467,7 @@ check_verified_marker() {
   branch_tip="$(git rev-parse "$branch" 2>/dev/null || true)"
 
   if [ ! -f "$VERIFIED_MARKER" ]; then
-    err "Verified marker tidak ditemukan ($VERIFIED_MARKER). Jalankan build-verifier terlebih dahulu dan buat marker dengan `build-verifier --mark <branch>`."
+    err "Verified marker tidak ditemukan ($VERIFIED_MARKER). Jalankan build-verifier terlebih dahulu dan buat marker dengan 'build-verifier --mark <branch>'."
   fi
 
   local marker_content
@@ -493,6 +494,42 @@ check_verified_marker() {
 }
 
 # ---------------------------------------------------------------------------
+# Build gate otomatis (seamless push): jalankan Gradle lalu tulis marker.
+# ---------------------------------------------------------------------------
+run_build_gate() {
+  local branch="$1"
+  export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}"
+  export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+
+  info "Build gate: ./gradlew test"
+  if ! ./gradlew test; then err "Build gate GAGAL: test."; fi
+  info "Build gate: ./gradlew detektMain"
+  if ! ./gradlew detektMain; then err "Build gate GAGAL: detektMain."; fi
+  info "Build gate: ./gradlew assembleDebug"
+  if ! ./gradlew assembleDebug; then err "Build gate GAGAL: assembleDebug."; fi
+
+  local branch_tip
+  branch_tip="$(git rev-parse --verify "$branch^{commit}" 2>/dev/null)" || err "Branch '$branch' tidak ditemukan."
+  write_verified_marker "$branch" "$branch_tip"
+  ok "Build gate HIJAU. Marker ditulis."
+}
+
+verified_marker_valid() {
+  local branch="$1"
+  local current_branch branch_tip marker_content marker_branch marker_hash
+  current_branch="$(git branch --show-current 2>/dev/null || true)"
+  branch_tip="$(git rev-parse "$branch" 2>/dev/null || true)"
+  [ -f "$VERIFIED_MARKER" ] || return 1
+  marker_content="$(cat "$VERIFIED_MARKER" 2>/dev/null || true)"
+  marker_branch="$(echo "$marker_content" | awk '{print $1}')"
+  marker_hash="$(echo "$marker_content" | awk '{print $2}')"
+  [ "$marker_branch" = "$branch" ] || return 1
+  [ "$current_branch" = "$branch" ] || return 1
+  [ "$marker_hash" = "$branch_tip" ] || return 1
+  return 0
+}
+
+# ---------------------------------------------------------------------------
 # Modul: Push Gate (V-01)
 # ---------------------------------------------------------------------------
 cmd_push() {
@@ -500,11 +537,14 @@ cmd_push() {
 
   local branch=""
   local verified="no"
+  local run_build="auto"
   local arg
 
   for arg in "$@"; do
     case "$arg" in
       --verified) verified="yes" ;;
+      --build) run_build="yes" ;;
+      --no-build) run_build="no" ;;
       --force|--force-*|-f|+*) require_owner_confirmation "git push $*" ;;
       -*)
         err "Argumen '$arg' tidak diperbolehkan sebagai nama branch (mencegah destructive flags seperti --mirror, --delete, --all)."
@@ -526,12 +566,29 @@ cmd_push() {
     err "Tidak boleh push langsung ke main (G-01). Gunakan branch task, lalu buka PR."
   fi
 
-  # V-01: push gate — butuh bukti build-verifier HIJAU (via --verified + marker)
-  if [ "$verified" != "yes" ]; then
-    err "Push gate V-01 belum terpenuhi. Jalankan build-verifier (test, detektMain, assembleDebug), buat verified marker, lalu panggil ulang dengan --verified."
+  # V-01: push gate — build gate otomatis bila marker tidak valid (seamless).
+  # Mode:
+  #   --verified / --no-build : wajib marker valid (perilaku lama).
+  #   --build                 : paksa jalankan build gate.
+  #   (default)               : jalankan build gate hanya bila marker tidak valid.
+  if [ "$verified" = "yes" ] || [ "$run_build" = "no" ]; then
+    check_verified_marker "$branch"
+  else
+    # Cek apakah marker sudah valid; jika ya, lewati build.
+    local need_build="yes"
+    if verified_marker_valid "$branch"; then
+      need_build="no"
+    fi
+    if [ "$run_build" = "yes" ]; then
+      need_build="yes"
+    fi
+    if [ "$need_build" = "yes" ]; then
+      info "Menjalankan build gate (test, detektMain, assembleDebug)..."
+      run_build_gate "$branch"
+    else
+      ok "Verified marker valid; build gate dilewati."
+    fi
   fi
-
-  check_verified_marker "$branch"
 
   info "=== Alur Push Gate (V-01) ==="
   info "Branch: $branch"
@@ -589,7 +646,7 @@ Perintah yang tersedia:
   worktree list                  Daftar worktree + deteksi folder yatim
   worktree add <nama> <branch> [base]
   worktree cleanup <path> [--apply]
-  push <branch> [--verified]     Alur push gate (fetch -> build-verifier -> push -> PR)
+  push <branch> [--build|--no-build|--verified]  Alur push gate (build gate otomatis bila marker tidak valid -> push -> PR)
   pr list                        Lihat PR di GitHub
   issue list                     Lihat issue di GitHub
   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)

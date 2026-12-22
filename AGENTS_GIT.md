@@ -32,7 +32,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 | `git worktree list` | Daftar worktree + deteksi folder yatim di `worktrees/` |
 | `git worktree add <nama> <branch> [base]` | Buat worktree baru di `worktrees/aa-xl7-<nama>` |
 | `git worktree cleanup <path> [--apply]` | Bersihkan worktree setelah merge (dry-run default) |
-| `git push <branch> [--verified]` | Alur push gate: fetch → build-verifier → push → buka/reuse PR |
+| `git push <branch> [--build\|--no-build\|--verified]` | Alur push gate: build gate otomatis bila marker tidak valid → push → buka/reuse PR |
 | `gh pr list` / `gh issue list` | Lihat PR / issue di GitHub |
 | `gh pr detail <branch\|nomor>` | Cek apakah PR sudah `MERGED` |
 | `build-verifier` | Info delegasi ke subagent build-verifier |
@@ -47,11 +47,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
    ./gradlew test
    ./gradlew detektMain
    ./gradlew assembleDebug
-4. Setelah HIJAU, tulis verified marker:
-   ./scripts/git-agent.sh mark-verified <branch>
-   (menulis .git-agent-verified dengan <branch> <branch_tip_hash>)
-5. Konfirmasi HIJAU, lalu: git push <branch> --verified
-   (tanpa --verified, dan tanpa marker yang valid, script akan menolak push)
+4. Seamless: `./scripts/git-agent.sh push <branch>` otomatis menjalankan build gate bila marker tidak valid, lalu menulis marker. Flag `--build` memaksa build; `--no-build`/`--verified` mewajibkan marker valid (perilaku lama).
 6. Buka PR via gh pr create (base: main), atau reuse PR yang sudah ada
 7. Kembalikan URL PR + status
 ```
