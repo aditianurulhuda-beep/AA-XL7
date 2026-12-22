@@ -49,6 +49,7 @@ import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GeoPoint
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.sensor.qiblaAlignmentDeltaDegrees
 import dev.caraalink.sensor.magneticDeclinationDegrees
 import dev.caraalink.sensor.qiblaBearingDegrees
@@ -119,12 +120,13 @@ fun QiblaScreen(
     val compassSensor = remember(context) { CompassSensor(context) }
     val locationProvider = remember(context) { GeoLocationProvider(context) }
     var hasLocationPermission by remember { mutableStateOf(GeoLocationProvider.hasLocationPermission(context)) }
-    var permissionRequested by remember { mutableStateOf(false) }
+    var permissionRequested by remember { mutableStateOf(QiblaSettings.locationPermissionRequested(context)) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { _ ->
         permissionRequested = true
+        QiblaSettings.setLocationPermissionRequested(context, true)
         hasLocationPermission = GeoLocationProvider.hasLocationPermission(context)
         if (hasLocationPermission) locationProvider.start()
     }
@@ -201,6 +203,7 @@ fun QiblaScreen(
             state = state,
             onGrantPermission = {
                 permissionRequested = true
+                QiblaSettings.setLocationPermissionRequested(context, true)
                 permissionLauncher.launch(
                     arrayOf(
                         Manifest.permission.ACCESS_FINE_LOCATION,
@@ -314,6 +317,7 @@ private fun QiblaContent(
                 qiblaBearingDegrees = state.bearingDegrees,
                 tag = UiTags.QIBLA_COMPASS,
                 simpleCompass = true,
+                qiblaAligned = state.aligned,
             )
             if (state.lowAccuracy) {
                 Spacer(Modifier.height(8.dp))

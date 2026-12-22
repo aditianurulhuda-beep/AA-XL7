@@ -70,6 +70,7 @@ object PreferenceKeys {
 
     // ---- Qibla feature (opt-in) ----
     const val QIBLA_ENABLED = "qibla_enabled"
+    const val QIBLA_LOCATION_PERMISSION_REQUESTED = "qibla_location_permission_requested"
     const val LAST_KNOWN_LOCATION_LAT = "last_known_location_lat"
     const val LAST_KNOWN_LOCATION_LON = "last_known_location_lon"
     const val LAST_KNOWN_LOCATION_TIME = "last_known_location_time"

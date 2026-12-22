@@ -20,18 +20,11 @@ object QiblaSettings {
     fun setEnabled(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.QIBLA_ENABLED, value) }
 
-    /** Epoch millis of the cached fix, or null if none / too old. */
-    fun lastKnownLocationTime(context: Context): Long? {
-        val time = prefs(context).getLong(PreferenceKeys.LAST_KNOWN_LOCATION_TIME, 0L)
-        return if (time <= 0L || System.currentTimeMillis() - time > CACHE_MAX_AGE_MS) null else time
-    }
+    fun locationPermissionRequested(context: Context): Boolean =
+        prefs(context).getBoolean(PreferenceKeys.QIBLA_LOCATION_PERMISSION_REQUESTED, false)
 
-    /** Accuracy in metres of the cached fix, if stored. */
-    fun lastKnownLocationAccuracy(context: Context): Float? {
-        val p = prefs(context)
-        if (!p.contains(PreferenceKeys.LAST_KNOWN_LOCATION_ACCURACY)) return null
-        return p.getFloat(PreferenceKeys.LAST_KNOWN_LOCATION_ACCURACY, 0f)
-    }
+    fun setLocationPermissionRequested(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.QIBLA_LOCATION_PERMISSION_REQUESTED, value) }
 
     /**
      * Last known GPS fix, cached so the Qibla page has a bearing before a fresh lock.
@@ -55,7 +48,6 @@ object QiblaSettings {
     fun setLastKnownLocation(
         context: Context,
         point: GeoPoint,
-        accuracyMeters: Float? = null,
         timeMs: Long = System.currentTimeMillis(),
     ) {
         if (!validCoordinates(point.latitude, point.longitude)) return
@@ -63,7 +55,6 @@ object QiblaSettings {
             putString(PreferenceKeys.LAST_KNOWN_LOCATION_LAT, point.latitude.toString())
             putString(PreferenceKeys.LAST_KNOWN_LOCATION_LON, point.longitude.toString())
             putLong(PreferenceKeys.LAST_KNOWN_LOCATION_TIME, timeMs)
-            if (accuracyMeters != null) putFloat(PreferenceKeys.LAST_KNOWN_LOCATION_ACCURACY, accuracyMeters)
         }
     }
 

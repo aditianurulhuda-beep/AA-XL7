@@ -56,14 +56,14 @@ class GeoLocationProvider(private val context: Context) {
                 .build()
             val locationCallback = object : LocationCallback() {
                 override fun onLocationResult(result: LocationResult) {
-                    result.lastLocation?.let { onFix(it.latitude, it.longitude, it.accuracy) }
+                    result.lastLocation?.let { onFix(it.latitude, it.longitude) }
                 }
             }
             callback = locationCallback
             registered = true
             runCatching {
                 client.lastLocation.addOnSuccessListener { loc ->
-                    if (loc != null && registered) onFix(loc.latitude, loc.longitude, loc.accuracy)
+                    if (loc != null && registered) onFix(loc.latitude, loc.longitude)
                 }
                 client.requestLocationUpdates(request, context.mainExecutor, locationCallback)
                     .addOnFailureListener { error ->
@@ -91,15 +91,15 @@ class GeoLocationProvider(private val context: Context) {
         _hasLiveFix.value = false
     }
 
-    private fun onFix(latitude: Double, longitude: Double, accuracyMeters: Float) {
+    private fun onFix(latitude: Double, longitude: Double) {
         if (!registered) return
         val point = GeoPoint(latitude, longitude)
         _location.value = point
         _hasLiveFix.value = true
-        persistIfMoved(point, accuracyMeters)
+        persistIfMoved(point)
     }
 
-    private fun persistIfMoved(point: GeoPoint, accuracyMeters: Float) {
+    private fun persistIfMoved(point: GeoPoint) {
         val previous = lastSaved
         if (previous != null &&
             abs(previous.latitude - point.latitude) < PERSIST_DELTA_DEGREES &&
@@ -108,7 +108,7 @@ class GeoLocationProvider(private val context: Context) {
             return
         }
         lastSaved = point
-        QiblaSettings.setLastKnownLocation(context, point, accuracyMeters)
+        QiblaSettings.setLastKnownLocation(context, point)
     }
 
     companion object {
