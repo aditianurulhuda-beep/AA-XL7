@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber")
 package dev.caraalink.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.aditixl7.R
 import dev.caraalink.ui.theme.Dash
 import kotlin.math.cos
@@ -100,7 +102,7 @@ fun CompassIndicator(
                 text = "${headingDegrees.toInt()}°",
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = (size.value * LOGO_SIZE_RATIO / 2).dp + 8.dp),
+                    .offset(y = (size.value * LOGO_SIZE_RATIO / 2).dp + (8f * size.value / 200f).dp),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 textAlign = TextAlign.Center,
@@ -121,19 +123,24 @@ fun CompassIndicator(
 /** Label 8 mata angin berputar mengikuti lingkaran. */
 @Composable
 private fun CompassLabels(size: Dp, headingDegrees: Float) {
+    val scale = size.value / 200f
+    val labelBoxWidth = (LABEL_BOX_WIDTH.value * scale).dp
+    val labelBoxHeight = (LABEL_BOX_HEIGHT.value * scale).dp
+    val labelShiftX = (LABEL_SHIFT_X.value * scale).dp
+    val labelShiftY = (LABEL_SHIFT_Y.value * scale).dp
     val radius = size / 2
     val labelRadius = radius * LABEL_RADIUS_RATIO
     for (point in COMPASS_POINTS) {
         val radians = Math.toRadians((point.degrees - NORTH_OFFSET_DEGREES - headingDegrees).toDouble())
-        val x = labelRadius * cos(radians).toFloat() + LABEL_SHIFT_X
-        val y = labelRadius * sin(radians).toFloat() + LABEL_SHIFT_Y
+        val x = labelRadius * cos(radians).toFloat() + labelShiftX
+        val y = labelRadius * sin(radians).toFloat() + labelShiftY
         Text(
             text = point.label,
             modifier = Modifier
-                .width(LABEL_BOX_WIDTH)
-                .height(LABEL_BOX_HEIGHT)
-                .offset(x = x - LABEL_BOX_WIDTH / 2, y = y - LABEL_BOX_HEIGHT / 2),
-            style = MaterialTheme.typography.titleMedium,
+                .width(labelBoxWidth)
+                .height(labelBoxHeight)
+                .offset(x = x - labelBoxWidth / 2, y = y - labelBoxHeight / 2),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = (14f * scale).sp),
             color = Color.White,
             textAlign = TextAlign.Center,
         )
