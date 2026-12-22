@@ -22,19 +22,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.text.drawText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
+import dev.aditixl7.R
 import dev.caraalink.ui.UiTags
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.ui.theme.DashColors
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.round
-import kotlin.math.sin
 
 private const val MAX_TILT_DEGREES = 45f
 
@@ -82,10 +80,12 @@ private const val CLINO_ROLL_WARN_MAX_DEG = 22f
 private const val CLINO_PITCH_WARN_MAX_DEG = 25f
 // Ketebalan ring zona warna yang digambar di sekitar cakram clino.
 private val CLINO_ZONE_STROKE_DP = 6.dp
+private val CLINO_NORMAL_RING_STROKE_DP = CLINO_ZONE_STROKE_DP * 2f / 3f
+private val CLINO_DANGER_RING_STROKE_DP = CLINO_ZONE_STROKE_DP * 4f / 3f
 
-private enum class ClinoZone { NORMAL, WARNING, DANGER }
+internal enum class ClinoZone { NORMAL, WARNING, DANGER }
 
-private fun rollZone(degrees: Float): ClinoZone {
+internal fun rollZone(degrees: Float): ClinoZone {
     val a = abs(degrees)
     return when {
         a <= CLINO_NORMAL_MAX_DEG -> ClinoZone.NORMAL
@@ -94,7 +94,7 @@ private fun rollZone(degrees: Float): ClinoZone {
     }
 }
 
-private fun pitchZone(degrees: Float): ClinoZone {
+internal fun pitchZone(degrees: Float): ClinoZone {
     val a = abs(degrees)
     return when {
         a <= CLINO_NORMAL_MAX_DEG -> ClinoZone.NORMAL
@@ -103,7 +103,7 @@ private fun pitchZone(degrees: Float): ClinoZone {
     }
 }
 
-private fun worseZone(a: ClinoZone, b: ClinoZone): ClinoZone = when {
+internal fun worseZone(a: ClinoZone, b: ClinoZone): ClinoZone = when {
     a == ClinoZone.DANGER || b == ClinoZone.DANGER -> ClinoZone.DANGER
     a == ClinoZone.WARNING || b == ClinoZone.WARNING -> ClinoZone.WARNING
     else -> ClinoZone.NORMAL
@@ -120,28 +120,32 @@ private fun zoneColor(dash: DashColors, zone: ClinoZone): Color = when (zone) {
 private fun ClinoCanvas(
     safeTiltLr: Float,
     safeTiltFb: Float,
-    zoneColor: Color,
+    ringColor: Color,
     size: Dp,
-    zoneSize: Dp,
+    zone: ClinoZone,
 ) {
+    val ringStroke = when (zone) {
+        ClinoZone.NORMAL -> CLINO_NORMAL_RING_STROKE_DP
+        ClinoZone.WARNING -> CLINO_ZONE_STROKE_DP
+        ClinoZone.DANGER -> CLINO_DANGER_RING_STROKE_DP
+    }
     Box(
-        modifier = Modifier.size(zoneSize),
+        modifier = Modifier.fillMaxSize(),
     ) {
-        // Ring zona peringatan (digambar di balik cakram clino, terlihat sebagai ring di luar bezel).
+        // Ring zona peringatan (stroke circle di dalam canvas, seukuran node).
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = this.size.width / 2f
-            val cy = this.size.height / 2f
+            val strokePx = ringStroke.toPx()
             drawCircle(
-                color = zoneColor,
-                center = Offset(cx, cy),
-                radius = this.size.width / 2f,
+                color = ringColor,
+                center = Offset(this.size.width / 2f, this.size.height / 2f),
+                radius = this.size.width / 2f - strokePx / 2f,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round),
             )
         }
-        // Cakram clino (di tengah, di atas ring zona).
+        // Cakram clino (di atas ring zona).
         Canvas(
             modifier = Modifier
-                .size(size)
-                .align(Alignment.Center)
+                .fillMaxSize()
                 .clip(CircleShape),
         ) {
             val w = this.size.width
@@ -273,24 +277,28 @@ private fun ClinoCanvas(
 /** Readout angka derajat roll dan pitch, masing-masing berwarna sesuai zonanya. */
 @Composable
 private fun ClinoReadout(
+    modifier: Modifier = Modifier,
     tiltLr: Float,
     tiltFb: Float,
     rollColor: Color,
     pitchColor: Color,
 ) {
     Row(
-        modifier = Modifier.padding(top = 8.dp),
-        horizontalArrangement = Arrangement.Center,
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Roll ${round(tiltLr).toInt()}°",
+            text = "${stringResource(R.string.clino_roll_label)} " +
+                "${round(tiltLr).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
             ),
             color = rollColor,
         )
         Text(
-            text = "  Pitch ${round(tiltFb).toInt()}°",
+            text = "${stringResource(R.string.clino_pitch_label)} " +
+                "${round(tiltFb).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
             ),
@@ -312,25 +320,33 @@ fun ClinoIndicator(
     val rollZone = rollZone(safeTiltLr)
     val pitchZone = pitchZone(safeTiltFb)
     val zone = worseZone(rollZone, pitchZone)
-    val zoneSize = size + CLINO_ZONE_STROKE_DP * 2
 
     val dash = Dash
-    val zoneColor = zoneColor(dash, zone)
+    val ringColor = zoneColor(dash, zone)
     val rollZoneColor = zoneColor(dash, rollZone)
     val pitchZoneColor = zoneColor(dash, pitchZone)
 
-    Column(
-        modifier = modifier.testTag(UiTags.HOME_CLINO),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Box(
+        modifier = modifier.size(size).testTag(UiTags.HOME_CLINO),
+        contentAlignment = Alignment.Center,
     ) {
         ClinoCanvas(
             safeTiltLr = safeTiltLr,
             safeTiltFb = safeTiltFb,
-            zoneColor = zoneColor,
+            ringColor = ringColor,
             size = size,
-            zoneSize = zoneSize,
+            zone = zone,
         )
+        if (zone == ClinoZone.DANGER) {
+            Text(
+                text = "!",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = ringColor,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+            )
+        }
         ClinoReadout(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
             tiltLr = safeTiltLr,
             tiltFb = safeTiltFb,
             rollColor = rollZoneColor,
