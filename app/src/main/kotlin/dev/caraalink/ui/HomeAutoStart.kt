@@ -8,7 +8,6 @@ import android.content.Context
 import androidx.core.content.IntentCompat
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -24,18 +23,11 @@ import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.CarBluetoothSettings
 
 private const val TAG = "AutoStartCarBt"
 private const val AUTO_START_COOLDOWN_MS = 10_000L
-
-private val BUSY_WIRELESS_PHASES = setOf(
-    WirelessPhase.SEARCHING,
-    WirelessPhase.CONNECTING,
-    WirelessPhase.RECONNECTING,
-)
 
 /**
  * Auto-starts when the remembered car's Bluetooth device connects.
@@ -167,18 +159,7 @@ internal fun AutoStartOnCarBluetoothEffect(
     }
 }
 
-/** True when BLUETOOTH_CONNECT can be checked/granted (API 31+). Below API 31 it is treated as granted. */
-private fun hasBluetoothConnect(context: Context): Boolean =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.BLUETOOTH_CONNECT,
-        ) == PackageManager.PERMISSION_GRANTED
-    } else {
-        true
-    }
-
 private fun isConnectionBusy(snap: ConnectionSnapshot): Boolean =
     snap.link != CarLink.NONE ||
         snap.phase.isCarConnected() ||
-        snap.wireless in BUSY_WIRELESS_PHASES
+        snap.wireless in CONNECT_BUSY_PHASES

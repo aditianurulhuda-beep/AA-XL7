@@ -1,14 +1,9 @@
 package dev.caraalink.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,9 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -56,15 +48,6 @@ fun SpeedometerRingDots(
 ) {
     val speedKmh by speedKmhFlow.collectAsStateWithLifecycle(0f)
     val displaySpeed = speedKmh.coerceAtLeast(0f)
-
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        if (pressed) PRESSED_SCALE else REST_SCALE,
-        animationSpec = tween(PRESS_DURATION_MS),
-        label = "press",
-    )
-    val haptic = LocalHapticFeedback.current
     val speedDescription = stringResource(R.string.speedometer_content_description, displaySpeed.toInt())
     val cruiseAvailable = displaySpeed >= CRUISE_CONTROL_MIN_SPEED_KMH
     val ringDescription = if (cruiseAvailable) {
@@ -73,38 +56,10 @@ fun SpeedometerRingDots(
         speedDescription
     }
 
-    androidx.compose.foundation.layout.Box(
+    DashboardRing(
         modifier = modifier
-            .size(RING_BEZEL_DIAMETER)
-            .semantics { contentDescription = ringDescription }
-            .background(
-                Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
-                CircleShape,
-            )
-            .border(
-                BorderStroke(
-                    RING_BEZEL_BORDER_WIDTH,
-                    Brush.linearGradient(listOf(Dash.ringBorder1, Dash.ringBorder2, Dash.ringBorder1)),
-                ),
-                CircleShape,
-            )
-            .clip(CircleShape)
-            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onClick()
-                        },
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-        contentAlignment = Alignment.Center,
+            .semantics { contentDescription = ringDescription },
+        onClick = onClick,
     ) {
         SpeedometerDotsCanvas(displaySpeed = displaySpeed)
         SpeedometerDotsLabel(displaySpeed)
@@ -272,9 +227,6 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
     }
 }
 
-private const val PRESSED_SCALE = 0.96f
-private const val REST_SCALE = 1f
-private const val PRESS_DURATION_MS = 90
 private const val TRACK_ALPHA = 0.15f
 private const val MIN_SWEEP_ANGLE = 0.5f
 private const val LIT_ALPHA = 1f
@@ -290,5 +242,3 @@ private const val DOT_OFFSET_PX = 4f
 private const val TICK_LINE_LENGTH_PX = 16f
 private const val TICK_LINE_LENGTH_LONG_PX = 24f
 private const val TICK_LINE_STROKE_PX = 3.5f
-private val RING_BEZEL_DIAMETER = 216.dp
-private val RING_BEZEL_BORDER_WIDTH: Dp = 2.dp
