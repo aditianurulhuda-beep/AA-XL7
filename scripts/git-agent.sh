@@ -621,7 +621,15 @@ cmd_push() {
   # Langkah 2: cek commit belum di-push
   info "Langkah 2: Cek commit belum di-push ($REMOTE_NAME/$branch..HEAD)..."
   local count
-  count="$(git rev-list --count "$REMOTE_NAME/$branch..HEAD" 2>/dev/null || echo 0)"
+  if git rev-parse --verify "$REMOTE_NAME/$branch" >/dev/null 2>&1; then
+    count="$(git rev-list --count "$REMOTE_NAME/$branch..HEAD" 2>/dev/null || echo 0)"
+  else
+    # Branch baru: belum ada di remote -> hitung commit di atas origin/main.
+    count="$(git rev-list --count "$REMOTE_NAME/$DEFAULT_BASE..HEAD" 2>/dev/null || echo 0)"
+    if [ "$count" -eq 0 ]; then
+      count="$(git rev-list --count HEAD 2>/dev/null || echo 0)"
+    fi
+  fi
   if [ "$count" -eq 0 ]; then
     warn "Tidak ada commit yang perlu di-push."
     return
