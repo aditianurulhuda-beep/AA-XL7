@@ -61,6 +61,17 @@ internal fun stopLink(context: Context, keepAa: Boolean = false) {
     }
 }
 
+/** True when BLUETOOTH_CONNECT can be checked/granted (API 31+). Below API 31 it is treated as granted. */
+internal fun hasBluetoothConnect(context: Context): Boolean =
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.BLUETOOTH_CONNECT,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
+
 /** Opens the system settings for one guided-flow step; false when nothing could be opened. */
 internal fun openPrereqSettings(step: PrereqStep, context: Context): Boolean = when (step) {
     PrereqStep.SERVER -> AndroidAutoServer.openSettings(context)
