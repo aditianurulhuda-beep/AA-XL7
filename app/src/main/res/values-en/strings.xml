@@ -33,8 +33,6 @@
     <string name="home_wifi_settings">Wi-Fi settings</string>
     <string name="home_send_logs">Send logs</string>
     <string name="home_hotspot_required_body">AA XL7 needs Wi-Fi or phone hotspot to reach your car wirelessly. Turn one on, then tap Connect without a cable.</string>
-    <string name="home_needs_tap_title">Start Android Auto</string>
-    <string name="home_needs_tap_body">Its server is off. One tap fixes it.</string>
     <string name="home_connected_body">Android Auto is on your car screen.</string>
     <string name="home_open_connected">Open dashboard</string>
     <string name="home_back_to_home">Back to home</string>
@@ -61,7 +59,6 @@
     <string name="settings_forget">Forget</string>
     <string name="settings_updates">Check for updates</string>
     <string name="settings_about">About</string>
-    <string name="settings_advanced">Advanced</string>
     <string name="help_blank_q">The car screen shows nothing</string>
     <string name="help_blank_a">Check the USB cable, then make sure Android Auto\'s server is running: open Android Auto, tap ⋮, Start head unit server.</string>
     <string name="help_tap_q">Android Auto needs a tap</string>
@@ -117,7 +114,6 @@
     <string name="dev_tools_share_logs">Share AA Bridge logs</string>
     <string name="ring_ready">Ready</string>
     <string name="home_mode_label">Connection mode: %1$s</string>
-    <string name="home_mode_switch_hint">Tap to switch to %1$s</string>
     <string name="home_mode_hotspot_desc">Head unit connects to the phone hotspot.</string>
     <string name="home_mode_wifi_desc">Phone and head unit share the same Wi-Fi network.</string>
     <string name="home_mode_none">Not connected</string>
@@ -127,7 +123,6 @@
     <string name="ring_searching">Stop</string>
     <string name="ring_connecting">Stop</string>
     <string name="ring_connected">Disconnect</string>
-    <string name="ring_needs_tap">Open AA</string>
     <string name="ring_not_found">Tap to retry</string>
     <string name="ring_wifi_off">Wi-Fi settings</string>
     <string name="speedometer_content_description">Speed %1$d km/h</string>
@@ -152,7 +147,6 @@
     <string name="hint_turn_on_bluetooth">Turn on phone Bluetooth</string>
     <string name="hint_connect_headunit">On head unit, connect Wi-Fi to phone hotspot, then tap main button (power icon in center)</string>
     <string name="hint_searching">Searching/connecting to head unit…</string>
-    <string name="hint_needs_tap">Open Android Auto notification, then ⋮ → Start head unit server</string>
     <string name="hint_not_found">Check Wi-Fi/hotspot and ensure car screen is on phone-link page</string>
     <string name="hint_wifi_off">Turn on Wi-Fi or hotspot</string>
     <string name="hint_ready"></string>
@@ -160,7 +154,6 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_connection">Connection</string>
     <string name="settings_section_video">Video</string>
-    <string name="settings_auto_start_head_unit">Auto-start when head unit detected</string>
     <string name="settings_car_screen_shape">Car screen shape</string>
     <string name="settings_car_screen_shape_auto">Auto</string>
     <string name="settings_car_screen_shape_landscape">Landscape</string>
@@ -175,7 +168,6 @@
     <string name="settings_connection_mode_auto">Auto</string>
     <string name="settings_connection_mode_usb">USB</string>
     <string name="settings_connection_mode_wireless">Wireless</string>
-    <string name="settings_auto_start_head_unit_desc">Start connection automatically when a head unit is found on the network.</string>
     <string name="settings_auto_start_car_bluetooth">Auto-start when car Bluetooth connects</string>
     <string name="settings_auto_start_car_bluetooth_desc">Start connection automatically when the remembered car Bluetooth device connects. (App must be open on Home/READY.)</string>
     <string name="settings_car_bluetooth_head_unit">Car Bluetooth device</string>
@@ -193,7 +185,6 @@
     <string name="settings_audio_route_phone_direct">Phone plays music and prompts itself (over its Bluetooth to the car)</string>
     <string name="settings_mic_gain">Microphone gain</string>
     <string name="settings_mic_gain_summary">Adjust microphone input level for voice commands and calls (default: 1.0x)</string>
-    <string name="settings_close">Close</string>
     <string name="settings_ui_orientation">App orientation</string>
     <string name="settings_ui_orientation_auto">Auto (follow phone)</string>
     <string name="settings_ui_orientation_landscape">Landscape</string>
@@ -201,11 +192,9 @@
     <string name="settings_section_about">About</string>
     <string name="reconnecting_aa">Reconnecting Android Auto with the new setting…</string>
     <string name="car_profiles_title">Car profiles</string>
-    <string name="save_profile_title">Save current settings as</string>
     <string name="profile_name_hint">e.g. My Car</string>
     <string name="profile_load">Load</string>
     <string name="profile_delete">Delete</string>
-    <string name="profile_saved">Saved %1$s</string>
     <string name="profile_loaded">Loaded %1$s — reconnecting if AA is active</string>
     <string name="profile_deleted">Deleted %1$s</string>
     <string name="crash_restart">Restarted after a crash: %1$s</string>
@@ -236,9 +225,6 @@
     <string name="widget_searching">Searching…</string>
 
     <!-- Home Connected screen: gyro & compass labels -->
-    <string name="gyro_tilt_lr_label">Tilt Left-Right</string>
-    <string name="gyro_tilt_fb_label">Tilt Front-Back</string>
-    <string name="compass_label">Compass</string>
     <string name="compass_unit">degrees</string>
     <string name="clino_roll_label">Roll</string>
     <string name="clino_pitch_label">Pitch</string>

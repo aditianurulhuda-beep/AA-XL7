@@ -150,16 +150,18 @@ fun HomeConnectedScreen(
             }
         }
 
-        Text(
-            text = indicators.carName,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(8.dp)
-                .testTag(UiTags.HOME_CONNECTED_CAR_NAME),
-            style = MaterialTheme.typography.titleMedium,
-            color = Dash.text,
-            textAlign = TextAlign.Center,
-        )
+        if (!isLandscape) {
+            Text(
+                text = indicators.carName,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(8.dp)
+                    .testTag(UiTags.HOME_CONNECTED_CAR_NAME),
+                style = MaterialTheme.typography.titleMedium,
+                color = Dash.text,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

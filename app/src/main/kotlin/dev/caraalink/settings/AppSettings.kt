@@ -439,7 +439,7 @@ object AppSettings {
         }.logSwallowedFailure(context, "app-settings")
         .getOrNull() ?: DEFAULT_RAM_GB
 
-    /** Persisted app language: "en", "id", or "" (follow system). */
+    /** Persisted app language: "en", "in", or "" (follow system). */
     fun appLanguage(context: Context): String =
         normalizeLanguage(prefs(context).getString(PreferenceKeys.APP_LANGUAGE, ""))
 
@@ -447,24 +447,25 @@ object AppSettings {
         prefs(context).edit { putString(PreferenceKeys.APP_LANGUAGE, normalizeLanguage(lang)) }
 
     /**
-     * Map a stored/raw value onto one of the two supported language tags.
-     * Older builds persisted the legacy Indonesian code "in"; since `values-in`
-     * was removed those preferences must be migrated to the modern "id" tag.
+     * Map a stored/raw value onto the supported language tag. Both the modern
+     * "id" and the legacy "in" code resolve to "in" (Android's resource
+     * qualifier for Indonesian).
      */
     internal fun normalizeLanguage(raw: String?): String = when (raw?.lowercase()) {
         "en" -> "en"
-        "id", "in" -> "id"
+        "id", "in" -> "in"
         else -> ""
     }
 
-    /** The language the UI should show as selected: stored choice, else system. */
+    /** The stored language override, or "" when following the system. */
     fun effectiveLanguage(context: Context): String {
         val stored = appLanguage(context)
         if (stored.isNotBlank()) return stored
-        // On API < 35 Locale.getDefault() reports Indonesian as the legacy
-        // "in" code; both spellings mean the same thing here.
-        val system = java.util.Locale.getDefault().language
-        return if (system.equals("id", ignoreCase = true) || system.equals("in", ignoreCase = true)) "id" else "en"
+        // Follow the system: do not force a locale, so Android's own
+        // Indonesian configuration (stored under the "in" qualifier) is used.
+        // Forcing a Java Locale normalises "in" to "id", which does not
+        // match values-in/.
+        return ""
     }
 
     fun themeMode(context: Context): ThemeMode = themeMode(prefs(context))
@@ -477,14 +478,13 @@ object AppSettings {
         setEnum(context, PreferenceKeys.THEME_MODE, value)
 
     /**
-     * A context whose resources use [lang] (a BCP-47 tag: "en" or "id").
+     * A context whose resources use [lang] ("en" or "in").
      *
      * Applied to the Compose content context rather than through
      * AppCompatDelegate.setApplicationLocales(): that API recreates the whole
      * activity (visible black flash) and on some OEM skins never swaps the
-     * resources at all. Passing the tag through LocaleList avoids the legacy
-     * `java.util.Locale("id")` -> "in" rewrite, which no longer matches
-     * values-id/ now that values-in/ is gone.
+     * resources at all. The tag is passed through LocaleList; Android resolves
+     * "in" to values-in/.
      */
     fun contextWithLanguage(context: Context, lang: String): Context {
         if (lang.isBlank()) return context

@@ -30,7 +30,7 @@ class LanguageSwitchTest : ComposeFlowTest() {
 
         composeRule.onNodeWithText("ID").performClick()
         composeRule.onNodeWithText("EN").performClick()
-        assertEquals(listOf("id", "en"), changed)
+        assertEquals(listOf("in", "en"), changed)
         assertEquals("en", AppSettings.appLanguage(appContext))
     }
 
@@ -43,10 +43,10 @@ class LanguageSwitchTest : ComposeFlowTest() {
     @Test
     fun `localized contexts carry exact modern tags and differ`() {
         val appContext = RuntimeEnvironment.getApplication()
-        val idTags = AppSettings.contextWithLanguage(appContext, "id")
-            .resources.configuration.locales.toLanguageTags()
+        val idTags = AppSettings.contextWithLanguage(appContext, "in")
+            .resources.configuration.locales[0].language
         val enTags = AppSettings.contextWithLanguage(appContext, "en")
-            .resources.configuration.locales.toLanguageTags()
+            .resources.configuration.locales[0].language
 
         assertEquals("id", idTags)
         assertEquals("en", enTags)
