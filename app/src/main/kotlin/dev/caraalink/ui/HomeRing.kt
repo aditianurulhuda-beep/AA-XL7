@@ -87,10 +87,13 @@ private fun StateRing(
         )
     }
 
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val ringSize = if (isLandscape) 260.dp else RING_BEZEL_DIAMETER
     if (state == HomeState.CONNECTED && speedKmhFlow != null) {
         SpeedometerRing(
             speedKmhFlow = speedKmhFlow,
             modifier = Modifier.testTag(UiTags.HOME_RING),
+            size = ringSize,
             onClick = { onTap(state) },
         )
     } else {
@@ -99,6 +102,7 @@ private fun StateRing(
             spec.icon,
             stringResource(spec.labelRes),
             modifier = Modifier.testTag(UiTags.HOME_RING),
+            size = ringSize,
             onClick = if (spec.clickable) ({ onTap(state) }) else null,
         )
     }

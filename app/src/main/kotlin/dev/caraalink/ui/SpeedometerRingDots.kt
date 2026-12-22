@@ -1,4 +1,3 @@
-@file:Suppress("MagicNumber")
 package dev.caraalink.ui
 
 import androidx.compose.foundation.Canvas
@@ -74,7 +73,7 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float, size: Dp = 200.dp) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val geometry = speedometerGeometry()
         drawCircle(palette.discBrush, center = geometry.center, radius = geometry.discRadius)
-        val backdropRadius = (SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP * size.value / 200f).dp.toPx()
+        val backdropRadius = (SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP * size.value / SCALE_REFERENCE_DP).dp.toPx()
         drawCircle(Color.Black.copy(alpha = 0.6f), center = geometry.center, radius = backdropRadius)
         drawTrack(geometry, palette, displaySpeed)
         drawTickDots(geometry, palette, displaySpeed)
@@ -109,7 +108,7 @@ private data class SpeedometerGeometry(
 )
 
 private fun DrawScope.speedometerGeometry(): SpeedometerGeometry {
-    val scale = size.minDimension / (200f * density)
+    val scale = size.minDimension / (SCALE_REFERENCE_DP * density)
     val inset = SPEEDOMETER_INSET * scale
     val diameter = size.minDimension - inset * 2f
     return SpeedometerGeometry(
@@ -119,7 +118,7 @@ private fun DrawScope.speedometerGeometry(): SpeedometerGeometry {
         diameter = diameter,
         trackWidth = TRACK_WIDTH * scale,
         strokeWidth = ARC_STROKE_WIDTH * scale,
-        discRadius = diameter / 2f + ARC_STROKE_WIDTH / 2f,
+        discRadius = diameter / 2f + (ARC_STROKE_WIDTH * scale) / 2f,
     )
 }
 
@@ -164,7 +163,7 @@ private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, sp
 
 /** Draw one lit/dim thin tick line per step (0..180 km/h). */
 private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors, speed: Float) {
-    val scale = size.minDimension / (200f * density)
+    val scale = size.minDimension / (SCALE_REFERENCE_DP * density)
     val dotOffset = DOT_OFFSET_PX * scale
     val tickLong = TICK_LINE_LENGTH_LONG_PX * scale
     val tickShort = TICK_LINE_LENGTH_PX * scale
@@ -200,7 +199,7 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
 @Composable
 private fun SpeedometerDotsLabel(speedKmh: Float, size: Dp = 200.dp) {
     val readoutColor = Dash.ringReadout
-    val scale = size.value / 200f
+    val scale = size.value / SCALE_REFERENCE_DP
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -236,6 +235,7 @@ private fun SpeedometerDotsLabel(speedKmh: Float, size: Dp = 200.dp) {
     }
 }
 
+private const val SCALE_REFERENCE_DP = 200f
 private const val TRACK_ALPHA = 0.15f
 private const val MIN_SWEEP_ANGLE = 0.5f
 private const val LIT_ALPHA = 1f

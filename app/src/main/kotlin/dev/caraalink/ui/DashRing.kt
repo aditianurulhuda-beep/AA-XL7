@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber")
 package dev.caraalink.ui
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -58,11 +60,13 @@ private const val RING_GLOW_INNER_STROKE_SCALE = 1.9f
 
 /** The engine start/stop style status ring: pulses while searching/connecting, steady when connected or alert. */
 @Composable
+@Suppress("LongParameterList")
 fun StatusRing(
     mode: RingMode,
     icon: Painter,
     label: String,
     modifier: Modifier = Modifier,
+    size: Dp = RING_BEZEL_DIAMETER,
     onClick: (() -> Unit)? = null,
 ) {
     val motion = rememberInfiniteTransition(label = "ring")
@@ -77,10 +81,11 @@ fun StatusRing(
     val labelColor = ringLabelColor(mode)
     DashboardRing(
         modifier = modifier,
+        size = size,
         onClick = onClick,
     ) {
         StatusRingCanvas(arcColor)
-        StatusRingLabel(icon, label, labelColor)
+        StatusRingLabel(icon, label, labelColor, size)
     }
 }
 
@@ -121,16 +126,17 @@ private fun StatusRingCanvas(arcColor: Color) {
 }
 
 @Composable
-private fun StatusRingLabel(icon: Painter, label: String, labelColor: Color) {
+private fun StatusRingLabel(icon: Painter, label: String, labelColor: Color, size: Dp = RING_BEZEL_DIAMETER) {
+    val scale = size.value / RING_BEZEL_DIAMETER.value
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = label, tint = labelColor, modifier = Modifier.size(46.dp))
-        Spacer(Modifier.height(6.dp))
+        Icon(icon, contentDescription = label, tint = labelColor, modifier = Modifier.size((46f * scale).dp))
+        Spacer(Modifier.height((6f * scale).dp))
         Text(
             label.uppercase(),
             color = labelColor,
-            fontSize = 13.sp,
+            fontSize = (13f * scale).sp,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 2.sp,
+            letterSpacing = (2f * scale).sp,
         )
     }
 }
@@ -178,6 +184,7 @@ private const val SPEEDOMETER_TICK_STEP_KMH = 30
 fun SpeedometerRing(
     speedKmhFlow: StateFlow<Float>,
     modifier: Modifier = Modifier,
+    size: Dp = RING_BEZEL_DIAMETER,
     onClick: (() -> Unit)? = null,
 ) {
     val speedKmh by speedKmhFlow.collectAsStateWithLifecycle(0f)
@@ -201,10 +208,11 @@ fun SpeedometerRing(
     DashboardRing(
         modifier = modifier
             .semantics { this.contentDescription = ringDescription },
+        size = size,
         onClick = onClick,
     ) {
         SpeedometerCanvas(displaySpeed, arcColor)
-        SpeedometerLabel(displaySpeed)
+        SpeedometerLabel(displaySpeed, size)
     }
 }
 
@@ -294,7 +302,8 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
 }
 
 @Composable
-private fun SpeedometerLabel(speedKmh: Float) {
+private fun SpeedometerLabel(speedKmh: Float, size: Dp = RING_BEZEL_DIAMETER) {
+    val scale = size.value / RING_BEZEL_DIAMETER.value
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -303,24 +312,24 @@ private fun SpeedometerLabel(speedKmh: Float) {
                 painter = painterResource(dev.aditixl7.R.drawable.ic_cruise_control),
                 contentDescription = null,
                 tint = Dash.cruiseAccent,
-                modifier = Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp),
+                modifier = Modifier.size((SPEEDOMETER_CRUISE_ICON_SIZE_DP * scale).dp),
             )
         } else {
             // Placeholder keeps the readout position stable.
-            Spacer(Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp))
+            Spacer(Modifier.size((SPEEDOMETER_CRUISE_ICON_SIZE_DP * scale).dp))
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height((2f * scale).dp))
         Text(
             text = speedKmh.toInt().toString(),
-            fontSize = 56.sp,
+            fontSize = (56f * scale).sp,
             fontWeight = FontWeight.ExtraBold,
             color = Dash.ringReadout,
             letterSpacing = (-1.5).sp,
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height((2f * scale).dp))
         Text(
             text = stringResource(R.string.speedometer_unit),
-            fontSize = 14.sp,
+            fontSize = (14f * scale).sp,
             fontWeight = FontWeight.Medium,
             color = Dash.ringReadout.copy(alpha = 0.7f),
             letterSpacing = 1.sp,

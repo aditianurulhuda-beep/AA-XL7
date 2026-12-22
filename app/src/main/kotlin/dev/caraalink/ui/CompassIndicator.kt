@@ -1,4 +1,3 @@
-@file:Suppress("MagicNumber")
 package dev.caraalink.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -102,7 +101,7 @@ fun CompassIndicator(
                 text = "${headingDegrees.toInt()}°",
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = (size.value * LOGO_SIZE_RATIO / 2).dp + (8f * size.value / 200f).dp),
+                    .offset(y = (size.value * LOGO_SIZE_RATIO / 2).dp + (8f * size.value / SCALE_REFERENCE_DP).dp),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 textAlign = TextAlign.Center,
@@ -123,7 +122,7 @@ fun CompassIndicator(
 /** Label 8 mata angin berputar mengikuti lingkaran. */
 @Composable
 private fun CompassLabels(size: Dp, headingDegrees: Float) {
-    val scale = size.value / 200f
+    val scale = size.value / SCALE_REFERENCE_DP
     val labelBoxWidth = (LABEL_BOX_WIDTH.value * scale).dp
     val labelBoxHeight = (LABEL_BOX_HEIGHT.value * scale).dp
     val labelShiftX = (LABEL_SHIFT_X.value * scale).dp
@@ -140,13 +139,16 @@ private fun CompassLabels(size: Dp, headingDegrees: Float) {
                 .width(labelBoxWidth)
                 .height(labelBoxHeight)
                 .offset(x = x - labelBoxWidth / 2, y = y - labelBoxHeight / 2),
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = (14f * scale).sp),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = (COMPASS_LABEL_FONT_BASE_SP * scale).sp),
             color = Color.White,
             textAlign = TextAlign.Center,
         )
     }
 }
 
+private const val SCALE_REFERENCE_DP = 200f
+// Mirrors MaterialTheme.typography.titleMedium font size.
+private const val COMPASS_LABEL_FONT_BASE_SP = 14f
 private const val POINT_STEP_DEGREES = 45f
 private const val NORTH_OFFSET_DEGREES = 90f
 private const val LABEL_RADIUS_RATIO = 0.82f

@@ -1,4 +1,3 @@
-@file:Suppress("MagicNumber")
 package dev.caraalink.ui
 
 import androidx.compose.foundation.Canvas
@@ -31,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
 import dev.aditixl7.R
 import dev.caraalink.ui.UiTags
@@ -84,6 +84,12 @@ private const val CLINO_NORMAL_MAX_DEG = 15f
 private const val CLINO_ROLL_WARN_MAX_DEG = 22f
 private const val CLINO_PITCH_WARN_MAX_DEG = 25f
 // Ketebalan ring zona warna yang digambar di sekitar cakram clino.
+private const val SCALE_REFERENCE_DP = 200f
+private const val CLINO_READOUT_FONT_BASE_SP = 14f
+private const val CLINO_READOUT_CORNER_BASE_DP = 8f
+private const val CLINO_READOUT_PADDING_H_BASE_DP = 8f
+private const val CLINO_READOUT_PADDING_V_BASE_DP = 2f
+private const val CLINO_READOUT_SPACING_BASE_DP = 12f
 private const val CLINO_ZONE_STROKE_BASE_DP = 6
 private const val CLINO_RING_STROKE_NORMAL_NUMERATOR = 2f
 private const val CLINO_RING_STROKE_RATIO_DENOMINATOR = 3f
@@ -296,9 +302,12 @@ private fun ClinoReadout(
 ) {
     Row(
         modifier = modifier
-            .background(CLINO_READOUT_SCRIM, RoundedCornerShape((8f * scale).dp))
-            .padding(horizontal = (8f * scale).dp, vertical = (2f * scale).dp),
-        horizontalArrangement = Arrangement.spacedBy((12f * scale).dp),
+            .background(CLINO_READOUT_SCRIM, RoundedCornerShape((CLINO_READOUT_CORNER_BASE_DP * scale).dp))
+            .padding(
+                horizontal = (CLINO_READOUT_PADDING_H_BASE_DP * scale).dp,
+                vertical = (CLINO_READOUT_PADDING_V_BASE_DP * scale).dp,
+            ),
+        horizontalArrangement = Arrangement.spacedBy((CLINO_READOUT_SPACING_BASE_DP * scale).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -306,6 +315,7 @@ private fun ClinoReadout(
                 "${round(tiltLr).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
+                fontSize = (CLINO_READOUT_FONT_BASE_SP * scale).sp,
             ),
             color = rollColor,
         )
@@ -314,6 +324,7 @@ private fun ClinoReadout(
                 "${round(tiltFb).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
+                fontSize = (CLINO_READOUT_FONT_BASE_SP * scale).sp,
             ),
             color = pitchColor,
         )
@@ -340,7 +351,7 @@ fun ClinoIndicator(
     val pitchZoneColor = zoneColor(dash, pitchZone)
     val dangerMarkerDescription = stringResource(R.string.clino_danger_marker)
 
-    val scale = size.value / 200f
+    val scale = size.value / SCALE_REFERENCE_DP
     Box(
         modifier = modifier.size(size).testTag(UiTags.HOME_CLINO),
         contentAlignment = Alignment.Center,
