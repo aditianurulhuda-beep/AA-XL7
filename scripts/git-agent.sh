@@ -498,8 +498,14 @@ check_verified_marker() {
 # ---------------------------------------------------------------------------
 run_build_gate() {
   local branch="$1"
-  export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}"
-  export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+  cd "$REPO_ROOT"
+  # Set JAVA_HOME/ANDROID_HOME hanya jika path ada; jangan timpa yang sudah di-export.
+  if [ -z "${JAVA_HOME:-}" ] && [ -d "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home" ]; then
+    export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+  fi
+  if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/Library/Android/sdk" ]; then
+    export ANDROID_HOME="$HOME/Library/Android/sdk"
+  fi
 
   info "Build gate: ./gradlew test"
   if ! ./gradlew test; then err "Build gate GAGAL: test."; fi
@@ -578,10 +584,10 @@ cmd_push() {
   # Langkah 1b: cek apakah remote main sudah bergerak (potensi rebase)
   info "Langkah 1b: Cek apakah branch tertinggal dari $REMOTE_NAME/main..."
   local behind
-  behind="$(git rev-list --count "HEAD..$REMOTE_NAME/main" 2>/dev/null || echo 0)"
+  behind="$(git rev-list --count "$branch..$REMOTE_NAME/main" 2>/dev/null || echo 0)"
   if [ "$behind" -gt 0 ]; then
     warn "Branch tertinggal $behind commit dari $REMOTE_NAME/main."
-    git log "HEAD..$REMOTE_NAME/main" --oneline | sed 's/^/  /'
+    git log "$branch..$REMOTE_NAME/main" --oneline | sed 's/^/  /'
     if [ "$auto_rebase" = "yes" ]; then
       info "Menjalankan rebase otomatis: git rebase $REMOTE_NAME/main..."
       if ! git rebase "$REMOTE_NAME/main"; then
@@ -593,6 +599,29 @@ cmd_push() {
     fi
   else
     ok "Branch up-to-date dengan $REMOTE_NAME/main."
+  fi
+
+  # Langkah 2: cek commit belum di-push (sebelum build gate, agar tidak build sia-sia)
+  info "Langkah 2: Cek commit belum di-push ($REMOTE_NAME/$branch..HEAD)..."
+  local count
+  if git rev-parse --verify "$REMOTE_NAME/$branch" >/dev/null 2>&1; then
+    count="$(git rev-list --count "$REMOTE_NAME/$branch..HEAD" 2>/dev/null || echo 0)"
+  else
+    # Branch baru: belum ada di remote -> hitung commit di atas origin/main.
+    count="$(git rev-list --count "$REMOTE_NAME/$DEFAULT_BASE..$branch" 2>/dev/null || echo 0)"
+    if [ "$count" -eq 0 ]; then
+      count="$(git rev-list --count "$branch" 2>/dev/null || echo 0)"
+    fi
+  fi
+  if [ "$count" -eq 0 ]; then
+    warn "Tidak ada commit yang perlu di-push."
+    return
+  fi
+  info "Ditemukan $count commit belum di-push:"
+  if git rev-parse --verify "$REMOTE_NAME/$branch" >/dev/null 2>&1; then
+    git log "$REMOTE_NAME/$branch..$branch" --oneline
+  else
+    git log "$REMOTE_NAME/$DEFAULT_BASE..$branch" --oneline
   fi
 
   # V-01: push gate — build gate otomatis bila marker tidak valid (seamless).
@@ -616,29 +645,6 @@ cmd_push() {
     else
       ok "Verified marker valid; build gate dilewati."
     fi
-  fi
-
-  # Langkah 2: cek commit belum di-push
-  info "Langkah 2: Cek commit belum di-push ($REMOTE_NAME/$branch..HEAD)..."
-  local count
-  if git rev-parse --verify "$REMOTE_NAME/$branch" >/dev/null 2>&1; then
-    count="$(git rev-list --count "$REMOTE_NAME/$branch..HEAD" 2>/dev/null || echo 0)"
-  else
-    # Branch baru: belum ada di remote -> hitung commit di atas origin/main.
-    count="$(git rev-list --count "$REMOTE_NAME/$DEFAULT_BASE..HEAD" 2>/dev/null || echo 0)"
-    if [ "$count" -eq 0 ]; then
-      count="$(git rev-list --count HEAD 2>/dev/null || echo 0)"
-    fi
-  fi
-  if [ "$count" -eq 0 ]; then
-    warn "Tidak ada commit yang perlu di-push."
-    return
-  fi
-  info "Ditemukan $count commit belum di-push:"
-  if git rev-parse --verify "$REMOTE_NAME/$branch" >/dev/null 2>&1; then
-    git log "$REMOTE_NAME/$branch..HEAD" --oneline
-  else
-    git log "$REMOTE_NAME/$DEFAULT_BASE..HEAD" --oneline
   fi
 
   # Langkah 3: push (batch, G-03)

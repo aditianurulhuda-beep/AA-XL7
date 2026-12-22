@@ -32,7 +32,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 | `git worktree list` | Daftar worktree + deteksi folder yatim di `worktrees/` |
 | `git worktree add <nama> <branch> [base]` | Buat worktree baru di `worktrees/aa-xl7-<nama>` |
 | `git worktree cleanup <path> [--apply]` | Bersihkan worktree setelah merge (dry-run default) |
-| `git push <branch> [--build\|--no-build\|--verified]` | Alur push gate: build gate otomatis bila marker tidak valid → push → buka/reuse PR |
+| `git push <branch> [--build\|--no-build\|--verified\|--rebase]` | Alur push gate: fetch → rebase check → build gate otomatis → push → buka/reuse PR |
 | `gh pr list` / `gh issue list` | Lihat PR / issue di GitHub |
 | `gh pr detail <branch\|nomor>` | Cek apakah PR sudah `MERGED` |
 | `build-verifier` | Info delegasi ke subagent build-verifier |
@@ -42,21 +42,15 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 
 ```
 1. git fetch origin
-1b. Cek apakah branch tertinggal dari origin/main (potensi rebase). Jika tertinggal, rebase (manual atau --rebase) sebelum lanjut.
-2. Cek commit belum di-push (origin/<branch>..HEAD)
-3. Panggil subagent build-verifier:
-   ./gradlew test
-   ./gradlew detektMain
-   ./gradlew assembleDebug
-4. Seamless: `./scripts/git-agent.sh push <branch>` otomatis menjalankan build gate bila marker tidak valid, lalu menulis marker. Flag `--build` memaksa build; `--no-build`/`--verified` mewajibkan marker valid (perilaku lama).
+2. Cek apakah branch tertinggal dari origin/main (potensi rebase). Jika tertinggal, rebase (manual atau --rebase) sebelum lanjut.
+3. Cek commit belum di-push (origin/<branch>..HEAD); jika tidak ada, berhenti.
+4. Build gate otomatis bila marker tidak valid (seamless): ./gradlew test, detektMain, assembleDebug; lalu tulis marker. Flag --build memaksa; --no-build/--verified mewajibkan marker valid.
+5. git push origin <branch> (batch)
 6. Buka PR via gh pr create (base: main), atau reuse PR yang sudah ada
 7. Kembalikan URL PR + status
 ```
 
-Flag `--verified` wajib. Ia memeriksa file marker `.git-agent-verified` yang berisi
-`<branch> <HEAD_hash>`. Marker harus cocok dengan branch target dan HEAD saat ini.
-Ini mencegah self-attestation: agent tidak boleh `--verified` tanpa build-verifier
-yang sebenarnya telah dijalankan dan marker yang dibuat setelahnya.
+Flag `--verified`/`--no-build` mewajibkan marker valid (perilaku lama). Default menjalankan build gate otomatis bila marker tidak valid. `--rebase` menjalankan rebase otomatis bila tertinggal dari origin/main.
 
 ## Alur Cleanup Worktree (V-03)
 
