@@ -635,7 +635,11 @@ cmd_push() {
     return
   fi
   info "Ditemukan $count commit belum di-push:"
-  git log "$REMOTE_NAME/$branch..HEAD" --oneline
+  if git rev-parse --verify "$REMOTE_NAME/$branch" >/dev/null 2>&1; then
+    git log "$REMOTE_NAME/$branch..HEAD" --oneline
+  else
+    git log "$REMOTE_NAME/$DEFAULT_BASE..HEAD" --oneline
+  fi
 
   # Langkah 3: push (batch, G-03)
   info "Langkah 3: git push $REMOTE_NAME $branch (batch)..."
