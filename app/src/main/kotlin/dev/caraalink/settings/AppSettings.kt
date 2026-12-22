@@ -457,7 +457,7 @@ object AppSettings {
         else -> ""
     }
 
-    /** The language the UI should show as selected: stored choice, else system. */
+    /** The stored language override, or "" when following the system. */
     fun effectiveLanguage(context: Context): String {
         val stored = appLanguage(context)
         if (stored.isNotBlank()) return stored
