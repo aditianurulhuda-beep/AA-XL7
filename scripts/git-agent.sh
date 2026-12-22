@@ -568,30 +568,6 @@ cmd_push() {
     err "Tidak boleh push langsung ke main (G-01). Gunakan branch task, lalu buka PR."
   fi
 
-  # V-01: push gate — build gate otomatis bila marker tidak valid (seamless).
-  # Mode:
-  #   --verified / --no-build : wajib marker valid (perilaku lama).
-  #   --build                 : paksa jalankan build gate.
-  #   (default)               : jalankan build gate hanya bila marker tidak valid.
-  if [ "$verified" = "yes" ] || [ "$run_build" = "no" ]; then
-    check_verified_marker "$branch"
-  else
-    # Cek apakah marker sudah valid; jika ya, lewati build.
-    local need_build="yes"
-    if verified_marker_valid "$branch"; then
-      need_build="no"
-    fi
-    if [ "$run_build" = "yes" ]; then
-      need_build="yes"
-    fi
-    if [ "$need_build" = "yes" ]; then
-      info "Menjalankan build gate (test, detektMain, assembleDebug)..."
-      run_build_gate "$branch"
-    else
-      ok "Verified marker valid; build gate dilewati."
-    fi
-  fi
-
   info "=== Alur Push Gate (V-01) ==="
   info "Branch: $branch"
 
@@ -617,6 +593,29 @@ cmd_push() {
     fi
   else
     ok "Branch up-to-date dengan $REMOTE_NAME/main."
+  fi
+
+  # V-01: push gate — build gate otomatis bila marker tidak valid (seamless).
+  # Mode:
+  #   --verified / --no-build : wajib marker valid (perilaku lama).
+  #   --build                 : paksa jalankan build gate.
+  #   (default)               : jalankan build gate hanya bila marker tidak valid.
+  if [ "$verified" = "yes" ] || [ "$run_build" = "no" ]; then
+    check_verified_marker "$branch"
+  else
+    local need_build="yes"
+    if verified_marker_valid "$branch"; then
+      need_build="no"
+    fi
+    if [ "$run_build" = "yes" ]; then
+      need_build="yes"
+    fi
+    if [ "$need_build" = "yes" ]; then
+      info "Menjalankan build gate (test, detektMain, assembleDebug)..."
+      run_build_gate "$branch"
+    else
+      ok "Verified marker valid; build gate dilewati."
+    fi
   fi
 
   # Langkah 2: cek commit belum di-push
