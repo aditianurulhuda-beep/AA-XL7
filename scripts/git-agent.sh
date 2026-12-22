@@ -113,7 +113,8 @@ cmd_fetch() {
 cmd_status() {
   info "Status git & branch aktif..."
   run "git" "branch" "--show-current"
-  run "git" "status" "--porcelain" "||" "true"
+  # git status --porcelain sudah exit 0 walaupun ada perubahan; tidak perlu || true
+  run "git" "status" "--porcelain"
   run "git" "branch" "-a"
 }
 
@@ -178,7 +179,7 @@ cmd_worktree_list() {
 cmd_worktree_add() {
   local name="$1"
   local branch="$2"
-  local base="${3:-$DEFAULT_BASE}"
+  local base="${3:-$REMOTE_NAME/$DEFAULT_BASE}"
   local wt_dir="$REPO_ROOT/worktrees/aa-xl7-$name"
 
   [ -n "$name" ] || err "Nama worktree wajib diisi: worktree add <nama> <branch> [base]"
@@ -216,16 +217,22 @@ cmd_worktree_cleanup() {
     path="$REPO_ROOT/$path"
   fi
 
-  if [ ! -d "$path" ]; then
-    err "Path worktree tidak ditemukan: $path"
-  fi
-
-  # Safety: path harus berada di bawah worktrees/
+  # Canonicalisasi path (hindari lolos melalui ../) sebelum pengecekan prefix
   local worktree_dir="$REPO_ROOT/worktrees"
+  path="$(cd "$path" && pwd -P)"
+  worktree_dir="$(cd "$worktree_dir" && pwd -P)"
+
+  # Safety: path harus berada di bawah worktrees/ (G-10)
   case "$path" in
     "$worktree_dir"/*) ;;
     *) err "Worktree cleanup hanya diizinkan di bawah $worktree_dir (G-10). Path '$path' di luar area tersebut." ;;
   esac
+
+  if [ ! -d "$path" ]; then
+    err "Path worktree tidak ditemukan: $path"
+  fi
+
+  require_tool "jq"
 
   local wt_name
   wt_name="$(basename "$path")"
@@ -407,9 +414,51 @@ cmd_pr_detail() {
 }
 
 # ---------------------------------------------------------------------------
+# Verified marker (anti self-attestation untuk --verified)
+# File: .git-agent-verified  berisi: <branch> <HEAD_hash>
+# Dibuat oleh subagent build-verifier setelah build HIJAU.
+# ---------------------------------------------------------------------------
+VERIFIED_MARKER="$REPO_ROOT/.git-agent-verified"
+
+write_verified_marker() {
+  local branch="$1"
+  local hash="$2"
+  echo "$branch $hash" > "$VERIFIED_MARKER"
+  ok "Verified marker ditulis: $VERIFIED_MARKER ($branch $hash)"
+}
+
+check_verified_marker() {
+  local branch="$1"
+  local current_head
+  current_head="$(git rev-parse HEAD 2>/dev/null || true)"
+
+  if [ ! -f "$VERIFIED_MARKER" ]; then
+    err "Verified marker tidak ditemukan ($VERIFIED_MARKER). Jalankan build-verifier terlebih dahulu dan buat marker dengan hash HEAD saat ini."
+  fi
+
+  local marker_content
+  marker_content="$(cat "$VERIFIED_MARKER" 2>/dev/null || true)"
+  local marker_branch marker_hash
+  marker_branch="$(echo "$marker_content" | awk '{print $1}')"
+  marker_hash="$(echo "$marker_content" | awk '{print $2}')"
+
+  if [ "$marker_branch" != "$branch" ]; then
+    err "Verified marker branch='$marker_branch' tidak cocok dengan branch target='$branch'. Buat marker ulang untuk branch ini."
+  fi
+
+  if [ "$marker_hash" != "$current_head" ]; then
+    err "Verified marker hash='$marker_hash' tidak cocok dengan HEAD saat ini='$current_head'. Ada commit baru setelah verifikasi. Jalankan build-verifier ulang."
+  fi
+
+  ok "Verified marker valid: $branch @ $current_head"
+}
+
+# ---------------------------------------------------------------------------
 # Modul: Push Gate (V-01)
 # ---------------------------------------------------------------------------
 cmd_push() {
+  require_tool "gh"
+
   local branch=""
   local verified="no"
   local arg
@@ -417,7 +466,10 @@ cmd_push() {
   for arg in "$@"; do
     case "$arg" in
       --verified) verified="yes" ;;
-      --force|-f|+*) require_owner_confirmation "git push $*" ;;
+      --force|--force-*|-f|+*) require_owner_confirmation "git push $*" ;;
+      -*)
+        err "Argumen '$arg' tidak diperbolehkan sebagai nama branch (mencegah destructive flags seperti --mirror, --delete, --all)."
+        ;;
       *)
         if [ -z "$branch" ]; then
           branch="$arg"
@@ -435,10 +487,12 @@ cmd_push() {
     err "Tidak boleh push langsung ke main (G-01). Gunakan branch task, lalu buka PR."
   fi
 
-  # V-01: push gate — butuh bukti build-verifier HIJAU
+  # V-01: push gate — butuh bukti build-verifier HIJAU (via --verified + marker)
   if [ "$verified" != "yes" ]; then
-    err "Push gate V-01 belum terpenuhi. Jalankan build-verifier (test, detektMain, assembleDebug) terlebih dahulu, lalu panggil ulang dengan --verified."
+    err "Push gate V-01 belum terpenuhi. Jalankan build-verifier (test, detektMain, assembleDebug), buat verified marker, lalu panggil ulang dengan --verified."
   fi
+
+  check_verified_marker "$branch"
 
   info "=== Alur Push Gate (V-01) ==="
   info "Branch: $branch"

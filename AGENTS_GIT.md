@@ -1,7 +1,7 @@
 # Agent Git/GitHub — AA-XL7
 
 Agent khusus untuk mengelola operasi git dan GitHub di repositori AA-XL7,
-dengan mematuhi aturan ketat dari `AGENTS.md` (Tier 1: G-01 s.d. G-10;
+dengan mematuhi aturan ketat dari `AGENTS.md` di primary checkout (Tier 1: G-01 s.d. G-10;
 Tier 2: V-01, V-03).
 
 Implementasi: `scripts/git-agent.sh` (shell script, tidak ada source Android yang diubah).
@@ -45,14 +45,18 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
    ./gradlew test
    ./gradlew detektMain
    ./gradlew assembleDebug
-4. Konfirmasi HIJAU, lalu: git push <branch> --verified
-   (tanpa --verified, script akan menolak push)
-5. Buka PR via gh pr create (base: main), atau reuse PR yang sudah ada
-6. Kembalikan URL PR + status
+4. Setelah HIJAU, tulis verified marker:
+   echo "<branch> $(git rev-parse HEAD)" > .git-agent-verified
+5. Konfirmasi HIJAU, lalu: git push <branch> --verified
+   (tanpa --verified, dan tanpa marker yang valid, script akan menolak push)
+6. Buka PR via gh pr create (base: main), atau reuse PR yang sudah ada
+7. Kembalikan URL PR + status
 ```
 
-Flag `--verified` wajib. Ia menandakan bahwa build-verifier telah dijalankan dan HIJAU.
-Tanpa flag ini, `cmd_push` akan `err` dan tidak melakukan apa pun (V-01 enforced).
+Flag `--verified` wajib. Ia memeriksa file marker `.git-agent-verified` yang berisi
+`<branch> <HEAD_hash>`. Marker harus cocok dengan branch target dan HEAD saat ini.
+Ini mencegah self-attestation: agent tidak boleh `--verified` tanpa build-verifier
+yang sebenarnya telah dijalankan dan marker yang dibuat setelahnya.
 
 ## Alur Cleanup Worktree (V-03)
 
