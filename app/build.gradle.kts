@@ -45,8 +45,8 @@ android {
         applicationId = "com.aditianurulhuda.aaxl7"
         minSdk = 29
         targetSdk = 34
-        versionCode = 50
-        versionName = "1.7.10"
+        versionCode = 51
+        versionName = "1.7.11"
         buildConfigField("String", "GIT_SHA", "\"$buildGitSha\"")
     }
 
