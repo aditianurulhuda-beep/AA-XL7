@@ -22,7 +22,22 @@ import kotlinx.coroutines.flow.asStateFlow
  * dihitung relatif terhadap baseline agar bekerja di orientasi pemasangan
  * apa pun (mis. holder dashboard).
  */
-class GyroSensor(private val context: Context) {
+/**
+ * Reads the phone rotation vector and exposes screen tilt in degrees.
+ *
+ * @param smoothingFactor low-pass factor in 0..1 (1 = no smoothing).
+ * @param deadbandDegrees reserved for future noise suppression; currently unused
+ *   to avoid stepping on slow tilts (see PR review).
+ */
+class GyroSensor(
+    private val context: Context,
+    private val smoothingFactor: Float = 1f,
+    private val deadbandDegrees: Float = 0f,
+) {
+    init {
+        require(smoothingFactor in 0f..1f) { "smoothingFactor must be in 0..1" }
+        require(deadbandDegrees >= 0f) { "deadbandDegrees must be >= 0" }
+    }
 
     private val _tiltLr = MutableStateFlow(0f)
     private val _tiltFb = MutableStateFlow(0f)
@@ -44,6 +59,9 @@ class GyroSensor(private val context: Context) {
     @Volatile
     private var baselineTilt: Tilt? = null
 
+    @Volatile
+    private var smoothedTilt: Tilt? = null
+
     fun start() {
         if (registered) return
         val sensor = rotationVectorSensor ?: return
@@ -56,7 +74,7 @@ class GyroSensor(private val context: Context) {
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         }
         sensorEventListener = listener
-        registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         if (!registered) sensorEventListener = null
     }
 
@@ -79,6 +97,7 @@ class GyroSensor(private val context: Context) {
         if (pendingZero) {
             pendingZero = false
             baselineTilt = current
+            smoothedTilt = null
         }
 
         val base = baselineTilt
@@ -115,10 +134,20 @@ class GyroSensor(private val context: Context) {
     }
 
     private fun updateTilt(tilt: Tilt) {
-        if (tilt.pitch.isFinite() && tilt.roll.isFinite()) {
-            _tiltLr.value = tilt.roll.coerceIn(-MAX_TILT, MAX_TILT)
-            _tiltFb.value = tilt.pitch.coerceIn(-MAX_TILT, MAX_TILT)
+        if (!tilt.pitch.isFinite() || !tilt.roll.isFinite()) return
+        val previous = smoothedTilt
+        val filtered = if (previous == null || smoothingFactor >= 1f) {
+            tilt
+        } else {
+            // Low-pass only: no per-sample deadband, so slow tilts still move.
+            Tilt(
+                roll = previous.roll + (tilt.roll - previous.roll) * smoothingFactor,
+                pitch = previous.pitch + (tilt.pitch - previous.pitch) * smoothingFactor,
+            )
         }
+        smoothedTilt = filtered
+        _tiltLr.value = filtered.roll.coerceIn(-MAX_TILT, MAX_TILT)
+        _tiltFb.value = filtered.pitch.coerceIn(-MAX_TILT, MAX_TILT)
     }
 
     private fun wrapDegrees(degrees: Float): Float {
@@ -137,6 +166,7 @@ class GyroSensor(private val context: Context) {
         sensorEventListener = null
         registered = false
         pendingZero = false
+        smoothedTilt = null
         _tiltLr.value = 0f
         _tiltFb.value = 0f
     }
