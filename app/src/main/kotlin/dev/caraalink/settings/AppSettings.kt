@@ -439,7 +439,7 @@ object AppSettings {
         }.logSwallowedFailure(context, "app-settings")
         .getOrNull() ?: DEFAULT_RAM_GB
 
-    /** Persisted app language: "en", "id", or "" (follow system). */
+    /** Persisted app language: "en", "in", or "" (follow system). */
     fun appLanguage(context: Context): String =
         normalizeLanguage(prefs(context).getString(PreferenceKeys.APP_LANGUAGE, ""))
 
@@ -447,9 +447,9 @@ object AppSettings {
         prefs(context).edit { putString(PreferenceKeys.APP_LANGUAGE, normalizeLanguage(lang)) }
 
     /**
-     * Map a stored/raw value onto one of the two supported language tags.
-     * Older builds persisted the legacy Indonesian code "in"; since `values-in`
-     * was removed those preferences must be migrated to the modern "id" tag.
+     * Map a stored/raw value onto the supported language tag. Both the modern
+     * "id" and the legacy "in" code resolve to "in" (Android's resource
+     * qualifier for Indonesian).
      */
     internal fun normalizeLanguage(raw: String?): String = when (raw?.lowercase()) {
         "en" -> "en"
@@ -484,8 +484,7 @@ object AppSettings {
      * AppCompatDelegate.setApplicationLocales(): that API recreates the whole
      * activity (visible black flash) and on some OEM skins never swaps the
      * resources at all. Passing the tag through LocaleList avoids the legacy
-     * `java.util.Locale("id")` -> "in" rewrite, which no longer matches
-     * values-id/ now that values-in/ is gone.
+     * LocaleList is given the tag as-is; Android resolves "in" to values-in/.
      */
     fun contextWithLanguage(context: Context, lang: String): Context {
         if (lang.isBlank()) return context

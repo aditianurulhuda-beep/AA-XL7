@@ -12,8 +12,8 @@ class AppLanguageTest {
     }
 
     @Test
-    fun `legacy in preference migrates to id`() {
-        // Older builds persisted "in" for Indonesian; values-in was removed.
+    fun `legacy in preference migrates to in`() {
+        // Older builds persisted "in" or "id"; both normalize to "in".
         assertEquals("in", AppSettings.normalizeLanguage("in"))
         assertEquals("in", AppSettings.normalizeLanguage("ID"))
     }
