@@ -105,7 +105,7 @@ fun HomeConnectedScreen(
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    val gyroSensor = remember(context) { GyroSensor(context) }
+    val gyroSensor = remember(context) { GyroSensor(context, smoothingFactor = 0.5f, deadbandDegrees = 1f) }
     val compassSensor = remember(context) { CompassSensor(context) }
     StartSensors(gyroSensor, compassSensor)
 

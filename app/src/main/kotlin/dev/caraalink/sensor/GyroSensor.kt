@@ -22,7 +22,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * dihitung relatif terhadap baseline agar bekerja di orientasi pemasangan
  * apa pun (mis. holder dashboard).
  */
-class GyroSensor(private val context: Context) {
+class GyroSensor(
+    private val context: Context,
+    private val smoothingFactor: Float = 1f,
+    private val deadbandDegrees: Float = 0f,
+) {
 
     private val _tiltLr = MutableStateFlow(0f)
     private val _tiltFb = MutableStateFlow(0f)
@@ -44,6 +48,9 @@ class GyroSensor(private val context: Context) {
     @Volatile
     private var baselineTilt: Tilt? = null
 
+    @Volatile
+    private var smoothedTilt: Tilt? = null
+
     fun start() {
         if (registered) return
         val sensor = rotationVectorSensor ?: return
@@ -56,7 +63,7 @@ class GyroSensor(private val context: Context) {
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         }
         sensorEventListener = listener
-        registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
         if (!registered) sensorEventListener = null
     }
 
@@ -79,6 +86,7 @@ class GyroSensor(private val context: Context) {
         if (pendingZero) {
             pendingZero = false
             baselineTilt = current
+            smoothedTilt = null
         }
 
         val base = baselineTilt
@@ -115,10 +123,28 @@ class GyroSensor(private val context: Context) {
     }
 
     private fun updateTilt(tilt: Tilt) {
-        if (tilt.pitch.isFinite() && tilt.roll.isFinite()) {
-            _tiltLr.value = tilt.roll.coerceIn(-MAX_TILT, MAX_TILT)
-            _tiltFb.value = tilt.pitch.coerceIn(-MAX_TILT, MAX_TILT)
+        if (!tilt.pitch.isFinite() || !tilt.roll.isFinite()) return
+        val previous = smoothedTilt
+        val filtered = if (previous == null || smoothingFactor >= 1f) {
+            tilt
+        } else {
+            val rollDelta = tilt.roll - previous.roll
+            val pitchDelta = tilt.pitch - previous.pitch
+            val roll = if (kotlin.math.abs(rollDelta) >= deadbandDegrees) {
+                previous.roll + rollDelta * smoothingFactor
+            } else {
+                previous.roll
+            }
+            val pitch = if (kotlin.math.abs(pitchDelta) >= deadbandDegrees) {
+                previous.pitch + pitchDelta * smoothingFactor
+            } else {
+                previous.pitch
+            }
+            Tilt(roll, pitch)
         }
+        smoothedTilt = filtered
+        _tiltLr.value = filtered.roll.coerceIn(-MAX_TILT, MAX_TILT)
+        _tiltFb.value = filtered.pitch.coerceIn(-MAX_TILT, MAX_TILT)
     }
 
     private fun wrapDegrees(degrees: Float): Float {
@@ -137,6 +163,7 @@ class GyroSensor(private val context: Context) {
         sensorEventListener = null
         registered = false
         pendingZero = false
+        smoothedTilt = null
         _tiltLr.value = 0f
         _tiltFb.value = 0f
     }
