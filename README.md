@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo_512.png" alt="AA XL7" width="480" />
+  <img src="docs/logo_512.png" alt="XL7 Assistant" width="480" />
 </p>
 
-AA XL7 brings Android Auto to the Suzuki XL7 (Smart Hybrid gen 1, Indonesia) head unit, whose screen only supports CarbitLink / EasyConnection phone mirroring.
+XL7 Assistant brings Android Auto to the Suzuki XL7 (Smart Hybrid gen 1, Indonesia) head unit, whose screen only supports CarbitLink / EasyConnection phone mirroring.
 
 This started as a fork of [AA Bridge](https://github.com/alimorgaan/AA-Bridge) but has grown into a separate product: the connection logic was reworked around the XL7 head unit, and LAN / phone-hotspot is now the primary (and user-facing) wireless path. Behaviour and setup are intentionally different from upstream.
 
@@ -12,7 +12,7 @@ The app runs on your phone. It starts a local Android Auto session and sends it 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/android-auto-xl7-head-unit.jpg" alt="Android Auto navigation and music on the Suzuki XL7 head unit, with AA XL7 connected over hotspot on the phone" height="480" />
+  <img src="docs/screenshots/android-auto-xl7-head-unit.jpg" alt="Android Auto navigation and music on the Suzuki XL7 head unit, with XL7 Assistant connected over hotspot on the phone" height="480" />
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@ The app runs on your phone. It starts a local Android Auto session and sends it 
 
 ## Download
 
-Download the latest [AA-XL7.apk](https://github.com/aditianurulhuda-beep/AA-XL7/releases/latest/download/AA-XL7.apk). Android asks once to allow installs from your browser or chat app. The app checks this repository for updates by itself.
+Download the latest [XL7-Assistant.apk](https://github.com/aditianurulhuda-beep/AA-XL7/releases/latest/download/XL7-Assistant.apk). Android asks once to allow installs from your browser or chat app. The app checks this repository for updates by itself.
 
 See the [Releases page](https://github.com/aditianurulhuda-beep/AA-XL7/releases) for the changelog and older builds.
 
@@ -44,7 +44,7 @@ The app walks you through a one-time guided flow (about 2 minutes):
 
 1. **Permissions** — allow notifications, location, and microphone. Notifications tell you when Android Auto needs a tap. Location sets night mode. The microphone is for voice commands.
 2. **Android Auto server** — open Android Auto developer mode (tap "Version" 10 times in Android Auto settings), then tap ⋮ → **Start head unit server**.
-3. **Connect to your car** — plug in the USB cable and choose "AA XL7" + "Always", or connect without a cable (see Wireless below).
+3. **Connect to your car** — plug in the USB cable and choose "XL7 Assistant" + "Always", or connect without a cable (see Wireless below).
 
 After setup, the Home screen shows whether everything is ready and any missing prerequisites.
 
@@ -83,11 +83,11 @@ The XL7 head unit has no usable Wi-Fi Direct menu, but it answers when the phone
 
 1. Connect the phone and the head unit to the same Wi-Fi network (or turn on the phone hotspot).
 2. Open the car's CarbitLink / Easy Connection screen and leave it there.
-3. Tap **Connect without a cable** in AA XL7.
+3. Tap **Connect without a cable** in XL7 Assistant.
 
 The app finds the head unit by mDNS (`_EasyConn._tcp.`) or by probing the local subnet for the CarbitLink hello port (port 10930), sends the same hello used by Wi-Fi Direct, and waits for the car to connect back on the mirror ports. When the phone itself is the hotspot, it uses its own `wlan`/`ap` address as the network gateway instead of the cellular one. The head unit's address is discovered every time, so this keeps working when the network changes. A dropped link opens a fresh session and retries rather than stopping on the first Wi-Fi blip. The mode is remembered.
 
-**Auto-start (optional):** in Settings → Connection, enable "Auto-start when car Bluetooth connects" and pick the car's Bluetooth head unit under "Car Bluetooth device" (the phone must be paired with the car first). When enabled, AA XL7 starts the link automatically when that Bluetooth device connects — as long as the app is open on Home/READY, LAN/Wi-Fi is ready, and the Android Auto server is running. It never triggers on unrelated Bluetooth devices (headset, watch, speaker). No manual tap required.
+**Auto-start (optional):** in Settings → Connection, enable "Auto-start when car Bluetooth connects" and pick the car's Bluetooth head unit under "Car Bluetooth device" (the phone must be paired with the car first). When enabled, XL7 Assistant starts the link automatically when that Bluetooth device connects — as long as the app is open on Home/READY, LAN/Wi-Fi is ready, and the Android Auto server is running. It never triggers on unrelated Bluetooth devices (headset, watch, speaker). No manual tap required.
 
 **Standby:** when standby is enabled (Quick Settings tile) and the AA server is running, a standby watcher keeps an eye on the network. If the connection drops (e.g. head unit power cycle) it auto-reconnects on its own — re-running car discovery and the hello handshake — without a manual tap. The status ring shows "reconnecting" while it retries. Standby cooldowns and attempt budgets are per-network so switching networks resets the counter.
 
@@ -165,7 +165,7 @@ Debug-only toggles also live in Settings: **Mock mode** (simulate a head-unit li
 - **"Android Auto needs a tap":** Android Auto's server stops when the phone restarts. Tap the notification, then ⋮ → **Start head unit server**.
 - **Stuck on "Starting…":** go to Settings → Apps → Android Auto → Force stop, then start the server again.
 - **Can't find your car:** make sure the car screen is on and showing the phone-link page, Wi-Fi is on, and the phone is close by. Try tapping the ring to restart the search.
-- **The QDLink app opens instead:** go to Settings → Apps → QDLink → Open by default, clear it, then plug in again and choose AA XL7.
+- **The QDLink app opens instead:** go to Settings → Apps → QDLink → Open by default, clear it, then plug in again and choose XL7 Assistant.
 - **Standby not connecting:** make sure the AA server is running, Bluetooth is on, and the phone is on the same network as the car. Check Developer tools → Connection history for recent failures.
 
 ## Known limits
@@ -185,9 +185,9 @@ export ANDROID_HOME=$HOME/Library/Android/sdk
 ./gradlew assembleDebug
 ```
 
-**Rule: debug builds must be unique.** The Gradle config names every APK `AA-XL7-<short-commit-sha>.apk` (e.g. `AA-XL7-0727b2af.apk`) so a freshly built debug APK never overwrites an older one when copied to testers or to `~/Downloads/aa-bridge`. Do not rename it to a static name — testers need to know which commit they are testing, and old builds must not be clobbered.
+**Rule: debug builds must be unique.** The Gradle config names every APK `XL7-Assistant-<short-commit-sha>.apk` (e.g. `XL7-Assistant-0727b2af.apk`) so a freshly built debug APK never overwrites an older one when copied to testers or to `~/Downloads/aa-bridge`. Do not rename it to a static name — testers need to know which commit they are testing, and old builds must not be clobbered.
 
-**Rule: release builds must be signed.** Release signing requires `keystore.properties` in the project root, with four keys: `storeFile` (path to the release `.jks`), `storePassword`, `keyAlias`, `keyPassword`. Both `keystore.properties` and the release `.jks` (`aabridge-xl7-release.jks`) are gitignored and must never be committed — only `app/debug.keystore` is committed (for debug-only, shared signature). If `keystore.properties` is missing, release builds are unsigned. The signed release APK lands at `app/build/outputs/apk/release/app-release.apk` (generic AGP name) and is published to GitHub Releases as `AA-XL7.apk` for a stable download URL. Note: configuration cache is enabled, so the file's presence is captured when the cache is stored — if you add `keystore.properties` after an unsigned build, clear the cache (`./gradlew --configuration-cache-clear assembleRelease`) or the next build stays unsigned.
+**Rule: release builds must be signed.** Release signing requires `keystore.properties` in the project root, with four keys: `storeFile` (path to the release `.jks`), `storePassword`, `keyAlias`, `keyPassword`. Both `keystore.properties` and the release `.jks` (`aabridge-xl7-release.jks`) are gitignored and must never be committed — only `app/debug.keystore` is committed (for debug-only, shared signature). If `keystore.properties` is missing, release builds are unsigned. The signed release APK lands at `app/build/outputs/apk/release/app-release.apk` (generic AGP name) and is published to GitHub Releases as `XL7-Assistant.apk` for a stable download URL. Note: configuration cache is enabled, so the file's presence is captured when the cache is stored — if you add `keystore.properties` after an unsigned build, clear the cache (`./gradlew --configuration-cache-clear assembleRelease`) or the next build stays unsigned.
 
 ```bash
 # Release build (requires keystore.properties present)
@@ -229,5 +229,5 @@ The plain `detekt` task is disabled: the `UnusedPrivate*` rules need type resolu
 
 GPL-3.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE.md).
 
-Android Auto is a trademark of Google LLC. AA XL7 is not affiliated with Google, Suzuki, or the makers of CarbitLink / QDLink.
+Android Auto is a trademark of Google LLC. XL7 Assistant is not affiliated with Google, Suzuki, or the makers of CarbitLink / QDLink.
 # CI trigger

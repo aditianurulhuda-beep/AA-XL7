@@ -36,5 +36,5 @@
     <string name="update_no_apk">No APK attached to this release — opening its GitHub page instead.</string>
     <string name="update_download_button">Download</string>
     <string name="update_later">Later</string>
-    <string name="update_notification_title">Downloading AA Bridge update</string>
+    <string name="update_notification_title">Downloading XL7 Assistant update</string>
 </resources>

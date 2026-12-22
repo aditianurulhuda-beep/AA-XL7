@@ -1,5 +1,5 @@
 ---
-description: Memverifikasi build, test, detekt, dan penamaan/tanda tangan APK AA XL7. Tidak mengedit source dan tidak melakukan review kode.
+description: Memverifikasi build, test, detekt, dan penamaan/tanda tangan APK XL7 Assistant. Tidak mengedit source dan tidak melakukan review kode.
 mode: subagent
 model: kilo/kilo-auto/free
 permissions:
@@ -14,7 +14,7 @@ permissions:
     effect: allow
 ---
 
-Verifikasi build AA XL7. Jangan mengedit file source dan jangan melakukan review kode — review dilakukan remote reviewer GitHub di PR (lihat `docs/REVIEW.md` untuk alur review).
+Verifikasi build XL7 Assistant. Jangan mengedit file source dan jangan melakukan review kode — review dilakukan remote reviewer GitHub di PR (lihat `docs/REVIEW.md` untuk alur review).
 
 ## Environment
 

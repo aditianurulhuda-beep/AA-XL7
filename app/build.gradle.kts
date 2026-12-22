@@ -92,7 +92,7 @@ android {
             // coexist on the same device (release keeps com.aditianurulhuda.aaxl7).
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "AA XL7 (Debug)")
+            resValue("string", "app_name", "XL7 Assistant (Debug)")
         }
         release {
             isMinifyEnabled = true
@@ -114,7 +114,7 @@ android {
         outputs.configureEach {
             val output = this as? com.android.build.gradle.internal.api.ApkVariantOutputImpl
             if (isDebug) {
-                output?.outputFileName = "AA-XL7-$apkGitSha.apk"
+                output?.outputFileName = "XL7-Assistant-$apkGitSha.apk"
             }
         }
     }

@@ -53,7 +53,7 @@
         tools:ignore="DataExtractionRules"
         android:localeConfig="@xml/locales_config"
         tools:targetApi="33"
-        android:theme="@style/Theme.AABridgeXL7">
+        android:theme="@style/Theme.XL7Assistant">
 
         <activity
             android:name="dev.caraalink.MainActivity"

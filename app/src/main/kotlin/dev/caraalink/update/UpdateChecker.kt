@@ -134,14 +134,21 @@ object UpdateChecker {
         }
     }
 
-    /** First `.apk` asset's direct download URL, or null if the release has none attached. */
+    /** Preferred (rebranded) APK asset name, then the legacy name, then any `.apk`. */
+    internal val PREFERRED_APK_NAMES = listOf("XL7-Assistant.apk", "AA-XL7.apk")
+
+    /** Download URL for the best available APK asset, or null if none attached. */
     internal fun apkAssetUrl(release: JSONObject): String? {
         val assets = release.optJSONArray("assets") ?: return null
-        return (0 until assets.length()).firstNotNullOfOrNull { i ->
-            assets.getJSONObject(i)
-                .takeIf { it.getString("name").endsWith(".apk") }
-                ?.getString("browser_download_url")
+        val list = (0 until assets.length()).map { assets.getJSONObject(it) }
+        // Prefer the rebranded name, then the legacy name, so old and new
+        // installs both receive a working APK during the transition.
+        val preferredMatch = PREFERRED_APK_NAMES.firstNotNullOfOrNull { preferred ->
+            list.firstOrNull { it.optString("name") == preferred }
         }
+        val chosen = preferredMatch
+            ?: list.firstOrNull { it.optString("name").endsWith(".apk") }
+        return chosen?.optString("browser_download_url")?.takeIf { it.isNotEmpty() }
     }
 
     /** null on a 404 (nothing there to compare against); throws on any other non-2xx. */
