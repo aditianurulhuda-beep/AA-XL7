@@ -1,3 +1,4 @@
+// Literal heksadesimal di file ini adalah nilai domain (warna), bukan magic number.
 @file:Suppress("MagicNumber")
 
 package dev.caraalink.ui.theme

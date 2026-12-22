@@ -1,5 +1,3 @@
-@file:Suppress("MagicNumber")
-
 package dev.caraalink.ui
 
 import android.content.Context
@@ -230,7 +228,6 @@ private fun ConnectivityToggles(
     }
 }
 
-private val ModeBlue = Color(0xFF2196F3)
 
 @Composable
 private fun ConnectivityTile(
