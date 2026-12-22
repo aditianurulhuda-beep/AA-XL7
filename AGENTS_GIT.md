@@ -65,8 +65,9 @@ Default: dry-run (tidak mengubah apa pun). Gunakan `--apply` untuk eksekusi sebe
 4. Cek git -C <path> status --porcelain harus kosong
 5. Jika semua lolos:
    git worktree remove <path>
-   git branch -d <branch> (atau -D hanya untuk squash-merge dengan PR_MERGED_GH)
+   git branch -d <branch> (fallback -D jika gagal padahal ada bukti merge)
    git worktree prune
+   hapus sisa folder yang hanya berisi .gradle/
 6. Deteksi sisa folder .gradle/ -> saran rm -rf (G-10)
 ```
 

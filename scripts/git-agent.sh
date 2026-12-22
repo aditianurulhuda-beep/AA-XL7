@@ -311,15 +311,28 @@ cmd_worktree_cleanup() {
   info "Langkah 3: Menghapus worktree & branch..."
   run "git" "worktree" "remove" "$path"
 
-  # -D hanya diizinkan untuk squash-merge (PR_MERGED_GH). Selain itu gunakan -d.
-  if [ "$merge_evidence" = "PR_MERGED_GH" ]; then
-    run "git" "branch" "-D" "$branch" || run "git" "branch" "-d" "$branch"
-  else
-    run "git" "branch" "-d" "$branch"
+  # Hapus branch: coba -d dulu; jika gagal (mis. git anggap belum merged penuh)
+  # padahal ada bukti merge, fallback ke -D. -D hanya dengan bukti merge (V-03).
+  if ! run "git" "branch" "-d" "$branch" 2>/dev/null; then
+    warn "  git branch -d gagal; fallback ke -D (bukti merge: $merge_evidence)."
+    run "git" "branch" "-D" "$branch"
   fi
 
   run "git" "worktree" "prune"
   ok "Worktree dan branch dihapus."
+
+  # Bersihkan sisa folder (sering berisi .gradle/ cache) jika aman.
+  if [ -d "$path" ]; then
+    local leftover
+    leftover="$(find "$path" -mindepth 1 -maxdepth 1 -not -name '.gradle' -print -quit 2>/dev/null)"
+    if [ -z "$leftover" ]; then
+      info "Menghapus sisa folder cache: $path"
+      rm -rf "$path"
+      ok "Sisa folder dihapus."
+    else
+      warn "Sisa folder berisi file selain .gradle; tidak dihapus otomatis: $path"
+    fi
+  fi
 
   # V-03 Langkah 4: Verifikasi & deteksi sisa folder
   info "Langkah 4: Verifikasi..."
