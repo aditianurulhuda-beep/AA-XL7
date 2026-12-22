@@ -31,7 +31,7 @@ style:
     active: true
   MagicNumber:
     active: true
-    ignorePropertyDeclaration: true
+    ignorePropertyDeclaration: false
 
 complexity:
   # Thresholds are one above the largest existing declarations (34 functions
