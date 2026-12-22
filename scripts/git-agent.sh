@@ -12,7 +12,7 @@
 #   worktree list                  Daftar worktree + deteksi folder yatim
 #   worktree add <nama> <branch> [base]  Buat worktree baru
 #   worktree cleanup <path> [--apply]    Bersihkan worktree setelah merge
-#   push <branch> [--build|--no-build|--verified]  Alur push gate (build gate otomatis bila marker tidak valid -> push -> PR)
+#   push <branch> [--build|--no-build|--verified|--rebase]  Alur push gate (cek remote main + build gate otomatis -> push -> PR)
 #   pr list                        Lihat PR di GitHub
 #   issue list                     Lihat issue di GitHub
 #   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
@@ -538,6 +538,7 @@ cmd_push() {
   local branch=""
   local verified="no"
   local run_build="auto"
+  local auto_rebase="no"
   local arg
 
   for arg in "$@"; do
@@ -545,6 +546,7 @@ cmd_push() {
       --verified) verified="yes" ;;
       --build) run_build="yes" ;;
       --no-build) run_build="no" ;;
+      --rebase) auto_rebase="yes" ;;
       --force|--force-*|-f|+*) require_owner_confirmation "git push $*" ;;
       -*)
         err "Argumen '$arg' tidak diperbolehkan sebagai nama branch (mencegah destructive flags seperti --mirror, --delete, --all)."
@@ -597,6 +599,26 @@ cmd_push() {
   info "Langkah 1: git fetch $REMOTE_NAME..."
   run "git" "fetch" "$REMOTE_NAME" "--prune"
 
+  # Langkah 1b: cek apakah remote main sudah bergerak (potensi rebase)
+  info "Langkah 1b: Cek apakah branch tertinggal dari $REMOTE_NAME/main..."
+  local behind
+  behind="$(git rev-list --count "HEAD..$REMOTE_NAME/main" 2>/dev/null || echo 0)"
+  if [ "$behind" -gt 0 ]; then
+    warn "Branch tertinggal $behind commit dari $REMOTE_NAME/main."
+    git log "HEAD..$REMOTE_NAME/main" --oneline | sed 's/^/  /'
+    if [ "$auto_rebase" = "yes" ]; then
+      info "Menjalankan rebase otomatis: git rebase $REMOTE_NAME/main..."
+      if ! git rebase "$REMOTE_NAME/main"; then
+        err "Rebase gagal (konflik). Selesaikan konflik, lalu jalankan ulang push."
+      fi
+      ok "Rebase selesai. Marker lama tidak valid lagi; build gate akan dijalankan ulang."
+    else
+      err "Branch tertinggal dari remote main. Rebase dulu (git rebase $REMOTE_NAME/main) atau panggil ulang dengan --rebase."
+    fi
+  else
+    ok "Branch up-to-date dengan $REMOTE_NAME/main."
+  fi
+
   # Langkah 2: cek commit belum di-push
   info "Langkah 2: Cek commit belum di-push ($REMOTE_NAME/$branch..HEAD)..."
   local count
@@ -646,7 +668,7 @@ Perintah yang tersedia:
   worktree list                  Daftar worktree + deteksi folder yatim
   worktree add <nama> <branch> [base]
   worktree cleanup <path> [--apply]
-  push <branch> [--build|--no-build|--verified]  Alur push gate (build gate otomatis bila marker tidak valid -> push -> PR)
+  push <branch> [--build|--no-build|--verified|--rebase]  Alur push gate (cek remote main + build gate otomatis -> push -> PR)
   pr list                        Lihat PR di GitHub
   issue list                     Lihat issue di GitHub
   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)

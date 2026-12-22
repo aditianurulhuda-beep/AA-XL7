@@ -42,6 +42,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 
 ```
 1. git fetch origin
+1b. Cek apakah branch tertinggal dari origin/main (potensi rebase). Jika tertinggal, rebase (manual atau --rebase) sebelum lanjut.
 2. Cek commit belum di-push (origin/<branch>..HEAD)
 3. Panggil subagent build-verifier:
    ./gradlew test
