@@ -72,6 +72,8 @@ object PreferenceKeys {
     const val QIBLA_ENABLED = "qibla_enabled"
     const val LAST_KNOWN_LOCATION_LAT = "last_known_location_lat"
     const val LAST_KNOWN_LOCATION_LON = "last_known_location_lon"
+    const val LAST_KNOWN_LOCATION_TIME = "last_known_location_time"
+    const val LAST_KNOWN_LOCATION_ACCURACY = "last_known_location_accuracy"
 
     // ---- Theme ----
     const val THEME_MODE = "theme_mode"

@@ -243,10 +243,7 @@
     <string name="settings_qibla_title">Qibla &amp; Prayer Times</string>
     <string name="settings_qibla_supporting">Add the Qibla page to the top bar</string>
     <string name="qibla_marker">Qibla direction marker</string>
-    <string name="qibla_bearing_value">Qibla %1$d° from true north</string>
-    <string name="qibla_distance_value">%1$s km to the Ka\'bah</string>
     <string name="qibla_aligned">Facing the Qibla</string>
-    <string name="qibla_align_hint">Turn the phone until the Ka\'bah marker is at the top.</string>
     <string name="qibla_cached_location">Using last known location</string>
     <string name="qibla_location_permission">Location permission is needed to calculate the Qibla direction.</string>
     <string name="qibla_location_grant">Allow location</string>

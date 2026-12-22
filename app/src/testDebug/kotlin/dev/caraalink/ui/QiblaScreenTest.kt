@@ -47,7 +47,7 @@ class QiblaScreenTest : ComposeFlowTest() {
         }
 
         composeRule.onNodeWithTag(UiTags.SETTINGS_QIBLA_TOGGLE).performScrollTo().assertIsOff()
-        composeRule.onNodeWithText("Open Qibla direction").assertDoesNotExist()
+        composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).assertDoesNotExist()
 
         composeRule.onNodeWithTag(UiTags.SETTINGS_QIBLA_TOGGLE).performClick()
         composeRule.onNodeWithTag(UiTags.SETTINGS_QIBLA_TOGGLE).assertIsOn()
@@ -63,24 +63,25 @@ class QiblaScreenTest : ComposeFlowTest() {
     @Test
     fun homeSwitcherShowsTwoOrThreeModesBasedOnToggle() {
         var qiblaEnabled by mutableStateOf(false)
+        var openedQibla = false
         setThemedContent {
             HomeScreen(
                 onOpenSettings = {},
                 primaryModeActions = PrimaryModeActions(
                     onOpenDashboard = {},
                     qiblaEnabled = qiblaEnabled,
-                    onOpenQibla = {},
+                    onOpenQibla = { openedQibla = true },
                 ),
             )
         }
+        composeRule.onNodeWithTag(UiTags.SWITCH_HOME).assertExists()
         composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
         composeRule.onNodeWithTag(UiTags.HOME_SETTINGS).assertExists()
         composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).assertDoesNotExist()
 
         composeRule.runOnUiThread { qiblaEnabled = true }
-        // Single chevron button remains the only switcher; Qibla is reached
-        // by cycling through it (Home -> Dashboard -> Qibla).
-        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
+        composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).performClick()
+        assertTrue(openedQibla)
     }
 
     @Test
@@ -98,13 +99,16 @@ class QiblaScreenTest : ComposeFlowTest() {
             QiblaScreen(
                 onSelectPage = { selectedPage = it },
                 onOpenSettings = { openedSettings = true },
+                qiblaEnabled = true,
             )
         }
 
         composeRule.onNodeWithTag(UiTags.QIBLA_SCREEN).assertExists()
-        // On the Qibla page the single chevron button cycles back to Home.
-        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
+        composeRule.onNodeWithTag(UiTags.SWITCH_HOME).performClick()
         assertEquals(PrimaryPage.HOME, selectedPage)
+        composeRule.onNodeWithTag(UiTags.SWITCH_DASHBOARD).performClick()
+        assertEquals(PrimaryPage.DASHBOARD, selectedPage)
+        composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).assertExists()
         composeRule.onNodeWithTag(UiTags.HOME_SETTINGS).performClick()
         assertTrue(openedSettings)
         composeRule.onNodeWithTag(UiTags.QIBLA_COMPASS).assertExists()

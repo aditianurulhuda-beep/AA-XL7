@@ -2,6 +2,9 @@ package dev.caraalink.ui
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.res.Configuration
 import android.hardware.SensorManager
 import android.location.Geocoder
@@ -38,11 +41,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GeoPoint
-import dev.caraalink.sensor.isQiblaAligned
+import dev.caraalink.settings.AppSettings
+import dev.caraalink.sensor.qiblaAlignmentDeltaDegrees
 import dev.caraalink.sensor.magneticDeclinationDegrees
 import dev.caraalink.sensor.qiblaBearingDegrees
 import dev.caraalink.sensor.qiblaDistanceKm
@@ -67,6 +74,7 @@ private data class QiblaViewState(
     val cityName: String?,
 )
 
+@Suppress("InjectDispatcher")
 @Composable
 private fun rememberCityName(location: GeoPoint?, context: Context): String? {
     var cityName by remember { mutableStateOf<String?>(null) }
@@ -75,14 +83,16 @@ private fun rememberCityName(location: GeoPoint?, context: Context): String? {
         cityName = if (point == null) {
             null
         } else {
-            runCatching {
-                if (!Geocoder.isPresent()) null else {
-                    Geocoder(context, Locale.getDefault())
-                        .getFromLocation(point.latitude, point.longitude, 1)
-                        ?.firstOrNull()
-                        ?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
-                }
-            }.getOrNull()
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    if (!Geocoder.isPresent()) null else {
+                        Geocoder(context, Locale.getDefault())
+                            .getFromLocation(point.latitude, point.longitude, 1)
+                            ?.firstOrNull()
+                            ?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
+                    }
+                }.getOrNull()
+            }
         }
     }
     return cityName
@@ -94,21 +104,27 @@ private fun rememberCityName(location: GeoPoint?, context: Context): String? {
  * magnetik agar sejajar dengan Utara sejati. Jadwal sholat akan menyusul di
  * halaman yang sama memakai koordinat lokasi ini.
  */
+private const val QIBLA_ALIGN_ENTER_DEGREES = 3f
+private const val QIBLA_ALIGN_EXIT_DEGREES = 5f
+
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun QiblaScreen(
     onSelectPage: (PrimaryPage) -> Unit,
     onOpenSettings: () -> Unit,
-    qiblaEnabled: Boolean = true,
+    qiblaEnabled: Boolean,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val compassSensor = remember(context) { CompassSensor(context) }
     val locationProvider = remember(context) { GeoLocationProvider(context) }
     var hasLocationPermission by remember { mutableStateOf(GeoLocationProvider.hasLocationPermission(context)) }
+    var permissionRequested by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { _ ->
+        permissionRequested = true
         hasLocationPermission = GeoLocationProvider.hasLocationPermission(context)
         if (hasLocationPermission) locationProvider.start()
     }
@@ -142,16 +158,38 @@ fun QiblaScreen(
     }
     val bearing = location?.let { qiblaBearingDegrees(it.latitude, it.longitude) }
     val accuracy = currentAccuracy
+    val alignmentDelta = bearing?.let { qiblaAlignmentDeltaDegrees(trueHeading, it) }
+    var alignedState by remember { mutableStateOf(false) }
+    LaunchedEffect(alignmentDelta) {
+        if (alignmentDelta == null) alignedState = false
+        else alignedState = if (alignedState) {
+            alignmentDelta <= QIBLA_ALIGN_EXIT_DEGREES
+        } else {
+            alignmentDelta <= QIBLA_ALIGN_ENTER_DEGREES
+        }
+    }
     val state = QiblaViewState(
         trueHeadingDegrees = trueHeading,
         bearingDegrees = bearing,
         distanceKm = location?.let { qiblaDistanceKm(it.latitude, it.longitude) },
-        aligned = bearing != null && isQiblaAligned(trueHeading, bearing),
+        aligned = alignedState,
         lowAccuracy = accuracy != null && accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW,
         isLiveLocation = isLiveLocation,
         hasLocationPermission = hasLocationPermission,
         cityName = cityName,
     )
+
+    val activity = context as? android.app.Activity
+    val permanentlyDenied = !hasLocationPermission && permissionRequested && activity != null &&
+        !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_FINE_LOCATION) &&
+        !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_COARSE_LOCATION)
+    val onOpenAppSettings: () -> Unit = {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
 
     PrimaryPageScaffold(
         activePage = PrimaryPage.QIBLA,
@@ -162,6 +200,7 @@ fun QiblaScreen(
         QiblaContent(
             state = state,
             onGrantPermission = {
+                permissionRequested = true
                 permissionLauncher.launch(
                     arrayOf(
                         Manifest.permission.ACCESS_FINE_LOCATION,
@@ -169,6 +208,8 @@ fun QiblaScreen(
                     ),
                 )
             },
+            permanentlyDenied = permanentlyDenied,
+            onOpenAppSettings = onOpenAppSettings,
         )
     }
 }
@@ -208,7 +249,12 @@ private fun QiblaSensorsEffect(
 }
 
 @Composable
-private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
+private fun QiblaContent(
+    state: QiblaViewState,
+    onGrantPermission: () -> Unit,
+    permanentlyDenied: Boolean = false,
+    onOpenAppSettings: () -> Unit = {},
+) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val compassSize = (if (isLandscape) LANDSCAPE_COMPASS_SIZE_DP else PORTRAIT_COMPASS_SIZE_DP).dp
     if (isLandscape) {
@@ -235,7 +281,7 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
                 }
                 Spacer(Modifier.weight(1f))
                 DashGroup {
-                    QiblaReadout(state, onGrantPermission)
+                    QiblaReadout(state, onGrantPermission, permanentlyDenied, onOpenAppSettings)
                 }
             }
             Column(
@@ -249,6 +295,7 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
                     qiblaBearingDegrees = state.bearingDegrees,
                     tag = UiTags.QIBLA_COMPASS,
                     simpleCompass = true,
+                    qiblaAligned = state.aligned,
                 )
             }
         }
@@ -291,7 +338,7 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             DashGroup {
-                QiblaReadout(state, onGrantPermission)
+                QiblaReadout(state, onGrantPermission, permanentlyDenied, onOpenAppSettings)
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -299,7 +346,13 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
 }
 
 @Composable
-private fun QiblaReadout(state: QiblaViewState, onGrantPermission: () -> Unit) {
+private fun QiblaReadout(
+    state: QiblaViewState,
+    onGrantPermission: () -> Unit,
+    permanentlyDenied: Boolean = false,
+    onOpenAppSettings: () -> Unit = {},
+) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier.padding(16.dp).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -308,15 +361,22 @@ private fun QiblaReadout(state: QiblaViewState, onGrantPermission: () -> Unit) {
         val bearing = state.bearingDegrees
         val distanceKm = state.distanceKm
         if (bearing != null && distanceKm != null) {
+            val lang = AppSettings.effectiveLanguage(context)
+            val locale = if (lang.isBlank()) {
+                Locale.getDefault()
+            } else {
+                Locale.forLanguageTag(if (lang == "in") "id" else lang)
+            }
             val parts = buildList {
                 state.cityName?.let { add(it) }
                 add(
                     stringResource(
                         R.string.qibla_summary,
                         bearing.toInt(),
-                        NumberFormat.getIntegerInstance().format(distanceKm.roundToInt()),
+                        NumberFormat.getIntegerInstance(locale).format(distanceKm.roundToInt()),
                     ),
                 )
+                if (state.aligned) add(stringResource(R.string.qibla_aligned))
                 if (!state.isLiveLocation) add(stringResource(R.string.qibla_cached_location))
             }
             Text(
@@ -339,8 +399,14 @@ private fun QiblaReadout(state: QiblaViewState, onGrantPermission: () -> Unit) {
                 color = Dash.muted,
                 textAlign = TextAlign.Center,
             )
-            Button(onClick = onGrantPermission) {
-                Text(stringResource(R.string.qibla_location_grant))
+            if (permanentlyDenied) {
+                Button(onClick = onOpenAppSettings) {
+                    Text(stringResource(R.string.settings_open_app_settings))
+                }
+            } else {
+                Button(onClick = onGrantPermission) {
+                    Text(stringResource(R.string.qibla_location_grant))
+                }
             }
         }
     }

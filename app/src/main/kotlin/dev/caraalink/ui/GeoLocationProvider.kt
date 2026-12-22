@@ -56,14 +56,14 @@ class GeoLocationProvider(private val context: Context) {
                 .build()
             val locationCallback = object : LocationCallback() {
                 override fun onLocationResult(result: LocationResult) {
-                    result.lastLocation?.let { onFix(it.latitude, it.longitude) }
+                    result.lastLocation?.let { onFix(it.latitude, it.longitude, it.accuracy) }
                 }
             }
             callback = locationCallback
             registered = true
             runCatching {
                 client.lastLocation.addOnSuccessListener { loc ->
-                    if (loc != null) onFix(loc.latitude, loc.longitude)
+                    if (loc != null && registered) onFix(loc.latitude, loc.longitude, loc.accuracy)
                 }
                 client.requestLocationUpdates(request, context.mainExecutor, locationCallback)
                     .addOnFailureListener { error ->
@@ -82,23 +82,24 @@ class GeoLocationProvider(private val context: Context) {
     }
 
     fun stop() {
+        registered = false
         callback?.let { cb ->
             runCatching { fusedClient?.removeLocationUpdates(cb) }
                 .onFailure { Log.w(TAG, "removeLocationUpdates failed", it) }
         }
         callback = null
-        registered = false
         _hasLiveFix.value = false
     }
 
-    private fun onFix(latitude: Double, longitude: Double) {
+    private fun onFix(latitude: Double, longitude: Double, accuracyMeters: Float) {
+        if (!registered) return
         val point = GeoPoint(latitude, longitude)
         _location.value = point
         _hasLiveFix.value = true
-        persistIfMoved(point)
+        persistIfMoved(point, accuracyMeters)
     }
 
-    private fun persistIfMoved(point: GeoPoint) {
+    private fun persistIfMoved(point: GeoPoint, accuracyMeters: Float) {
         val previous = lastSaved
         if (previous != null &&
             abs(previous.latitude - point.latitude) < PERSIST_DELTA_DEGREES &&
@@ -107,7 +108,7 @@ class GeoLocationProvider(private val context: Context) {
             return
         }
         lastSaved = point
-        QiblaSettings.setLastKnownLocation(context, point)
+        QiblaSettings.setLastKnownLocation(context, point, accuracyMeters)
     }
 
     companion object {

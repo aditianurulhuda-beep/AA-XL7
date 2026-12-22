@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
@@ -32,37 +35,83 @@ data class PrimaryModeActions(
     val onOpenQibla: () -> Unit = {},
 )
 
-/**
- * Satu tombol chevron yang berputar antar mode utama: Home -> Dashboard ->
- * Qibla (hanya bila toggle Qibla aktif) -> Home. Qibla hanya muncul
- * di siklus bila [qiblaEnabled] true.
- */
+/** Switcher 2 atau 3 mode di top bar: Qibla hanya muncul bila toggle aktif. */
 @Composable
 internal fun PrimaryModeSwitcher(
     activePage: PrimaryPage,
     qiblaEnabled: Boolean,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {
-    val nextPage = when (activePage) {
-        PrimaryPage.HOME -> PrimaryPage.DASHBOARD
-        PrimaryPage.DASHBOARD -> if (qiblaEnabled) PrimaryPage.QIBLA else PrimaryPage.HOME
-        PrimaryPage.QIBLA -> PrimaryPage.HOME
-    }
-    val contentDescription = when (nextPage) {
-        PrimaryPage.HOME -> stringResource(R.string.home_back_to_home)
-        PrimaryPage.DASHBOARD -> stringResource(R.string.home_open_connected)
-        PrimaryPage.QIBLA -> stringResource(R.string.switch_qibla)
-    }
-    OutlinedIconButton(
-        onClick = { onSelectPage(nextPage) },
-        modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
-        border = BorderStroke(1.dp, Dash.teal),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = contentDescription,
-            tint = Dash.teal,
+        // HOME_OPEN_CONNECTED tetap menjadi tag tombol Home <-> Dasbor yang
+        // dipakai tes alur existing: di Home ada di tombol Dasbor, di Dasbor
+        // ada di tombol Home.
+        val homeTag = if (activePage == PrimaryPage.DASHBOARD) {
+            UiTags.HOME_OPEN_CONNECTED
+        } else {
+            UiTags.SWITCH_HOME
+        }
+        val homeDescription = stringResource(
+            if (activePage == PrimaryPage.DASHBOARD) R.string.home_back_to_home else R.string.switch_home,
         )
+        ModeIconButton(
+            selected = activePage == PrimaryPage.HOME,
+            tag = homeTag,
+            contentDescription = homeDescription,
+            onClick = { onSelectPage(PrimaryPage.HOME) },
+        ) {
+            Icon(Icons.Rounded.Home, contentDescription = it, tint = Dash.teal)
+        }
+        val dashboardTag = if (activePage == PrimaryPage.HOME) {
+            UiTags.HOME_OPEN_CONNECTED
+        } else {
+            UiTags.SWITCH_DASHBOARD
+        }
+        val dashboardDescription = stringResource(
+            if (activePage == PrimaryPage.HOME) R.string.home_open_connected else R.string.switch_dashboard,
+        )
+        ModeIconButton(
+            selected = activePage == PrimaryPage.DASHBOARD,
+            tag = dashboardTag,
+            contentDescription = dashboardDescription,
+            onClick = { onSelectPage(PrimaryPage.DASHBOARD) },
+        ) {
+            Icon(painterResource(R.drawable.ic_launcher_foreground), contentDescription = it, tint = Dash.teal)
+        }
+        if (qiblaEnabled) {
+            val qiblaDescription = stringResource(R.string.switch_qibla)
+            ModeIconButton(
+                selected = activePage == PrimaryPage.QIBLA,
+                tag = UiTags.SWITCH_QIBLA,
+                contentDescription = qiblaDescription,
+                onClick = { onSelectPage(PrimaryPage.QIBLA) },
+            ) {
+                Icon(painterResource(R.drawable.ic_qibla), contentDescription = it, tint = Dash.teal)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeIconButton(
+    selected: Boolean,
+    tag: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+    icon: @Composable (String) -> Unit,
+) {
+    OutlinedIconButton(
+        onClick = onClick,
+        modifier = Modifier.testTag(tag),
+        border = BorderStroke(1.dp, if (selected) Dash.teal else MaterialTheme.colorScheme.outlineVariant),
+        colors = IconButtonDefaults.outlinedIconButtonColors(
+            containerColor = if (selected) Dash.teal.copy(alpha = 0.18f) else Color.Transparent,
+        ),
+    ) {
+        icon(contentDescription)
     }
 }
 
