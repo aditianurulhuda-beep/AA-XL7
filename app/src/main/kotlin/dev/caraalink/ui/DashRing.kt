@@ -2,7 +2,6 @@ package dev.caraalink.ui
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -11,9 +10,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,15 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -55,15 +48,10 @@ import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
 
 // Status ring styling constants (keep detekt MagicNumber happy).
-private val RING_BEZEL_DIAMETER = 216.dp
 private val RING_INSET = 28.dp
 private val RING_STROKE_WIDTH = 11.dp
-private val RING_BEZEL_BORDER_WIDTH = 2.dp
 private const val RING_GLOW_ALPHA = 0.35f
 private const val RING_PULSE_HALF_MS = 600
-private const val RING_PRESS_MS = 90
-private const val RING_PRESS_SCALE = 0.96f
-private const val RING_REST_SCALE = 1f
 private const val RING_FULL_SWEEP_DEGREES = 360f
 private const val RING_GLOW_OUTER_STROKE_SCALE = 3.2f
 private const val RING_GLOW_INNER_STROKE_SCALE = 1.9f
@@ -85,50 +73,11 @@ fun StatusRing(
     )
     val searchingColor = lerp(Dash.alert, Dash.ringPulse, pulse)
     val connectingColor = lerp(Dash.ringPulse, Dash.success, pulse)
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        if (pressed) RING_PRESS_SCALE else RING_REST_SCALE,
-        animationSpec = tween(RING_PRESS_MS),
-        label = "press",
-    )
-    val haptic = LocalHapticFeedback.current
     val arcColor = ringArcColor(mode, searchingColor, connectingColor)
     val labelColor = ringLabelColor(mode)
-    Box(
-        modifier = modifier
-            .size(RING_BEZEL_DIAMETER)
-            .background(
-                Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
-                CircleShape
-            )
-            .border(
-                BorderStroke(
-                    RING_BEZEL_BORDER_WIDTH,
-                    Brush.linearGradient(listOf(Dash.ringBorder1, Dash.ringBorder2, Dash.ringBorder1))
-                ),
-                CircleShape
-            )
-            .clip(CircleShape)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onClick.invoke()
-                        },
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-        contentAlignment = Alignment.Center
+    DashboardRing(
+        modifier = modifier,
+        onClick = onClick,
     ) {
         StatusRingCanvas(arcColor)
         StatusRingLabel(icon, label, labelColor)
@@ -205,7 +154,7 @@ private fun ringLabelColor(mode: RingMode): Color = when (mode) {
     RingMode.ALERT -> Dash.alert
     RingMode.SEARCHING -> Dash.alert
     RingMode.CONNECTING -> Dash.success
-    RingMode.FULL -> Dash.alert
+    RingMode.FULL -> Dash.success
 }
 
 
@@ -242,15 +191,6 @@ fun SpeedometerRing(
         speedDescription
     }
 
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        if (pressed) RING_PRESS_SCALE else RING_REST_SCALE,
-        animationSpec = tween(RING_PRESS_MS),
-        label = "press",
-    )
-    val haptic = LocalHapticFeedback.current
-
     // Arc color based on speed: purple < 43, amber 43-100, red > 100
     val arcColor = when (speedBand(displaySpeed)) {
         SpeedBand.LOW -> Dash.purple
@@ -258,41 +198,10 @@ fun SpeedometerRing(
         SpeedBand.RED -> Dash.alert
     }
 
-    Box(
+    DashboardRing(
         modifier = modifier
-            .size(RING_BEZEL_DIAMETER)
-            .semantics { this.contentDescription = ringDescription }
-            .background(
-                Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
-                CircleShape
-            )
-            .border(
-                BorderStroke(
-                    RING_BEZEL_BORDER_WIDTH,
-                    Brush.linearGradient(listOf(Dash.ringBorder1, Dash.ringBorder2, Dash.ringBorder1))
-                ),
-                CircleShape
-            )
-            .clip(CircleShape)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onClick.invoke()
-                        },
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-        contentAlignment = Alignment.Center
+            .semantics { this.contentDescription = ringDescription },
+        onClick = onClick,
     ) {
         SpeedometerCanvas(displaySpeed, arcColor)
         SpeedometerLabel(displaySpeed)

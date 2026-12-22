@@ -240,5 +240,5 @@ private fun ConnectedSpeedometerColumn(
 }
 
 private val PORTRAIT_CIRCLE_SIZE = 200.dp
-private val LANDSCAPE_CIRCLE_SIZE = 200.dp
+private val LANDSCAPE_CIRCLE_SIZE = 260.dp
 private val INDICATOR_GAP = 24.dp

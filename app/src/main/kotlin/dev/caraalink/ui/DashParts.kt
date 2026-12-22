@@ -280,3 +280,79 @@ fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
         content = content,
     )
 }
+
+// ==================== Dashboard Ring (shared shell) ====================
+
+/** Outer shell shared by every dashboard ring: metal bezel background,
+ * gradient border, circle clip, press-down scale animation, long-press
+ * haptic, and click handling. Only the inner [content] differs between
+ * the status ring, the speedometer ring, and the dots speedometer.
+ */
+@Composable
+fun DashboardRing(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        if (pressed) RING_PRESS_SCALE else RING_REST_SCALE,
+        animationSpec = tween(RING_PRESS_MS),
+        label = "press",
+    )
+    val haptic = LocalHapticFeedback.current
+
+    Box(
+        modifier = modifier
+            .size(RING_BEZEL_DIAMETER)
+            .background(
+                Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
+                CircleShape,
+            )
+            .border(
+                BorderStroke(
+                    RING_BEZEL_BORDER_WIDTH,
+                    Brush.linearGradient(listOf(Dash.ringBorder1, Dash.ringBorder2, Dash.ringBorder1)),
+                ),
+                CircleShape,
+            )
+            .clip(CircleShape)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onClick.invoke()
+                        },
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+/** Diameter of every dashboard ring (status, speedometer, dots). */
+internal val RING_BEZEL_DIAMETER = 216.dp
+
+/** Border width of every dashboard ring. */
+internal val RING_BEZEL_BORDER_WIDTH = 2.dp
+
+/** Press-down scale when the ring is tapped. */
+internal const val RING_PRESS_SCALE = 0.96f
+
+/** Resting scale of the ring. */
+internal const val RING_REST_SCALE = 1f
+
+/** Press animation duration in ms. */
+internal const val RING_PRESS_MS = 90
