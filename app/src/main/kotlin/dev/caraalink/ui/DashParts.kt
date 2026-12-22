@@ -65,6 +65,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import dev.aditixl7.R
 import dev.caraalink.ui.theme.Dash
@@ -289,8 +290,9 @@ fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
  * the status ring, the speedometer ring, and the dots speedometer.
  */
 @Composable
-fun DashboardRing(
+internal fun DashboardRing(
     modifier: Modifier = Modifier,
+    size: Dp = RING_BEZEL_DIAMETER,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -305,7 +307,7 @@ fun DashboardRing(
 
     Box(
         modifier = modifier
-            .size(RING_BEZEL_DIAMETER)
+            .size(size)
             .background(
                 Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
                 CircleShape,

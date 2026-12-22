@@ -2,6 +2,9 @@ package dev.caraalink.ui
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
@@ -16,7 +19,11 @@ internal const val CONNECT_COMMAND_TTL_MS = 120_000L
 internal fun shouldHonorConnectCommand(ageMs: Long, ttlMs: Long = CONNECT_COMMAND_TTL_MS): Boolean =
     ageMs in 0..ttlMs
 
-/** Wireless phases during which a deep-link CONNECT must be dropped, not queued. */
+/** Wireless phases during which a deep-link CONNECT must be dropped, not queued.
+ *
+ * Also backs the auto-start busy check in [HomeAutoStart], so a CONNECT that
+ * arrives while the wireless link is busy is held off until the link settles.
+ */
 internal val CONNECT_BUSY_PHASES = setOf(
     WirelessPhase.SEARCHING,
     WirelessPhase.CONNECTING,
@@ -63,11 +70,11 @@ internal fun stopLink(context: Context, keepAa: Boolean = false) {
 
 /** True when BLUETOOTH_CONNECT can be checked/granted (API 31+). Below API 31 it is treated as granted. */
 internal fun hasBluetoothConnect(context: Context): Boolean =
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-        androidx.core.content.ContextCompat.checkSelfPermission(
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        ContextCompat.checkSelfPermission(
             context,
             android.Manifest.permission.BLUETOOTH_CONNECT,
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) == PackageManager.PERMISSION_GRANTED
     } else {
         true
     }
