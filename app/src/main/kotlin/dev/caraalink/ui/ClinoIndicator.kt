@@ -1,6 +1,8 @@
 package dev.caraalink.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -82,6 +86,7 @@ private const val CLINO_PITCH_WARN_MAX_DEG = 25f
 private val CLINO_ZONE_STROKE_DP = 6.dp
 private val CLINO_NORMAL_RING_STROKE_DP = CLINO_ZONE_STROKE_DP * 2f / 3f
 private val CLINO_DANGER_RING_STROKE_DP = CLINO_ZONE_STROKE_DP * 4f / 3f
+private val CLINO_READOUT_SCRIM = Color(0x66000000)
 
 internal enum class ClinoZone { NORMAL, WARNING, DANGER }
 
@@ -121,7 +126,6 @@ private fun ClinoCanvas(
     safeTiltLr: Float,
     safeTiltFb: Float,
     ringColor: Color,
-    size: Dp,
     zone: ClinoZone,
 ) {
     val ringStroke = when (zone) {
@@ -132,17 +136,7 @@ private fun ClinoCanvas(
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
-        // Ring zona peringatan (stroke circle di dalam canvas, seukuran node).
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokePx = ringStroke.toPx()
-            drawCircle(
-                color = ringColor,
-                center = Offset(this.size.width / 2f, this.size.height / 2f),
-                radius = this.size.width / 2f - strokePx / 2f,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round),
-            )
-        }
-        // Cakram clino (di atas ring zona).
+        // Cakram clino.
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -161,9 +155,6 @@ private fun ClinoCanvas(
             val yellow = Color(AIRCRAFT_YELLOW)
             val black = Color.Black
             val bezel = Color(BEZEL_COLOR)
-
-            // Bezel ring
-            drawCircle(color = bezel, style = Stroke(width = w * BEZEL_STROKE_RATIO))
 
             val pitchOffset = (safeTiltFb / MAX_TILT_DEGREES) * (h * PITCH_OFFSET_RATIO)
 
@@ -205,6 +196,9 @@ private fun ClinoCanvas(
                     // No text labels to keep drawing light.
                 }
             }
+
+            // Bezel ring (drawn after sky/ground so it stays visible).
+            drawCircle(color = bezel, style = Stroke(width = w * BEZEL_STROKE_RATIO))
 
             // Aircraft symbol (fixed, thin and elongated, yellow)
             val wingHalf = w * AIRCRAFT_WING_HALF_RATIO
@@ -271,6 +265,16 @@ private fun ClinoCanvas(
                 center = Offset(ballX, pillTop + pillH / 2f),
             )
         }
+        // Ring zona peringatan (overlay di atas cakram, agar tetap terlihat).
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokePx = ringStroke.toPx()
+            drawCircle(
+                color = ringColor,
+                center = Offset(this.size.width / 2f, this.size.height / 2f),
+                radius = this.size.width / 2f - strokePx / 2f,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round),
+            )
+        }
     }
 }
 
@@ -284,7 +288,9 @@ private fun ClinoReadout(
     pitchColor: Color,
 ) {
     Row(
-        modifier = modifier,
+        modifier = modifier
+            .background(CLINO_READOUT_SCRIM, RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -334,7 +340,6 @@ fun ClinoIndicator(
             safeTiltLr = safeTiltLr,
             safeTiltFb = safeTiltFb,
             ringColor = ringColor,
-            size = size,
             zone = zone,
         )
         if (zone == ClinoZone.DANGER) {
@@ -342,7 +347,10 @@ fun ClinoIndicator(
                 text = "!",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = ringColor,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 4.dp)
+                    .semantics { contentDescription = "Danger" },
             )
         }
         ClinoReadout(
