@@ -30,6 +30,7 @@ import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.settings.prefs
@@ -40,6 +41,9 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.ConnectCommand
 import dev.caraalink.ui.HomeConnectedPage
 import dev.caraalink.ui.HomeScreen
+import dev.caraalink.ui.PrimaryModeActions
+import dev.caraalink.ui.PrimaryPage
+import dev.caraalink.ui.QiblaScreen
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.AutoCloseOnConnect
@@ -65,41 +69,66 @@ import android.graphics.Color
 import android.os.SystemClock
 import androidx.activity.SystemBarStyle
 
-enum class Screen { SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS }
+enum class Screen { SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS, QIBLA }
 
+private val PRIMARY_SCREENS = setOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA)
 private val SETTINGS_BACK_SCREENS = setOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS)
 
 /**
  * Where Back from [screen] lands and whether the "came from Settings"
  * flag survives it: the Settings sub-pages return to Settings keeping
- * the flag; everything else (Changelog included -- it is reached via
+ * the flag; Settings itself returns to whichever primary screen opened it
+ * ([settingsOrigin]); everything else (Changelog included -- it is reached via
  * About but was never a Settings sub-page in this model) goes Home
  * and clears it. Pure so navigation can be characterized without an
  * Activity.
  */
 internal data class BackContext(
     val fromSettings: Boolean,
-    val fromDashboard: Boolean,
+    val settingsOrigin: Screen,
 )
 
 /**
  * Where Back from [screen] lands. [fromSettings] is true while inside a
  * Settings sub-page (Help/About/DeveloperTools) so Back returns to Settings.
- * [fromDashboard] is true when Settings was opened from the connected
- * dashboard, so Back returns there instead of Home.
+ * [settingsOrigin] is the primary screen Settings was opened from, so Back
+ * from Settings returns to Home, Dashboard or Qibla.
  */
 internal fun backDestination(
     fromSettings: Boolean,
     screen: Screen,
-    fromDashboard: Boolean = false,
+    settingsOrigin: Screen = Screen.HOME,
 ): Pair<Screen, Boolean> =
     if (fromSettings && screen in SETTINGS_BACK_SCREENS) {
         Screen.SETTINGS to true
-    } else if (screen == Screen.SETTINGS && fromDashboard) {
-        Screen.HOME_CONNECTED to false
+    } else if (screen == Screen.SETTINGS && settingsOrigin in PRIMARY_SCREENS) {
+        settingsOrigin to false
     } else {
         Screen.HOME to false
     }
+
+/** Dependencies passed from [MainActivity.MainContent] to the screen router. */
+private data class MainNavigationArgs(
+    val activity: MainActivity,
+    val screen: Screen,
+    val backContext: BackContext,
+    val connection: ConnectionSnapshot,
+    val qiblaEnabled: Boolean,
+    val onQiblaEnabledChange: (Boolean) -> Unit,
+    val onScreenChange: (Screen, Boolean) -> Unit,
+)
+
+private fun primaryScreen(page: PrimaryPage): Screen = when (page) {
+    PrimaryPage.HOME -> Screen.HOME
+    PrimaryPage.DASHBOARD -> Screen.HOME_CONNECTED
+    PrimaryPage.QIBLA -> Screen.QIBLA
+}
+
+private fun settingsScreen(destination: SettingsDestination): Screen = when (destination) {
+    SettingsDestination.HELP -> Screen.HELP
+    SettingsDestination.ABOUT -> Screen.ABOUT
+    SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
+}
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
@@ -182,14 +211,26 @@ class MainActivity : AppCompatActivity() {
             AutoCloseOnConnect(activity)
             var screen by rememberSaveable { mutableStateOf(firstScreen) }
             var fromSettings by rememberSaveable { mutableStateOf(false) }
-            var settingsOpenedFromDashboard by rememberSaveable { mutableStateOf(false) }
+            var settingsOrigin by rememberSaveable { mutableStateOf(Screen.HOME) }
+            var qiblaEnabled by remember { mutableStateOf(QiblaSettings.enabled(activity)) }
             val onScreenChange: (Screen, Boolean) -> Unit = { destination, staysFromSettings ->
                 if (destination == Screen.SETTINGS) {
-                    settingsOpenedFromDashboard = screen == Screen.HOME_CONNECTED
+                    settingsOrigin = screen
                 }
                 uiLog.log("navigate: ${screen.name} -> ${destination.name} fromSettings=$staysFromSettings")
                 screen = destination
                 fromSettings = staysFromSettings
+            }
+            // Toggle off while Settings was opened from Qibla: Back must not
+            // return to a now-disabled Qibla page.
+            val onQiblaEnabledChange: (Boolean) -> Unit = { enabled ->
+                qiblaEnabled = enabled
+                if (!enabled && settingsOrigin == Screen.QIBLA) settingsOrigin = Screen.HOME
+            }
+            LaunchedEffect(qiblaEnabled, screen) {
+                if (!qiblaEnabled && screen == Screen.QIBLA) {
+                    onScreenChange(Screen.HOME, false)
+                }
             }
             val whatsNewNote = remember {
                 val launchedByCarFlag = launchedByCar(activity.intent)
@@ -208,21 +249,25 @@ class MainActivity : AppCompatActivity() {
                 val (destination, staysFromSettings) = backDestination(
                     fromSettings,
                     screen,
-                    settingsOpenedFromDashboard,
+                    settingsOrigin,
                 )
                 onScreenChange(destination, staysFromSettings)
             }
-            // Home and the connected dashboard are siblings: system Back on either
-            // minimizes the app instead of navigating between them. In-app toggles
-            // (the dashboard chevron) still use back() to switch.
-            val isRootScreen = screen == Screen.HOME || screen == Screen.SETUP || screen == Screen.HOME_CONNECTED
+            // Home, dashboard and Qibla are root siblings: system Back on any
+            // of them minimizes the app instead of navigating between them.
+            // In-app switcher buttons still use onScreenChange to switch modes.
+            val isRootScreen = screen in PRIMARY_SCREENS || screen == Screen.SETUP
             BackHandler(enabled = !isRootScreen) { back() }
             MainNavigation(
-                activity = activity,
-                screen = screen,
-                backContext = BackContext(fromSettings, settingsOpenedFromDashboard),
-                connection = connection,
-                onScreenChange = onScreenChange,
+                MainNavigationArgs(
+                    activity = activity,
+                    screen = screen,
+                    backContext = BackContext(fromSettings, settingsOrigin),
+                    connection = connection,
+                    qiblaEnabled = qiblaEnabled,
+                    onQiblaEnabledChange = onQiblaEnabledChange,
+                    onScreenChange = onScreenChange,
+                ),
             )
             if (showWhatsNew && whatsNewNote != null) {
                 WhatsNewDialog(
@@ -242,29 +287,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     @Composable
-    private fun MainNavigation(
-        activity: MainActivity,
-        screen: Screen,
-        backContext: BackContext,
-        connection: ConnectionSnapshot,
-        onScreenChange: (Screen, Boolean) -> Unit,
-    ) {
+    private fun MainNavigation(args: MainNavigationArgs) {
+        val activity = args.activity
+        val screen = args.screen
+        val backContext = args.backContext
+        val connection = args.connection
+        val qiblaEnabled = args.qiblaEnabled
+        val onQiblaEnabledChange = args.onQiblaEnabledChange
+        val onScreenChange = args.onScreenChange
         val back = {
             val (destination, staysFromSettings) = backDestination(
                 backContext.fromSettings,
                 screen,
-                backContext.fromDashboard,
+                backContext.settingsOrigin,
             )
             onScreenChange(destination, staysFromSettings)
         }
+        val primaryActions = PrimaryModeActions(
+            onOpenDashboard = { onScreenChange(Screen.HOME_CONNECTED, false) },
+            qiblaEnabled = qiblaEnabled,
+            onOpenQibla = { onScreenChange(Screen.QIBLA, false) },
+        )
         when (screen) {
             Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME, false) }, activity = activity)
             Screen.HOME -> HomeScreen(
-                onOpenSettings = {
-                    onScreenChange(Screen.SETTINGS, false)
-                },
+                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
                 onPermissionsRevoked = { onScreenChange(Screen.SETUP, false) },
-                onOpenHomeConnected = { onScreenChange(Screen.HOME_CONNECTED, false) },
+                primaryModeActions = primaryActions,
                 connectCommand = ConnectCommand(
                     requested = activity.connectCommandRequested.value,
                     atMs = activity.connectCommandRequestedAtMs.longValue,
@@ -273,29 +322,20 @@ class MainActivity : AppCompatActivity() {
             )
             Screen.HOME_CONNECTED -> HomeConnectedPage(
                 connection = connection,
-                onBack = back,
-                onOpenSettings = {
-                    onScreenChange(Screen.SETTINGS, false)
-                },
+                onBack = { onScreenChange(Screen.HOME, false) },
+                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
+                primaryModeActions = primaryActions,
             )
             Screen.SETTINGS -> SettingsScreen(
                 activity = activity,
                 onBack = back,
-                onNavigateDestination = { destination ->
-                    onScreenChange(
-                        when (destination) {
-                            SettingsDestination.HELP -> Screen.HELP
-                            SettingsDestination.ABOUT -> Screen.ABOUT
-                            SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
-                        },
-                        true,
-                    )
-                },
+                onNavigateDestination = { onScreenChange(settingsScreen(it), true) },
                 onLanguageChange = { lang ->
                     activity.uiLog.log("language changed to $lang")
                     AppSettings.setAppLanguage(activity, lang)
                     activity.recreate()
                 },
+                onQiblaEnabledChange = onQiblaEnabledChange,
             )
             Screen.HELP -> HelpScreen(
                 onBack = back,
@@ -307,6 +347,11 @@ class MainActivity : AppCompatActivity() {
             )
             Screen.CHANGELOG -> ChangelogScreen(onBack = back)
             Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
+            Screen.QIBLA -> QiblaScreen(
+                onSelectPage = { onScreenChange(primaryScreen(it), false) },
+                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
+                qiblaEnabled = qiblaEnabled,
+            )
         }
     }
 

@@ -163,14 +163,15 @@ fun Byline(modifier: Modifier = Modifier) {
     )
 }
 
-/** "AA BRIDGE" wordmark with the settings gear and the dashboard toggle
- *  chevron on the right. Both right-side actions share the same Row so they
- *  stay perfectly aligned vertically. */
+/** "AA BRIDGE" wordmark with a 2- or 3-mode switcher and the settings gear
+ *  on the right. Both right-side groups share the same Row so they stay
+ *  perfectly aligned vertically. */
 @Composable
 fun DashTopBar(
+    activePage: PrimaryPage,
+    qiblaEnabled: Boolean,
     onOpenSettings: () -> Unit,
-    onOpenConnected: (() -> Unit)? = null,
-    toggleContentDescriptionRes: Int = R.string.home_open_connected,
+    onSelectPage: (PrimaryPage) -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(
@@ -186,18 +187,20 @@ fun DashTopBar(
                 Wordmark()
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PrimaryModeSwitcher(
+                activePage = activePage,
+                qiblaEnabled = qiblaEnabled,
+                onSelectPage = onSelectPage,
+            )
             OutlinedIconButton(
                 onClick = onOpenSettings,
-                modifier = Modifier.padding(8.dp).testTag(UiTags.HOME_SETTINGS),
+                modifier = Modifier.testTag(UiTags.HOME_SETTINGS),
             ) {
                 Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
-            }
-            if (onOpenConnected != null) {
-                DashboardToggleButton(
-                    onClick = onOpenConnected,
-                    contentDescriptionRes = toggleContentDescriptionRes,
-                )
             }
         }
     }

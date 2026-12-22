@@ -6,8 +6,10 @@ import org.junit.Test
 /**
  * Characterization of back behaviour: Help/About/DeveloperTools
  * reachable from Settings return there (keeping the flag); Settings
- * opened from the connected dashboard returns there; everything else
- * -- Changelog included -- goes Home and clears it.
+ * returns to whichever primary screen opened it (Home, Dashboard or
+ * Qibla); everything else -- Changelog included -- goes Home and
+ * clears it. Home, Dashboard and Qibla are root siblings handled by
+ * the activity's BackHandler (system Back minimizes).
  */
 class BackDestinationTest {
 
@@ -34,6 +36,21 @@ class BackDestinationTest {
     }
 
     @Test
+    fun settingsReturnsToItsOriginPrimaryScreen() {
+        for (origin in listOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA)) {
+            assertEquals(
+                "settingsOrigin=$origin",
+                origin to false,
+                backDestination(fromSettings = false, screen = Screen.SETTINGS, settingsOrigin = origin),
+            )
+        }
+        assertEquals(
+            Screen.HOME to false,
+            backDestination(fromSettings = false, screen = Screen.SETTINGS),
+        )
+    }
+
+    @Test
     fun changelogAlwaysGoesHomeAndClearsTheFlag() {
         // Reached from About (which sets fromSettings), but was never a
         // Settings sub-page in the old when: Back lands on Home.
@@ -55,18 +72,13 @@ class BackDestinationTest {
                 backDestination(fromSettings = false, screen = screen),
             )
         }
-        // Settings opened from Home still goes Home.
-        assertEquals(Screen.HOME to false, backDestination(fromSettings = false, screen = Screen.SETTINGS))
-        // Settings opened from the connected dashboard returns there.
-        assertEquals(
-            Screen.HOME_CONNECTED to false,
-            backDestination(fromSettings = false, screen = Screen.SETTINGS, fromDashboard = true),
-        )
     }
 
     @Test
-    fun connectedDashboardBackGoesHomeAndClearsFlag() {
-        assertEquals(Screen.HOME to false, backDestination(fromSettings = true, screen = Screen.HOME_CONNECTED))
-        assertEquals(Screen.HOME to false, backDestination(fromSettings = false, screen = Screen.HOME_CONNECTED))
+    fun primarySiblingsGoHomeAndClearFlag() {
+        for (screen in listOf(Screen.HOME_CONNECTED, Screen.QIBLA)) {
+            assertEquals(Screen.HOME to false, backDestination(fromSettings = true, screen = screen))
+            assertEquals(Screen.HOME to false, backDestination(fromSettings = false, screen = screen))
+        }
     }
 }

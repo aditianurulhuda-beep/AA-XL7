@@ -225,8 +225,25 @@
     <string name="widget_searching">Searching…</string>
 
     <!-- Home Connected screen: gyro & compass labels -->
-    <string name="compass_unit">degrees</string>
     <string name="clino_roll_label">Roll</string>
     <string name="clino_pitch_label">Pitch</string>
     <string name="clino_danger_marker">Danger</string>
+
+    <!-- Qibla feature & page -->
+    <string name="settings_section_features">Features</string>
+    <string name="switch_home">Home</string>
+    <string name="switch_dashboard">Dashboard</string>
+    <string name="switch_qibla">Qibla</string>
+    <string name="settings_qibla_title">Qibla &amp; Prayer Times</string>
+    <string name="settings_qibla_supporting">Add the Qibla page to the top bar</string>
+    <string name="qibla_marker">Qibla direction marker</string>
+    <string name="qibla_summary">%1$d° · %2$s km to the Ka\'bah</string>
+    <string name="qibla_aligned">Facing the Qibla</string>
+    <string name="qibla_cached_location">Using last known location</string>
+    <string name="qibla_location_permission">Location permission is needed to calculate the Qibla direction.</string>
+    <string name="qibla_location_grant">Allow location</string>
+    <string name="qibla_location_waiting">Looking for your location…</string>
+    <string name="qibla_calibrate">Compass needs calibration — move the phone in a figure 8, away from metal or magnets.</string>
+    <string name="qibla_prayer_times_title">Prayer Times</string>
+    <string name="qibla_prayer_times_soon">Coming soon — prayer times for your location will appear here.</string>
 </resources>
