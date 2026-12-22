@@ -33,8 +33,6 @@
     <string name="home_wifi_settings">Pengaturan Wi-Fi</string>
     <string name="home_send_logs">Kirim log</string>
     <string name="home_hotspot_required_body">AA XL7 membutuhkan Wi-Fi atau hotspot ponsel untuk menjangkau mobil Anda secara nirkabel. Nyalakan salah satunya, lalu ketuk Hubungkan tanpa kabel.</string>
-    <string name="home_needs_tap_title">Mulai Android Auto</string>
-    <string name="home_needs_tap_body">Servernya mati. Satu ketukan memperbaikinya.</string>
     <string name="home_connected_body">Android Auto ada di layar mobil Anda.</string>
     <string name="home_open_connected">Buka dasbor</string>
     <string name="home_back_to_home">Kembali ke beranda</string>
@@ -44,7 +42,6 @@
     <string name="settings_section_appearance">Tampilan</string>
     <string name="settings_section_connection">Koneksi</string>
     <string name="settings_section_video">Video</string>
-    <string name="settings_auto_start_head_unit">Mulai otomatis saat head unit terdeteksi</string>
     <string name="settings_car_screen_shape">Bentuk layar mobil</string>
     <string name="settings_car_screen_shape_auto">Otomatis</string>
     <string name="settings_car_screen_shape_landscape">Landscape</string>
@@ -59,7 +56,6 @@
     <string name="settings_connection_mode_auto">Otomatis</string>
     <string name="settings_connection_mode_usb">USB</string>
     <string name="settings_connection_mode_wireless">Wireless</string>
-    <string name="settings_auto_start_head_unit_desc">Mulai koneksi otomatis saat head unit ditemukan di jaringan.</string>
     <string name="settings_auto_start_car_bluetooth">Mulai otomatis saat Bluetooth mobil terhubung</string>
     <string name="settings_auto_start_car_bluetooth_desc">Mulai koneksi otomatis saat perangkat Bluetooth mobil yang diingat terhubung. (Aplikasi harus terbuka di Home/READY.)</string>
     <string name="settings_car_bluetooth_head_unit">Perangkat Bluetooth mobil</string>
@@ -77,7 +73,6 @@
     <string name="settings_audio_route_phone_direct">Ponsel memutar musik dan prompt melalui Bluetooth ke mobil</string>
     <string name="settings_mic_gain">Gain mikrofon</string>
     <string name="settings_mic_gain_summary">Atur tingkat input mikrofon untuk perintah suara dan panggilan (default: 1.0x)</string>
-    <string name="settings_close">Tutup</string>
     <string name="settings_ui_orientation">Orientasi aplikasi</string>
     <string name="settings_ui_orientation_auto">Otomatis (ikuti ponsel)</string>
     <string name="settings_ui_orientation_landscape">Lanskap</string>
@@ -115,14 +110,11 @@
     <string name="settings_forget">Lupakan</string>
     <string name="settings_updates">Cek pembaruan</string>
     <string name="settings_about">Tentang</string>
-    <string name="settings_advanced">Lanjutan</string>
     <string name="reconnecting_aa">Menghubungkan ulang Android Auto dengan pengaturan baru…</string>
     <string name="car_profiles_title">Profil mobil</string>
-    <string name="save_profile_title">Simpan pengaturan saat ini sebagai</string>
     <string name="profile_name_hint">mis. Mobil Saya</string>
     <string name="profile_load">Muat</string>
     <string name="profile_delete">Hapus</string>
-    <string name="profile_saved">Tersimpan %1$s</string>
     <string name="profile_loaded">Dimuat %1$s — menghubungkan ulang jika AA aktif</string>
     <string name="profile_deleted">Dihapus %1$s</string>
     <string name="crash_restart">Restart setelah crash: %1$s</string>
@@ -197,7 +189,6 @@
     <string name="dev_tools_share_logs">Bagikan log AA Bridge</string>
     <string name="ring_ready">Hubungkan</string>
     <string name="home_mode_label">Mode koneksi: %1$s</string>
-    <string name="home_mode_switch_hint">Ketuk untuk beralih ke %1$s</string>
     <string name="home_mode_hotspot_desc">Head unit terhubung ke hotspot HP.</string>
     <string name="home_mode_wifi_desc">HP dan head unit berada di jaringan Wi-Fi yang sama.</string>
     <string name="home_mode_none">Belum terhubung</string>
@@ -207,7 +198,6 @@
     <string name="ring_searching">Stop</string>
     <string name="ring_connecting">Stop</string>
     <string name="ring_connected">Putuskan</string>
-    <string name="ring_needs_tap">Buka AA</string>
     <string name="ring_not_found">Ketuk untuk coba lagi</string>
     <string name="ring_wifi_off">Setelan Wi-Fi</string>
     <string name="speedometer_content_description">Kecepatan %1$d km/h</string>
@@ -220,7 +210,6 @@
     <string name="hint_turn_on_bluetooth">Nyalakan Bluetooth di phone</string>
     <string name="hint_connect_headunit">Di head unit, hubungkan Wi-Fi ke hotspot phone, lalu tap tombol utama (ikon power di tengah)</string>
     <string name="hint_searching">Mencari/menghubungkan ke head unit…</string>
-    <string name="hint_needs_tap">Buka notifikasi Android Auto, lalu ⋮ → Start head unit server</string>
     <string name="hint_not_found">Cek Wi-Fi/hotspot &amp; pastikan car screen di halaman phone-link</string>
     <string name="hint_wifi_off">Nyalakan Wi-Fi atau hotspot</string>
     <string name="hint_ready"></string>
@@ -234,9 +223,6 @@
     <string name="widget_searching">Mencari…</string>
 
     <!-- Home Connected screen: gyro & compass labels -->
-    <string name="gyro_tilt_lr_label">Tilt Kanan-Kiri</string>
-    <string name="gyro_tilt_fb_label">Tilt Depan-Belakang</string>
-    <string name="compass_label">Kompas</string>
     <string name="compass_unit">derajat</string>
     <string name="clino_roll_label">Guling</string>
     <string name="clino_pitch_label">Angguk</string>
