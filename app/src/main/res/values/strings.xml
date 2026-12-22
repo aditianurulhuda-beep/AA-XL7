@@ -247,5 +247,9 @@
     <string name="gyro_tilt_fb_unit" translatable="false">degrees</string>
     <string name="compass_label">Compass</string>
     <string name="compass_unit">degrees</string>
+    <string name="clino_roll_label">Roll</string>
+    <string name="clino_pitch_label">Pitch</string>
+    <string name="clino_unit" translatable="false">°</string>
+    <string name="clino_danger_marker">Danger</string>
     <string name="clino_zero" translatable="false">Zero clinometer</string>
 </resources>
