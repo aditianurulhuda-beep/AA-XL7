@@ -45,15 +45,20 @@ import dev.caraalink.ui.theme.Dash
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** 8 mata angin; derajat dihitung dari indeks (45° per penjuru). */
+@Suppress("MagicNumber")
+private val COMPASS_POINTS_FULL = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+    .mapIndexed { index, name -> CompassPoint(name, index * 45f) }
+
 /** 4 mata angin; derajat dihitung dari indeks (90° per penjuru). */
 @Suppress("MagicNumber")
-private val COMPASS_POINTS = listOf("N", "E", "S", "W")
+private val COMPASS_POINTS_SIMPLE = listOf("N", "E", "S", "W")
     .mapIndexed { index, name -> CompassPoint(name, index * 90f) }
 
 private data class CompassPoint(val label: String, val degrees: Float)
 
 /** Kompas: bezel lingkaran, lingkaran (tick + label) berputar sesuai heading, logo app statis di tengah. */
-@Suppress("MagicNumber")
+@Suppress("MagicNumber", "LongParameterList")
 @Composable
 fun CompassIndicator(
     headingDegrees: Float,
@@ -61,6 +66,7 @@ fun CompassIndicator(
     size: Dp = 200.dp,
     qiblaBearingDegrees: Float? = null,
     tag: String = UiTags.HOME_COMPASS,
+    simpleCompass: Boolean = false,
 ) {
     Column(
         modifier = modifier,
@@ -86,6 +92,7 @@ fun CompassIndicator(
                 size = size,
                 headingDegrees = headingDegrees,
                 qiblaBearingDegrees = qiblaBearingDegrees,
+                simpleCompass = simpleCompass,
             )
             if (qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite()) {
                 val pointer = qiblaPointerDegrees(headingDegrees, qiblaBearingDegrees)
@@ -140,7 +147,12 @@ fun CompassIndicator(
 /** Label 8 mata angin berputar mengikuti lingkaran. */
 @Suppress("MagicNumber")
 @Composable
-private fun CompassLabels(size: Dp, headingDegrees: Float, qiblaBearingDegrees: Float? = null) {
+private fun CompassLabels(
+    size: Dp,
+    headingDegrees: Float,
+    qiblaBearingDegrees: Float? = null,
+    simpleCompass: Boolean = false,
+) {
     val scale = size.value / SCALE_REFERENCE_DP
     val labelBoxWidth = (LABEL_BOX_WIDTH.value * scale).dp
     val labelBoxHeight = (LABEL_BOX_HEIGHT.value * scale).dp
@@ -149,7 +161,8 @@ private fun CompassLabels(size: Dp, headingDegrees: Float, qiblaBearingDegrees: 
     val radius = size / 2
     val labelRadius = radius * LABEL_RADIUS_RATIO
     val markerAngle = qiblaBearingDegrees
-    for (point in COMPASS_POINTS) {
+    val points = if (simpleCompass) COMPASS_POINTS_SIMPLE else COMPASS_POINTS_FULL
+    for (point in points) {
         if (markerAngle != null && markerAngle.isFinite()) {
             val diff = kotlin.math.abs(((point.degrees - markerAngle + 180f) % 360f) - 180f)
             if (diff < 45f) continue

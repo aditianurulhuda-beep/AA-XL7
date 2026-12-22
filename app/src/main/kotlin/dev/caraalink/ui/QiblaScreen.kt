@@ -224,21 +224,6 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                DashGroup {
-                    QiblaReadout(state, onGrantPermission)
-                }
-                if (state.lowAccuracy) {
-                    Spacer(Modifier.height(8.dp))
-                    DashGroup {
-                        Text(
-                            text = stringResource(R.string.qibla_calibrate),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Dash.amber,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
                 SectionHeader(stringResource(R.string.qibla_prayer_times_title))
                 DashGroup {
                     Text(
@@ -247,6 +232,10 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
                         color = Dash.muted,
                         modifier = Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES_WIP),
                     )
+                }
+                Spacer(Modifier.weight(1f))
+                DashGroup {
+                    QiblaReadout(state, onGrantPermission)
                 }
             }
             Column(
@@ -259,6 +248,7 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
                     size = compassSize,
                     qiblaBearingDegrees = state.bearingDegrees,
                     tag = UiTags.QIBLA_COMPASS,
+                    simpleCompass = true,
                 )
             }
         }
@@ -276,11 +266,8 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
                 size = compassSize,
                 qiblaBearingDegrees = state.bearingDegrees,
                 tag = UiTags.QIBLA_COMPASS,
+                simpleCompass = true,
             )
-            Spacer(Modifier.height(16.dp))
-            DashGroup {
-                QiblaReadout(state, onGrantPermission)
-            }
             if (state.lowAccuracy) {
                 Spacer(Modifier.height(8.dp))
                 DashGroup {
@@ -301,6 +288,10 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
                     color = Dash.muted,
                     modifier = Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES_WIP),
                 )
+            }
+            Spacer(Modifier.height(12.dp))
+            DashGroup {
+                QiblaReadout(state, onGrantPermission)
             }
             Spacer(Modifier.height(16.dp))
         }
