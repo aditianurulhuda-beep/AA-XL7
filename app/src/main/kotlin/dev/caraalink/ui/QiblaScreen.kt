@@ -50,7 +50,7 @@ import kotlin.math.roundToInt
 
 private const val DECLINATION_KEY_SCALE = 10.0
 private const val PORTRAIT_COMPASS_SIZE_DP = 260
-private const val LANDSCAPE_COMPASS_SIZE_DP = 200
+private const val LANDSCAPE_COMPASS_SIZE_DP = 280
 
 private data class QiblaViewState(
     val trueHeadingDegrees: Float,
