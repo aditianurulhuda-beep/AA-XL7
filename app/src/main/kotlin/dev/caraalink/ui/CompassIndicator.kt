@@ -106,10 +106,12 @@ fun CompassIndicator(
                     Icon(
                         painter = painterResource(R.drawable.ic_kabah),
                         contentDescription = stringResource(R.string.qibla_marker),
-                        tint = Color(0xFFFFD54F),
+                        tint = if (qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite() &&
+                            isQiblaAligned(headingDegrees, qiblaBearingDegrees)
+                        ) Dash.success else Color(0xFFFFD54F),
                         modifier = Modifier
-                            .padding(top = (size.value * 0.05f).dp)
-                            .size((size.value * 0.22f).dp)
+                            .offset(y = -(size.value * 0.08f).dp)
+                            .size((size.value * 0.16f).dp)
                             .testTag(UiTags.QIBLA_MARKER),
                     )
                 }
