@@ -150,16 +150,18 @@ fun HomeConnectedScreen(
             }
         }
 
-        Text(
-            text = indicators.carName,
-            modifier = Modifier
-                .align(if (isLandscape) Alignment.TopCenter else Alignment.BottomCenter)
-                .padding(8.dp)
-                .testTag(UiTags.HOME_CONNECTED_CAR_NAME),
-            style = MaterialTheme.typography.titleMedium,
-            color = Dash.text,
-            textAlign = TextAlign.Center,
-        )
+        if (!isLandscape) {
+            Text(
+                text = indicators.carName,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(8.dp)
+                    .testTag(UiTags.HOME_CONNECTED_CAR_NAME),
+                style = MaterialTheme.typography.titleMedium,
+                color = Dash.text,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -190,11 +192,24 @@ private data class ConnectedIndicators(
 private fun LandscapeIndicators(
     i: ConnectedIndicators,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
+        Text(
+            text = i.carName,
+            modifier = Modifier
+                .padding(bottom = 8.dp)
+                .testTag(UiTags.HOME_CONNECTED_CAR_NAME),
+            style = MaterialTheme.typography.titleMedium,
+            color = Dash.text,
+            textAlign = TextAlign.Center,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         ClinoIndicator(
             tiltLr = i.tiltLr,
             tiltFb = i.tiltFb,
@@ -202,6 +217,7 @@ private fun LandscapeIndicators(
         )
         CompassIndicator(i.heading, size = i.circleSize)
         ConnectedSpeedometerColumn(i.speedKmhFlow, i.circleSize)
+    }
     }
 }
 
