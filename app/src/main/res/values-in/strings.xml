@@ -223,8 +223,26 @@
     <string name="widget_searching">Mencari…</string>
 
     <!-- Home Connected screen: gyro & compass labels -->
-    <string name="compass_unit">derajat</string>
     <string name="clino_roll_label">Guling</string>
     <string name="clino_pitch_label">Angguk</string>
     <string name="clino_danger_marker">Bahaya</string>
+
+    <!-- Qibla feature & page -->
+    <string name="settings_section_features">Fitur</string>
+    <string name="settings_qibla_title">Kiblat &amp; Jadwal Sholat</string>
+    <string name="settings_qibla_supporting">Tampilkan arah kiblat dan jadwal sholat</string>
+    <string name="settings_qibla_open">Buka arah kiblat</string>
+    <string name="qibla_title">Arah Kiblat</string>
+    <string name="qibla_marker">Penanda arah kiblat</string>
+    <string name="qibla_bearing_value">Kiblat %1$d° dari utara sejati</string>
+    <string name="qibla_distance_value">%1$s km ke Ka\'bah</string>
+    <string name="qibla_aligned">Menghadap kiblat</string>
+    <string name="qibla_align_hint">Putar ponsel hingga penanda Ka\'bah berada di atas.</string>
+    <string name="qibla_cached_location">Menggunakan lokasi terakhir</string>
+    <string name="qibla_location_permission">Izin lokasi diperlukan untuk menghitung arah kiblat.</string>
+    <string name="qibla_location_grant">Izinkan lokasi</string>
+    <string name="qibla_location_waiting">Mencari lokasi…</string>
+    <string name="qibla_calibrate">Kompas perlu kalibrasi — gerakkan ponsel membentuk angka 8, jauhkan dari logam atau magnet.</string>
+    <string name="qibla_prayer_times_title">Jadwal Sholat</string>
+    <string name="qibla_prayer_times_soon">Segera hadir — jadwal sholat sesuai lokasi Anda akan tampil di sini.</string>
 </resources>

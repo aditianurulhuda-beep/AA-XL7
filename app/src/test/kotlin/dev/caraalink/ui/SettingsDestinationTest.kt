@@ -7,7 +7,7 @@ class SettingsDestinationTest {
 
     @Test
     fun hasExpectedEntries() {
-        assertEquals(3, SettingsDestination.values().size)
+        assertEquals(4, SettingsDestination.values().size)
     }
 
     @Test
@@ -15,5 +15,6 @@ class SettingsDestinationTest {
         assertEquals(SettingsDestination.HELP, SettingsDestination.valueOf("HELP"))
         assertEquals(SettingsDestination.ABOUT, SettingsDestination.valueOf("ABOUT"))
         assertEquals(SettingsDestination.DEV_TOOLS, SettingsDestination.valueOf("DEV_TOOLS"))
+        assertEquals(SettingsDestination.QIBLA, SettingsDestination.valueOf("QIBLA"))
     }
 }

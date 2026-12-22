@@ -40,6 +40,8 @@ fun SettingsScreen(
             LanguageRow(onLanguageChange)
             SectionHeader(stringResource(R.string.settings_section_appearance))
             ThemeModeRow()
+            SectionHeader(stringResource(R.string.settings_section_features))
+            QiblaFeatureRows(onOpenQibla = { onNavigateDestination(SettingsDestination.QIBLA) })
             SectionHeader(stringResource(R.string.settings_section_connection))
             WirelessCarRow()
             ConnectionModeRow()

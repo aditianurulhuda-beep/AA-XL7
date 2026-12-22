@@ -27,6 +27,9 @@ class CompassSensor(private val context: Context) {
 
     private val _heading = MutableStateFlow(0f)
     val heading: StateFlow<Float> = _heading.asStateFlow()
+    private val _accuracy = MutableStateFlow<Int?>(null)
+    /** Status akurasi sensor (konstanta `SensorManager.SENSOR_STATUS_*`), null sebelum dilaporkan. */
+    val accuracy: StateFlow<Int?> = _accuracy.asStateFlow()
     private val filter = CompassFilter()
 
     private val sensorManager: SensorManager by lazy {
@@ -53,7 +56,11 @@ class CompassSensor(private val context: Context) {
                 applyOrientation(event.values, displayRotation(context))
             }
 
-            override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
+            override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
+                if (sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
+                    _accuracy.value = accuracy
+                }
+            }
         }
         sensorEventListener = listener
         registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
@@ -85,6 +92,7 @@ class CompassSensor(private val context: Context) {
         registered = false
         filter.reset()
         _heading.value = 0f
+        _accuracy.value = null
     }
 
     private companion object {

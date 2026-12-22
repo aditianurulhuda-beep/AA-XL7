@@ -13,7 +13,7 @@ class BackDestinationTest {
 
     @Test
     fun settingsSubPagesReturnToSettingsWhenFromSettings() {
-        for (screen in listOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS)) {
+        for (screen in listOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS, Screen.QIBLA)) {
             assertEquals(
                 "fromSettings=true, screen=$screen",
                 Screen.SETTINGS to true,
@@ -24,7 +24,7 @@ class BackDestinationTest {
 
     @Test
     fun settingsSubPagesGoHomeWhenNotFromSettings() {
-        for (screen in listOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS)) {
+        for (screen in listOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS, Screen.QIBLA)) {
             assertEquals(
                 "fromSettings=false, screen=$screen",
                 Screen.HOME to false,
