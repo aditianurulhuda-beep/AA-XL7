@@ -69,7 +69,7 @@ private const val AIRCRAFT_CENTER_RADIUS_RATIO = 0.02f
 private const val AIRCRAFT_CENTER_STROKE_WIDTH = 1.5f
 private const val SLIP_SKID_WIDTH_RATIO = 0.45f
 private const val SLIP_SKID_HEIGHT_RATIO = 0.06f
-private const val SLIP_SKID_TOP_RATIO = 0.82f
+private const val SLIP_SKID_TOP_RATIO = 0.78f
 private const val SLIP_SKID_BALL_RADIUS_RATIO = 0.45f
 private const val SLIP_SKID_BALL_TRAVEL_RATIO = 0.4f
 // Roll kecil sudah menggeser bola jauh; batas penuh tercapai di ~15 derajat.
@@ -86,7 +86,7 @@ private const val CLINO_PITCH_WARN_MAX_DEG = 25f
 private val CLINO_ZONE_STROKE_DP = 6.dp
 private val CLINO_NORMAL_RING_STROKE_DP = CLINO_ZONE_STROKE_DP * 2f / 3f
 private val CLINO_DANGER_RING_STROKE_DP = CLINO_ZONE_STROKE_DP * 4f / 3f
-private val CLINO_READOUT_SCRIM = Color(0x66000000)
+private val CLINO_READOUT_SCRIM = Color(0x99000000)
 
 internal enum class ClinoZone { NORMAL, WARNING, DANGER }
 
@@ -331,6 +331,7 @@ fun ClinoIndicator(
     val ringColor = zoneColor(dash, zone)
     val rollZoneColor = zoneColor(dash, rollZone)
     val pitchZoneColor = zoneColor(dash, pitchZone)
+    val dangerMarkerDescription = stringResource(R.string.clino_danger_marker)
 
     Box(
         modifier = modifier.size(size).testTag(UiTags.HOME_CLINO),
@@ -350,7 +351,7 @@ fun ClinoIndicator(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 4.dp)
-                    .semantics { contentDescription = "Danger" },
+                    .semantics { contentDescription = dangerMarkerDescription },
             )
         }
         ClinoReadout(

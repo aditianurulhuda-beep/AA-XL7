@@ -250,5 +250,6 @@
     <string name="clino_roll_label">Roll</string>
     <string name="clino_pitch_label">Pitch</string>
     <string name="clino_unit" translatable="false">°</string>
+    <string name="clino_danger_marker">Danger</string>
     <string name="clino_zero" translatable="false">Zero clinometer</string>
 </resources>

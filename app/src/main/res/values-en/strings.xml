@@ -242,4 +242,5 @@
     <string name="compass_unit">degrees</string>
     <string name="clino_roll_label">Roll</string>
     <string name="clino_pitch_label">Pitch</string>
+    <string name="clino_danger_marker">Danger</string>
 </resources>

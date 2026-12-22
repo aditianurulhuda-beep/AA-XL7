@@ -240,4 +240,5 @@
     <string name="compass_unit">derajat</string>
     <string name="clino_roll_label">Guling</string>
     <string name="clino_pitch_label">Angguk</string>
+    <string name="clino_danger_marker">Bahaya</string>
 </resources>
