@@ -33,7 +33,12 @@ internal fun LanguageRow(onLanguageChange: (String) -> Unit) {
     // Re-evaluate when the stored language preference changes so the button
     // visual states stay in sync after a user switch.
     var isEnglish by remember(AppSettings.appLanguage(context)) {
-        mutableStateOf(AppSettings.effectiveLanguage(context) == "en")
+        val stored = AppSettings.appLanguage(context)
+        val resolved = if (stored.isNotBlank()) stored else {
+            val sys = context.resources.configuration.locales[0].language
+            if (sys.equals("id", ignoreCase = true) || sys.equals("in", ignoreCase = true)) "in" else "en"
+        }
+        mutableStateOf(resolved == "en")
     }
     DashGroup {
         ListItem(

@@ -478,13 +478,13 @@ object AppSettings {
         setEnum(context, PreferenceKeys.THEME_MODE, value)
 
     /**
-     * A context whose resources use [lang] (a BCP-47 tag: "en" or "id").
+     * A context whose resources use [lang] ("en" or "in").
      *
      * Applied to the Compose content context rather than through
      * AppCompatDelegate.setApplicationLocales(): that API recreates the whole
      * activity (visible black flash) and on some OEM skins never swaps the
-     * resources at all. Passing the tag through LocaleList avoids the legacy
-     * LocaleList is given the tag as-is; Android resolves "in" to values-in/.
+     * resources at all. The tag is passed through LocaleList; Android resolves
+     * "in" to values-in/.
      */
     fun contextWithLanguage(context: Context, lang: String): Context {
         if (lang.isBlank()) return context
