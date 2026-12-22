@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.AABridgeXL7" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.XL7Assistant" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/caraalink_primary</item>
         <item name="colorPrimaryDark">@color/caraalink_primary_dark</item>
         <item name="colorAccent">@color/caraalink_primary</item>

@@ -1,4 +1,4 @@
-AA XL7
+XL7 Assistant
 =============
 
 Copyright (C) 2026 Adit elHuda (aditianurulhuda-beep)

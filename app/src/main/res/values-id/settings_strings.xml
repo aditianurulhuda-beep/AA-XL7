@@ -31,5 +31,5 @@
     <string name="update_no_apk">Tidak ada APK pada rilis ini — membuka halaman GitHub-nya saja.</string>
     <string name="update_download_button">Unduh</string>
     <string name="update_later">Nanti</string>
-    <string name="update_notification_title">Mengunduh pembaruan AA Bridge</string>
+    <string name="update_notification_title">Mengunduh pembaruan XL7 Assistant</string>
 </resources>
