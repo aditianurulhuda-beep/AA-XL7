@@ -299,7 +299,7 @@ cmd_worktree_cleanup() {
     info ""
     info "=== RENCANA CLEANUP (DRY-RUN) ==="
     info "1. git worktree remove $path"
-    info "2. git branch -d $branch (atau -D hanya jika PR_MERGED_GH dan squash-merge)"
+    info "2. git branch -d $branch (fallback -D jika gagal padahal ada bukti merge)"
     info "3. git worktree prune"
     info "4. Deteksi sisa folder .gradle/ -> saran rm -rf (G-10)"
     info ""
@@ -313,8 +313,8 @@ cmd_worktree_cleanup() {
 
   # Hapus branch: coba -d dulu; jika gagal (mis. git anggap belum merged penuh)
   # padahal ada bukti merge, fallback ke -D. -D hanya dengan bukti merge (V-03).
-  if ! run "git" "branch" "-d" "$branch" 2>/dev/null; then
-    warn "  git branch -d gagal; fallback ke -D (bukti merge: $merge_evidence)."
+  if ! run "git" "branch" "-d" "$branch"; then
+    warn "  git branch -d gagal (lihat pesan di atas); fallback ke -D (bukti merge: $merge_evidence)."
     run "git" "branch" "-D" "$branch"
   fi
 
@@ -323,9 +323,12 @@ cmd_worktree_cleanup() {
 
   # Bersihkan sisa folder (sering berisi .gradle/ cache) jika aman.
   if [ -d "$path" ]; then
-    local leftover
+    local leftover find_rc
     leftover="$(find "$path" -mindepth 1 -maxdepth 1 -not -name '.gradle' -print -quit 2>/dev/null)"
-    if [ -z "$leftover" ]; then
+    find_rc=$?
+    if [ "$find_rc" -ne 0 ]; then
+      warn "  Inspeksi folder gagal (exit $find_rc); tidak menghapus otomatis: $path"
+    elif [ -z "$leftover" ]; then
       info "Menghapus sisa folder cache: $path"
       rm -rf "$path"
       ok "Sisa folder dihapus."

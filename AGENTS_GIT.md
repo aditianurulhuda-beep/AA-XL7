@@ -68,7 +68,7 @@ Default: dry-run (tidak mengubah apa pun). Gunakan `--apply` untuk eksekusi sebe
    git branch -d <branch> (fallback -D jika gagal padahal ada bukti merge)
    git worktree prune
    hapus sisa folder yang hanya berisi .gradle/
-6. Deteksi sisa folder .gradle/ -> saran rm -rf (G-10)
+6. Sisa folder .gradle/ dihapus otomatis oleh --apply jika tidak ada file lain; sisanya dilaporkan (G-10)
 ```
 
 ## Aturan Keamanan (Hard Rules)
