@@ -69,10 +69,9 @@ fun CompassIndicator(
     tag: String = UiTags.HOME_COMPASS,
     simpleCompass: Boolean = false,
 ) {
-    Column(
+    Box(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
@@ -95,27 +94,6 @@ fun CompassIndicator(
                 qiblaBearingDegrees = qiblaBearingDegrees,
                 simpleCompass = simpleCompass,
             )
-            if (qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite()) {
-                val pointer = qiblaPointerDegrees(headingDegrees, qiblaBearingDegrees)
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .rotate(pointer),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_kabah),
-                        contentDescription = stringResource(R.string.qibla_marker),
-                        tint = if (qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite() &&
-                            isQiblaAligned(headingDegrees, qiblaBearingDegrees)
-                        ) Dash.success else Color(0xFFFFD54F),
-                        modifier = Modifier
-                            .offset(y = -(size.value * 0.08f).dp)
-                            .size((size.value * 0.16f).dp)
-                            .testTag(UiTags.QIBLA_MARKER),
-                    )
-                }
-            }
             val backdropSizeDp = size.value * COMPASS_BACKDROP_SIZE_RATIO
             val logoSizeDp = size.value * LOGO_SIZE_RATIO
             Box(
@@ -144,6 +122,25 @@ fun CompassIndicator(
                 color = Color.White,
                 textAlign = TextAlign.Center,
             )
+        }
+        if (qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite()) {
+            val pointer = qiblaPointerDegrees(headingDegrees, qiblaBearingDegrees)
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .rotate(pointer),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_kabah),
+                    contentDescription = stringResource(R.string.qibla_marker),
+                    tint = if (isQiblaAligned(headingDegrees, qiblaBearingDegrees))
+                        Dash.success else Color(0xFFFFD54F),
+                    modifier = Modifier
+                        .size((size.value * 0.16f).dp)
+                        .testTag(UiTags.QIBLA_MARKER),
+                )
+            }
         }
     }
 }

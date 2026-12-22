@@ -16,7 +16,7 @@ internal const val KAABA_LONGITUDE = 39.826206
 private const val EARTH_RADIUS_KM = 6371.0088
 
 /** Selisih sudut maksimum agar dianggap sudah menghadap kiblat. */
-internal const val QIBLA_ALIGN_TOLERANCE_DEGREES = 5f
+internal const val QIBLA_ALIGN_TOLERANCE_DEGREES = 3f
 
 private const val FULL_CIRCLE_DEGREES = 360f
 private const val HALF_CIRCLE_DEGREES = 180f

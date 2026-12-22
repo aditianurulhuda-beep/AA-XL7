@@ -60,9 +60,9 @@ class QiblaTest {
     fun alignmentUsesShortestArcAndTolerance() {
         assertEquals(20f, qiblaAlignmentDeltaDegrees(350f, 10f), 0.01f)
         assertEquals(20f, qiblaAlignmentDeltaDegrees(10f, 350f), 0.01f)
-        assertTrue(isQiblaAligned(359f, 4f))
-        assertTrue(isQiblaAligned(295f, 300f))
-        assertFalse(isQiblaAligned(295f, 301f))
+        assertTrue(isQiblaAligned(1f, 4f))
+        assertTrue(isQiblaAligned(295f, 298f))
+        assertFalse(isQiblaAligned(295f, 299f))
         assertTrue(isQiblaAligned(350f, 10f, toleranceDegrees = 20f))
     }
 }
