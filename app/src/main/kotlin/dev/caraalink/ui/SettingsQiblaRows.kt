@@ -12,15 +12,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.aditixl7.R
 import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.ui.theme.Dash
 
-/** Opt-in toggle for the Qibla page; the page entry appears once enabled. */
+/** Opt-in toggle that adds the Qibla mode to the top-bar switcher. */
 @Composable
-internal fun QiblaFeatureRows(onOpenQibla: () -> Unit) {
+internal fun QiblaFeatureRows(onEnabledChange: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     var enabled by rememberPrefState { QiblaSettings.enabled(context) }
     DashGroup {
@@ -38,18 +37,11 @@ internal fun QiblaFeatureRows(onOpenQibla: () -> Unit) {
                     onCheckedChange = { on ->
                         enabled = on
                         QiblaSettings.setEnabled(context, on)
+                        onEnabledChange(on)
                     },
                     modifier = Modifier.testTag(UiTags.SETTINGS_QIBLA_TOGGLE),
                 )
             },
         )
-        if (enabled) {
-            SettingsRow(
-                icon = painterResource(R.drawable.ic_qibla),
-                label = stringResource(R.string.settings_qibla_open),
-                tag = UiTags.SETTINGS_QIBLA_OPEN,
-                onClick = onOpenQibla,
-            )
-        }
     }
 }

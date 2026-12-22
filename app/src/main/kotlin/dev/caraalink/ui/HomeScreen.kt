@@ -59,7 +59,7 @@ data class ConnectCommand(val requested: Boolean = false, val atMs: Long = 0L)
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onPermissionsRevoked: () -> Unit = {},
-    onOpenHomeConnected: () -> Unit = {},
+    primaryModeActions: PrimaryModeActions = PrimaryModeActions(),
     connectCommand: ConnectCommand = ConnectCommand(),
     onConnectConsumed: () -> Unit = {},
 ) {
@@ -178,7 +178,7 @@ fun HomeScreen(
         hintRes = hintRes,
         connection = connection,
         onOpenSettings = onOpenSettings,
-        onOpenConnected = onOpenHomeConnected,
+        primaryModeActions = primaryModeActions,
     )
     HomeScreenContent(layout, isLandscape)
 }
@@ -196,8 +196,16 @@ private fun HomeScreenContent(
             .systemBarsPadding(),
     ) {
         DashTopBar(
+            activePage = PrimaryPage.HOME,
+            qiblaEnabled = layout.primaryModeActions.qiblaEnabled,
             onOpenSettings = layout.onOpenSettings,
-            onOpenConnected = layout.onOpenConnected,
+            onSelectPage = { page ->
+                when (page) {
+                    PrimaryPage.HOME -> Unit
+                    PrimaryPage.DASHBOARD -> layout.primaryModeActions.onOpenDashboard()
+                    PrimaryPage.QIBLA -> layout.primaryModeActions.onOpenQibla()
+                }
+            },
         )
         if (isLandscape) {
             HomeLandscapeLayout(layout)
@@ -217,7 +225,7 @@ internal data class HomeLayoutParams(
     val hintRes: Int?,
     val connection: ConnectionSnapshot,
     val onOpenSettings: () -> Unit,
-    val onOpenConnected: () -> Unit,
+    val primaryModeActions: PrimaryModeActions,
 )
 
 @Composable

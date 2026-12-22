@@ -53,6 +53,7 @@ fun HomeConnectedPage(
     connection: ConnectionSnapshot,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    primaryModeActions: PrimaryModeActions = PrimaryModeActions(),
 ) {
     val context = LocalContext.current
     val speedProvider = remember(context) { SpeedProvider(context) }
@@ -82,9 +83,16 @@ fun HomeConnectedPage(
             .systemBarsPadding(),
     ) {
         DashTopBar(
+            activePage = PrimaryPage.DASHBOARD,
+            qiblaEnabled = primaryModeActions.qiblaEnabled,
             onOpenSettings = onOpenSettings,
-            onOpenConnected = onBack,
-            toggleContentDescriptionRes = R.string.home_back_to_home,
+            onSelectPage = { page ->
+                when (page) {
+                    PrimaryPage.HOME -> onBack()
+                    PrimaryPage.DASHBOARD -> Unit
+                    PrimaryPage.QIBLA -> primaryModeActions.onOpenQibla()
+                }
+            },
         )
         HomeConnectedScreen(
             connection = connection,

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,7 +68,11 @@ private data class QiblaViewState(
  * halaman yang sama memakai koordinat lokasi ini.
  */
 @Composable
-fun QiblaScreen(onBack: () -> Unit) {
+fun QiblaScreen(
+    onSelectPage: (PrimaryPage) -> Unit,
+    onOpenSettings: () -> Unit,
+    qiblaEnabled: Boolean = true,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val compassSensor = remember(context) { CompassSensor(context) }
@@ -118,7 +124,12 @@ fun QiblaScreen(onBack: () -> Unit) {
         hasLocationPermission = hasLocationPermission,
     )
 
-    SubScreen(stringResource(R.string.qibla_title), onBack, tag = UiTags.QIBLA_SCREEN) {
+    PrimaryPageScaffold(
+        activePage = PrimaryPage.QIBLA,
+        qiblaEnabled = qiblaEnabled,
+        onOpenSettings = onOpenSettings,
+        onSelectPage = onSelectPage,
+    ) {
         QiblaContent(
             state = state,
             onGrantPermission = {
@@ -172,7 +183,10 @@ private fun QiblaContent(state: QiblaViewState, onGrantPermission: () -> Unit) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val compassSize = (if (isLandscape) LANDSCAPE_COMPASS_SIZE_DP else PORTRAIT_COMPASS_SIZE_DP).dp
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(16.dp))

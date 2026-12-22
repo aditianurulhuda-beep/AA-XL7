@@ -28,6 +28,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onNavigateDestination: (SettingsDestination) -> Unit,
     onLanguageChange: (String) -> Unit,
+    onQiblaEnabledChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     // Bumped after a car profile loads: loading rewrites prefs underneath
@@ -41,7 +42,7 @@ fun SettingsScreen(
             SectionHeader(stringResource(R.string.settings_section_appearance))
             ThemeModeRow()
             SectionHeader(stringResource(R.string.settings_section_features))
-            QiblaFeatureRows(onOpenQibla = { onNavigateDestination(SettingsDestination.QIBLA) })
+            QiblaFeatureRows(onEnabledChange = onQiblaEnabledChange)
             SectionHeader(stringResource(R.string.settings_section_connection))
             WirelessCarRow()
             ConnectionModeRow()

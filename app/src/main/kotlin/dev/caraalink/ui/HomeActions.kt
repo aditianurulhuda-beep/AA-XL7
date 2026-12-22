@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,31 +37,7 @@ internal fun HomeHintText(hintRes: Int) {
     )
 }
 
-/** Single toggle button (app chevron icon) used on both Home and the connected
- *  dashboard to switch between them. Same button, same tag (HOME_OPEN_CONNECTED),
- *  same function in both directions: Home -> dashboard, dashboard -> Home.
- *  [contentDescriptionRes] lets screen readers announce the right direction
- *  ("Open dashboard" on Home, "Back to home" on the dashboard). */
-@Composable
-internal fun DashboardToggleButton(
-    onClick: () -> Unit,
-    contentDescriptionRes: Int = R.string.home_open_connected,
-) {
-    OutlinedIconButton(
-        onClick = onClick,
-        modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = stringResource(contentDescriptionRes),
-            tint = Dash.teal,
-        )
-    }
-}
-
-
-/**
- * Mode/tiles + hint + actions + log link, shared by portrait and
+/** Mode/tiles + hint + actions + log link, shared by portrait and
  * landscape. Only the hint/actions order and portrait spacers differ:
  * landscape (SpaceEvenly column) has always shown actions above the
  * hint, portrait hint above actions.

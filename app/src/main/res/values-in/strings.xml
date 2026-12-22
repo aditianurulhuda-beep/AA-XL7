@@ -229,10 +229,11 @@
 
     <!-- Qibla feature & page -->
     <string name="settings_section_features">Fitur</string>
+    <string name="switch_home">Beranda</string>
+    <string name="switch_dashboard">Dasbor</string>
+    <string name="switch_qibla">Kiblat</string>
     <string name="settings_qibla_title">Kiblat &amp; Jadwal Sholat</string>
-    <string name="settings_qibla_supporting">Tampilkan arah kiblat dan jadwal sholat</string>
-    <string name="settings_qibla_open">Buka arah kiblat</string>
-    <string name="qibla_title">Arah Kiblat</string>
+    <string name="settings_qibla_supporting">Tambahkan halaman Kiblat ke bilah atas</string>
     <string name="qibla_marker">Penanda arah kiblat</string>
     <string name="qibla_bearing_value">Kiblat %1$d° dari utara sejati</string>
     <string name="qibla_distance_value">%1$s km ke Ka\'bah</string>

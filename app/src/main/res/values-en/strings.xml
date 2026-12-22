@@ -231,10 +231,11 @@
 
     <!-- Qibla feature & page -->
     <string name="settings_section_features">Features</string>
+    <string name="switch_home">Home</string>
+    <string name="switch_dashboard">Dashboard</string>
+    <string name="switch_qibla">Qibla</string>
     <string name="settings_qibla_title">Qibla &amp; Prayer Times</string>
-    <string name="settings_qibla_supporting">Show qibla direction and prayer times</string>
-    <string name="settings_qibla_open">Open Qibla direction</string>
-    <string name="qibla_title">Qibla Direction</string>
+    <string name="settings_qibla_supporting">Add the Qibla page to the top bar</string>
     <string name="qibla_marker">Qibla direction marker</string>
     <string name="qibla_bearing_value">Qibla %1$d° from true north</string>
     <string name="qibla_distance_value">%1$s km to the Ka\'bah</string>
