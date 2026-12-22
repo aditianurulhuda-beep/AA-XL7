@@ -217,6 +217,10 @@ cmd_worktree_cleanup() {
     path="$REPO_ROOT/$path"
   fi
 
+  if [ ! -d "$path" ]; then
+    err "Path worktree tidak ditemukan: $path"
+  fi
+
   # Canonicalisasi path (hindari lolos melalui ../) sebelum pengecekan prefix
   local worktree_dir="$REPO_ROOT/worktrees"
   path="$(cd "$path" && pwd -P)"
@@ -227,10 +231,6 @@ cmd_worktree_cleanup() {
     "$worktree_dir"/*) ;;
     *) err "Worktree cleanup hanya diizinkan di bawah $worktree_dir (G-10). Path '$path' di luar area tersebut." ;;
   esac
-
-  if [ ! -d "$path" ]; then
-    err "Path worktree tidak ditemukan: $path"
-  fi
 
   require_tool "jq"
 
@@ -360,12 +360,25 @@ report_cleanup_abort() {
 # Modul: Build-Verifier Integration
 # ---------------------------------------------------------------------------
 cmd_build_verifier() {
-  local wt_path="${1:-$REPO_ROOT}"
-  info "Build-verifier (V-01): wajib sebelum push."
-  info "Tugas: ./gradlew test, detektMain, assembleDebug"
-  info "Path: $wt_path"
-  warn "Panggil subagent build-verifier secara manual atau via OpenCode untuk verifikasi ini."
-  info "Setelah build-verifier HIJAU, gunakan push <branch> --verified untuk melanjutkan."
+  local sub="${1:-}"
+  local branch="${2:-}"
+
+  case "$sub" in
+    --mark)
+      [ -n "$branch" ] || err "build-verifier --mark <branch> butuh nama branch."
+      write_verified_marker "$branch" "$(git rev-parse "$branch")"
+      ;;
+    *)
+      info "Build-verifier (V-01): wajib sebelum push."
+      info "Tugas: ./gradlew test, detektMain, assembleDebug"
+      info "Path: $REPO_ROOT"
+      info ""
+      info "Setelah build HIJAU, tulis verified marker:"
+      info "  ./scripts/git-agent.sh build-verifier --mark <branch>"
+      info ""
+      info "Lalu push dengan: ./scripts/git-agent.sh push <branch> --verified"
+      ;;
+  esac
 }
 
 # ---------------------------------------------------------------------------
@@ -415,8 +428,9 @@ cmd_pr_detail() {
 
 # ---------------------------------------------------------------------------
 # Verified marker (anti self-attestation untuk --verified)
-# File: .git-agent-verified  berisi: <branch> <HEAD_hash>
+# File: .git-agent-verified  berisi: <branch> <branch_tip_hash>
 # Dibuat oleh subagent build-verifier setelah build HIJAU.
+# Gitignored (lihat .gitignore) agar tidak commit dan tidak travel ke clone lain.
 # ---------------------------------------------------------------------------
 VERIFIED_MARKER="$REPO_ROOT/.git-agent-verified"
 
@@ -429,11 +443,13 @@ write_verified_marker() {
 
 check_verified_marker() {
   local branch="$1"
-  local current_head
-  current_head="$(git rev-parse HEAD 2>/dev/null || true)"
+  local current_branch
+  current_branch="$(git branch --show-current 2>/dev/null || true)"
+  local branch_tip
+  branch_tip="$(git rev-parse "$branch" 2>/dev/null || true)"
 
   if [ ! -f "$VERIFIED_MARKER" ]; then
-    err "Verified marker tidak ditemukan ($VERIFIED_MARKER). Jalankan build-verifier terlebih dahulu dan buat marker dengan hash HEAD saat ini."
+    err "Verified marker tidak ditemukan ($VERIFIED_MARKER). Jalankan build-verifier terlebih dahulu dan buat marker dengan `build-verifier --mark <branch>`."
   fi
 
   local marker_content
@@ -446,11 +462,17 @@ check_verified_marker() {
     err "Verified marker branch='$marker_branch' tidak cocok dengan branch target='$branch'. Buat marker ulang untuk branch ini."
   fi
 
-  if [ "$marker_hash" != "$current_head" ]; then
-    err "Verified marker hash='$marker_hash' tidak cocok dengan HEAD saat ini='$current_head'. Ada commit baru setelah verifikasi. Jalankan build-verifier ulang."
+  # Harus berada di branch yang sama dengan marker
+  if [ "$current_branch" != "$branch" ]; then
+    err "Anda sedang berada di branch '$current_branch', tetapi marker untuk branch '$branch'. Checkout ke branch '$branch' terlebih dahulu."
   fi
 
-  ok "Verified marker valid: $branch @ $current_head"
+  # Marker harus cocok dengan branch tip (HEAD of branch), bukan sekadar HEAD saat ini
+  if [ "$marker_hash" != "$branch_tip" ]; then
+    err "Verified marker hash='$marker_hash' tidak cocok dengan branch tip '$branch'='$branch_tip'. Ada commit baru setelah verifikasi. Jalankan build-verifier ulang."
+  fi
+
+  ok "Verified marker valid: $branch @ $branch_tip"
 }
 
 # ---------------------------------------------------------------------------
@@ -588,7 +610,7 @@ Perintah yang tersedia:
         *)    err "Subcommand issue tidak dikenal: $sub" ;;
       esac
       ;;
-    build-verifier)         cmd_build_verifier "${2:-}" ;;
+    build-verifier)         cmd_build_verifier "${@:2}" ;;
     *)                      err "Perintah tidak dikenal: $cmd" ;;
   esac
 }

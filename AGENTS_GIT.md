@@ -1,8 +1,8 @@
 # Agent Git/GitHub — AA-XL7
 
 Agent khusus untuk mengelola operasi git dan GitHub di repositori AA-XL7,
-dengan mematuhi aturan ketat dari `AGENTS.md` di primary checkout (Tier 1: G-01 s.d. G-10;
-Tier 2: V-01, V-03).
+dengan mematuhi aturan ketat dari `AGENTS.md` (symlink dari primary checkout;
+Tier 1: G-01 s.d. G-10; Tier 2: V-01, V-03).
 
 Implementasi: `scripts/git-agent.sh` (shell script, tidak ada source Android yang diubah).
 
@@ -35,6 +35,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 | `gh pr list` / `gh issue list` | Lihat PR / issue di GitHub |
 | `gh pr detail <branch\|nomor>` | Cek apakah PR sudah `MERGED` |
 | `build-verifier` | Info delegasi ke subagent build-verifier |
+| `build-verifier --mark <branch>` | Tulis verified marker setelah build HIJAU |
 
 ## Alur Push Gate (V-01)
 
@@ -46,7 +47,8 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
    ./gradlew detektMain
    ./gradlew assembleDebug
 4. Setelah HIJAU, tulis verified marker:
-   echo "<branch> $(git rev-parse HEAD)" > .git-agent-verified
+   ./scripts/git-agent.sh build-verifier --mark <branch>
+   (menulis .git-agent-verified dengan <branch> <branch_tip_hash>)
 5. Konfirmasi HIJAU, lalu: git push <branch> --verified
    (tanpa --verified, dan tanpa marker yang valid, script akan menolak push)
 6. Buka PR via gh pr create (base: main), atau reuse PR yang sudah ada

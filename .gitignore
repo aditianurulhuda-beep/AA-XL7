@@ -20,6 +20,9 @@ keystore.properties
 *.swp
 *.swo
 
+# Git agent verified marker (local-only, anti self-attestation for --verified)
+.git-agent-verified
+
 # User-submitted diagnostic logs (never commit)
 *.zip
 AABridge-logs-*.zip
