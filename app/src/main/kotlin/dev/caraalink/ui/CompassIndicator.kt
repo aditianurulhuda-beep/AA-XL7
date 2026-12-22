@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -102,9 +103,10 @@ fun CompassIndicator(
                         .rotate(pointer),
                     contentAlignment = Alignment.TopCenter,
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_qibla),
+                    Icon(
+                        painter = painterResource(R.drawable.ic_kabah),
                         contentDescription = stringResource(R.string.qibla_marker),
+                        tint = Color(0xFFFFD54F),
                         modifier = Modifier
                             .padding(top = (size.value * 0.05f).dp)
                             .size((size.value * 0.22f).dp)
