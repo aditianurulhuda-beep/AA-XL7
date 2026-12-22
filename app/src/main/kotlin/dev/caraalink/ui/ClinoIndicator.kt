@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
 import dev.aditixl7.R
 import dev.caraalink.ui.UiTags
@@ -83,16 +84,17 @@ private const val CLINO_NORMAL_MAX_DEG = 15f
 private const val CLINO_ROLL_WARN_MAX_DEG = 22f
 private const val CLINO_PITCH_WARN_MAX_DEG = 25f
 // Ketebalan ring zona warna yang digambar di sekitar cakram clino.
+private const val SCALE_REFERENCE_DP = 200f
+private const val CLINO_READOUT_FONT_BASE_SP = 14f
+private const val CLINO_READOUT_CORNER_BASE_DP = 8f
+private const val CLINO_READOUT_PADDING_H_BASE_DP = 8f
+private const val CLINO_READOUT_PADDING_V_BASE_DP = 2f
+private const val CLINO_READOUT_SPACING_BASE_DP = 12f
 private const val CLINO_ZONE_STROKE_BASE_DP = 6
 private const val CLINO_RING_STROKE_NORMAL_NUMERATOR = 2f
 private const val CLINO_RING_STROKE_RATIO_DENOMINATOR = 3f
 private const val CLINO_RING_STROKE_DANGER_NUMERATOR = 4f
 private const val CLINO_READOUT_SCRIM_ARGB = 0x99000000
-private val CLINO_ZONE_STROKE_DP = CLINO_ZONE_STROKE_BASE_DP.dp
-private val CLINO_NORMAL_RING_STROKE_DP =
-    CLINO_ZONE_STROKE_DP * CLINO_RING_STROKE_NORMAL_NUMERATOR / CLINO_RING_STROKE_RATIO_DENOMINATOR
-private val CLINO_DANGER_RING_STROKE_DP =
-    CLINO_ZONE_STROKE_DP * CLINO_RING_STROKE_DANGER_NUMERATOR / CLINO_RING_STROKE_RATIO_DENOMINATOR
 private val CLINO_READOUT_SCRIM = Color(CLINO_READOUT_SCRIM_ARGB)
 
 internal enum class ClinoZone { NORMAL, WARNING, DANGER }
@@ -134,11 +136,13 @@ private fun ClinoCanvas(
     safeTiltFb: Float,
     ringColor: Color,
     zone: ClinoZone,
+    scale: Float = 1f,
 ) {
+    val zoneStroke = (CLINO_ZONE_STROKE_BASE_DP * scale).dp
     val ringStroke = when (zone) {
-        ClinoZone.NORMAL -> CLINO_NORMAL_RING_STROKE_DP
-        ClinoZone.WARNING -> CLINO_ZONE_STROKE_DP
-        ClinoZone.DANGER -> CLINO_DANGER_RING_STROKE_DP
+        ClinoZone.NORMAL -> zoneStroke * CLINO_RING_STROKE_NORMAL_NUMERATOR / CLINO_RING_STROKE_RATIO_DENOMINATOR
+        ClinoZone.WARNING -> zoneStroke
+        ClinoZone.DANGER -> zoneStroke * CLINO_RING_STROKE_DANGER_NUMERATOR / CLINO_RING_STROKE_RATIO_DENOMINATOR
     }
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -153,7 +157,7 @@ private fun ClinoCanvas(
             val h = this.size.height
             val cx = w / 2f
             val cy = h / 2f
-            val scale = w * PITCH_SCALE_FACTOR
+            val pitchScale = w * PITCH_SCALE_FACTOR
             val rollForHorizon = safeTiltLr
 
             val skyColor = Color(SKY_COLOR)
@@ -184,8 +188,8 @@ private fun ClinoCanvas(
                 for (deg in listOf(LADDER_DEG_5, LADDER_DEG_10, LADDER_DEG_15, LADDER_DEG_20)) {
                     val long = deg % LADDER_DEG_10 == 0
                     val len = if (long) w * LADDER_LONG_LEN_RATIO else w * LADDER_SHORT_LEN_RATIO
-                    val yUp = horizonY - deg * scale
-                    val yDown = horizonY + deg * scale
+                    val yUp = horizonY - deg * pitchScale
+                    val yDown = horizonY + deg * pitchScale
                     drawLine(
                         color = white,
                         start = Offset(cx - len, yUp),
@@ -287,18 +291,23 @@ private fun ClinoCanvas(
 
 /** Readout angka derajat roll dan pitch, masing-masing berwarna sesuai zonanya. */
 @Composable
+@Suppress("LongParameterList")
 private fun ClinoReadout(
     modifier: Modifier = Modifier,
     tiltLr: Float,
     tiltFb: Float,
     rollColor: Color,
     pitchColor: Color,
+    scale: Float = 1f,
 ) {
     Row(
         modifier = modifier
-            .background(CLINO_READOUT_SCRIM, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .background(CLINO_READOUT_SCRIM, RoundedCornerShape((CLINO_READOUT_CORNER_BASE_DP * scale).dp))
+            .padding(
+                horizontal = (CLINO_READOUT_PADDING_H_BASE_DP * scale).dp,
+                vertical = (CLINO_READOUT_PADDING_V_BASE_DP * scale).dp,
+            ),
+        horizontalArrangement = Arrangement.spacedBy((CLINO_READOUT_SPACING_BASE_DP * scale).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -306,6 +315,7 @@ private fun ClinoReadout(
                 "${round(tiltLr).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
+                fontSize = (CLINO_READOUT_FONT_BASE_SP * scale).sp,
             ),
             color = rollColor,
         )
@@ -314,6 +324,7 @@ private fun ClinoReadout(
                 "${round(tiltFb).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
+                fontSize = (CLINO_READOUT_FONT_BASE_SP * scale).sp,
             ),
             color = pitchColor,
         )
@@ -340,6 +351,7 @@ fun ClinoIndicator(
     val pitchZoneColor = zoneColor(dash, pitchZone)
     val dangerMarkerDescription = stringResource(R.string.clino_danger_marker)
 
+    val scale = size.value / SCALE_REFERENCE_DP
     Box(
         modifier = modifier.size(size).testTag(UiTags.HOME_CLINO),
         contentAlignment = Alignment.Center,
@@ -349,6 +361,7 @@ fun ClinoIndicator(
             safeTiltFb = safeTiltFb,
             ringColor = ringColor,
             zone = zone,
+            scale = scale,
         )
         if (zone == ClinoZone.DANGER) {
             Text(
@@ -357,16 +370,17 @@ fun ClinoIndicator(
                 color = ringColor,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 4.dp)
+                    .padding(top = (4f * scale).dp)
                     .semantics { contentDescription = dangerMarkerDescription },
             )
         }
         ClinoReadout(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (2f * scale).dp),
             tiltLr = safeTiltLr,
             tiltFb = safeTiltFb,
             rollColor = rollZoneColor,
             pitchColor = pitchZoneColor,
+            scale = scale,
         )
     }
 }

@@ -237,7 +237,7 @@ private fun ConnectedSpeedometerColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        SpeedometerRingDots(speedKmhFlow = speedKmhFlow, modifier = Modifier.size(circleSize))
+        SpeedometerRingDots(speedKmhFlow = speedKmhFlow, modifier = Modifier.size(circleSize), size = circleSize)
     }
 }
 

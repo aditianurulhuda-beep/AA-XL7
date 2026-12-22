@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 fun SpeedometerRingDots(
     speedKmhFlow: StateFlow<Float>,
     modifier: Modifier = Modifier,
+    size: Dp = 200.dp,
     onClick: (() -> Unit)? = null,
 ) {
     val speedKmh by speedKmhFlow.collectAsStateWithLifecycle(0f)
@@ -61,18 +62,18 @@ fun SpeedometerRingDots(
             .semantics { contentDescription = ringDescription },
         onClick = onClick,
     ) {
-        SpeedometerDotsCanvas(displaySpeed = displaySpeed)
-        SpeedometerDotsLabel(displaySpeed)
+        SpeedometerDotsCanvas(displaySpeed = displaySpeed, size = size)
+        SpeedometerDotsLabel(displaySpeed, size = size)
     }
 }
 
 @Composable
-private fun SpeedometerDotsCanvas(displaySpeed: Float) {
+private fun SpeedometerDotsCanvas(displaySpeed: Float, size: Dp = 200.dp) {
     val palette = speedometerPalette()
     Canvas(modifier = Modifier.fillMaxSize()) {
         val geometry = speedometerGeometry()
         drawCircle(palette.discBrush, center = geometry.center, radius = geometry.discRadius)
-        val backdropRadius = SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP.dp.toPx()
+        val backdropRadius = (SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP * size.value / SCALE_REFERENCE_DP).dp.toPx()
         drawCircle(Color.Black.copy(alpha = 0.6f), center = geometry.center, radius = backdropRadius)
         drawTrack(geometry, palette, displaySpeed)
         drawTickDots(geometry, palette, displaySpeed)
@@ -107,16 +108,17 @@ private data class SpeedometerGeometry(
 )
 
 private fun DrawScope.speedometerGeometry(): SpeedometerGeometry {
-    val inset = SPEEDOMETER_INSET
+    val scale = size.minDimension / (SCALE_REFERENCE_DP * density)
+    val inset = SPEEDOMETER_INSET * scale
     val diameter = size.minDimension - inset * 2f
     return SpeedometerGeometry(
         center = Offset(size.width / 2f, size.height / 2f),
         topLeft = Offset((size.width - diameter) / 2f, inset),
         arcSize = Size(diameter, diameter),
         diameter = diameter,
-        trackWidth = TRACK_WIDTH,
-        strokeWidth = ARC_STROKE_WIDTH,
-        discRadius = diameter / 2f + ARC_STROKE_WIDTH / 2f,
+        trackWidth = TRACK_WIDTH * scale,
+        strokeWidth = ARC_STROKE_WIDTH * scale,
+        discRadius = diameter / 2f + (ARC_STROKE_WIDTH * scale) / 2f,
     )
 }
 
@@ -161,14 +163,19 @@ private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, sp
 
 /** Draw one lit/dim thin tick line per step (0..180 km/h). */
 private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors, speed: Float) {
-    val radius = g.diameter / 2f - g.trackWidth / 2f - DOT_OFFSET_PX
+    val scale = size.minDimension / (SCALE_REFERENCE_DP * density)
+    val dotOffset = DOT_OFFSET_PX * scale
+    val tickLong = TICK_LINE_LENGTH_LONG_PX * scale
+    val tickShort = TICK_LINE_LENGTH_PX * scale
+    val tickStroke = TICK_LINE_STROKE_PX * scale
+    val radius = g.diameter / 2f - g.trackWidth / 2f - dotOffset
     for (i in 0..DOT_COUNT) {
         val tickKmh = (i * TICK_STEP_KMH).coerceAtMost(SPEEDOMETER_MAX_KMH)
         val angle = SPEEDOMETER_START_ANGLE + (tickKmh / SPEEDOMETER_MAX_KMH) * SPEEDOMETER_SWEEP_DEGREES
         val radians = Math.toRadians(angle.toDouble())
         val cosR = Math.cos(radians).toFloat()
         val sinR = Math.sin(radians).toFloat()
-        val lineLength = if (tickKmh % MAJOR_TICK_STEP_KMH == 0f) TICK_LINE_LENGTH_LONG_PX else TICK_LINE_LENGTH_PX
+        val lineLength = if (tickKmh % MAJOR_TICK_STEP_KMH == 0f) tickLong else tickShort
         val outerX = g.center.x + radius * cosR
         val outerY = g.center.y + radius * sinR
         val innerX = g.center.x + (radius - lineLength) * cosR
@@ -183,15 +190,16 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
             color = color.copy(alpha = alpha),
             start = Offset(innerX, innerY),
             end = Offset(outerX, outerY),
-            strokeWidth = TICK_LINE_STROKE_PX,
+            strokeWidth = tickStroke,
             cap = StrokeCap.Round,
         )
     }
 }
 
 @Composable
-private fun SpeedometerDotsLabel(speedKmh: Float) {
+private fun SpeedometerDotsLabel(speedKmh: Float, size: Dp = 200.dp) {
     val readoutColor = Dash.ringReadout
+    val scale = size.value / SCALE_REFERENCE_DP
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -200,25 +208,25 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
                 painter = painterResource(R.drawable.ic_cruise_control),
                 contentDescription = null,
                 tint = Dash.cruiseAccent,
-                modifier = Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp),
+                modifier = Modifier.size((SPEEDOMETER_CRUISE_ICON_SIZE_DP * scale).dp),
             )
         } else {
             // Placeholder keeps the readout position stable.
-            Spacer(Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp))
+            Spacer(Modifier.size((SPEEDOMETER_CRUISE_ICON_SIZE_DP * scale).dp))
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height((2f * scale).dp))
         Text(
             text = speedKmh.toInt().toString(),
-            fontSize = 56.sp,
+            fontSize = (56f * scale).sp,
             fontWeight = FontWeight.ExtraBold,
             color = readoutColor,
             letterSpacing = (-1.5).sp,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height((2f * scale).dp))
         Text(
             text = stringResource(R.string.speedometer_unit),
-            fontSize = 14.sp,
+            fontSize = (14f * scale).sp,
             fontWeight = FontWeight.Medium,
             color = readoutColor.copy(alpha = 0.7f),
             letterSpacing = 1.sp,
@@ -227,6 +235,7 @@ private fun SpeedometerDotsLabel(speedKmh: Float) {
     }
 }
 
+private const val SCALE_REFERENCE_DP = 200f
 private const val TRACK_ALPHA = 0.15f
 private const val MIN_SWEEP_ANGLE = 0.5f
 private const val LIT_ALPHA = 1f
