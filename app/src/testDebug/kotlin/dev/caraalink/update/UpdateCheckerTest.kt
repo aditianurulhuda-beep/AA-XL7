@@ -32,6 +32,27 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun prefersRebrandedAssetWhenBothAttached() {
+        val release = JSONObject(
+            """{"assets":[
+                {"name":"AA-XL7.apk","browser_download_url":"https://example/legacy.apk"},
+                {"name":"XL7-Assistant.apk","browser_download_url":"https://example/rebranded.apk"}
+            ]}""",
+        )
+        assertEquals("https://example/rebranded.apk", UpdateChecker.apkAssetUrl(release))
+    }
+
+    @Test
+    fun legacyOnlyStillResolves() {
+        val release = JSONObject(
+            """{"assets":[
+                {"name":"AA-XL7.apk","browser_download_url":"https://example/legacy.apk"}
+            ]}""",
+        )
+        assertEquals("https://example/legacy.apk", UpdateChecker.apkAssetUrl(release))
+    }
+
+    @Test
     fun noApkAssetMeansNoDownloadUrl() {
         val release = JSONObject(
             """{"assets":[{"name":"notes.zip","browser_download_url":"https://example/notes.zip"}]}""",

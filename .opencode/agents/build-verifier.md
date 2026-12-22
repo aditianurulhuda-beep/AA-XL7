@@ -36,7 +36,7 @@ Jalankan semua perintah dari root repo dengan `./gradlew` (jangan pakai Gradle g
 
 ## Yang dicek
 
-- APK debug: `app/build/outputs/apk/debug/AA-XL7-<8-char-sha>.apk`, SHA cocok dengan `git rev-parse --short=8 HEAD`. Nama tidak boleh diganti ke nama statis.
+- APK debug: `app/build/outputs/apk/debug/XL7-Assistant-<8-char-sha>.apk`, SHA cocok dengan `git rev-parse --short=8 HEAD`. Nama tidak boleh diganti ke nama statis.
 - APK debug ditandatangani `app/debug.keystore` (signature bersama). Jangan regenerate atau hapus keystore itu.
 - Release: `app/build/outputs/apk/release/app-release.apk`. Tanpa `keystore.properties`, APK unsigned dan itu bukan kegagalan.
 - Jangan pernah commit `keystore.properties`, `*.jks`, atau isi `app/src/main/assets/aa/`.

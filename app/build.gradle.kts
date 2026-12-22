@@ -45,8 +45,8 @@ android {
         applicationId = "com.aditianurulhuda.aaxl7"
         minSdk = 29
         targetSdk = 34
-        versionCode = 51
-        versionName = "1.7.11"
+        versionCode = 52
+        versionName = "1.7.12"
         buildConfigField("String", "GIT_SHA", "\"$buildGitSha\"")
     }
 
@@ -106,9 +106,9 @@ android {
     // kept as-is through the AGP 8.7.3 upgrade (verified working there) so the
     // byte-identical debug APK name cannot regress; revisit on a future AGP bump.
     // Unique APK name per commit so downloaded debug builds never overwrite each other,
-    // e.g. AA-XL7-a46ec9eb.apk (matches the name testers send back).
+    // e.g. XL7-Assistant-a46ec9eb.apk (matches the name testers send back).
     // Release keeps the generic AGP name (app-release.apk) and is published to GitHub
-    // Releases as AA-XL7.apk for a stable download URL.
+    // Releases as XL7-Assistant.apk (and AA-XL7.apk during transition) for a stable download URL.
     applicationVariants.configureEach {
         val isDebug = buildType.name == "debug"
         outputs.configureEach {
