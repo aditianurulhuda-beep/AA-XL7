@@ -22,11 +22,22 @@ import kotlinx.coroutines.flow.asStateFlow
  * dihitung relatif terhadap baseline agar bekerja di orientasi pemasangan
  * apa pun (mis. holder dashboard).
  */
+/**
+ * Reads the phone rotation vector and exposes screen tilt in degrees.
+ *
+ * @param smoothingFactor low-pass factor in 0..1 (1 = no smoothing).
+ * @param deadbandDegrees reserved for future noise suppression; currently unused
+ *   to avoid stepping on slow tilts (see PR review).
+ */
 class GyroSensor(
     private val context: Context,
     private val smoothingFactor: Float = 1f,
     private val deadbandDegrees: Float = 0f,
 ) {
+    init {
+        require(smoothingFactor in 0f..1f) { "smoothingFactor must be in 0..1" }
+        require(deadbandDegrees >= 0f) { "deadbandDegrees must be >= 0" }
+    }
 
     private val _tiltLr = MutableStateFlow(0f)
     private val _tiltFb = MutableStateFlow(0f)
@@ -63,7 +74,7 @@ class GyroSensor(
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         }
         sensorEventListener = listener
-        registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+        registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         if (!registered) sensorEventListener = null
     }
 
@@ -128,19 +139,11 @@ class GyroSensor(
         val filtered = if (previous == null || smoothingFactor >= 1f) {
             tilt
         } else {
-            val rollDelta = tilt.roll - previous.roll
-            val pitchDelta = tilt.pitch - previous.pitch
-            val roll = if (kotlin.math.abs(rollDelta) >= deadbandDegrees) {
-                previous.roll + rollDelta * smoothingFactor
-            } else {
-                previous.roll
-            }
-            val pitch = if (kotlin.math.abs(pitchDelta) >= deadbandDegrees) {
-                previous.pitch + pitchDelta * smoothingFactor
-            } else {
-                previous.pitch
-            }
-            Tilt(roll, pitch)
+            // Low-pass only: no per-sample deadband, so slow tilts still move.
+            Tilt(
+                roll = previous.roll + (tilt.roll - previous.roll) * smoothingFactor,
+                pitch = previous.pitch + (tilt.pitch - previous.pitch) * smoothingFactor,
+            )
         }
         smoothedTilt = filtered
         _tiltLr.value = filtered.roll.coerceIn(-MAX_TILT, MAX_TILT)
