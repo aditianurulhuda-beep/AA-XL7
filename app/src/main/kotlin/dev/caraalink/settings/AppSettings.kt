@@ -453,7 +453,7 @@ object AppSettings {
      */
     internal fun normalizeLanguage(raw: String?): String = when (raw?.lowercase()) {
         "en" -> "en"
-        "id", "in" -> "id"
+        "id", "in" -> "in"
         else -> ""
     }
 
@@ -461,10 +461,11 @@ object AppSettings {
     fun effectiveLanguage(context: Context): String {
         val stored = appLanguage(context)
         if (stored.isNotBlank()) return stored
-        // On API < 35 Locale.getDefault() reports Indonesian as the legacy
-        // "in" code; both spellings mean the same thing here.
-        val system = java.util.Locale.getDefault().language
-        return if (system.equals("id", ignoreCase = true) || system.equals("in", ignoreCase = true)) "id" else "en"
+        // Follow the system: do not force a locale, so Android's own
+        // Indonesian configuration (stored under the "in" qualifier) is used.
+        // Forcing a Java Locale normalises "in" to "id", which does not
+        // match values-in/.
+        return ""
     }
 
     fun themeMode(context: Context): ThemeMode = themeMode(prefs(context))

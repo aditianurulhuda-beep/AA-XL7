@@ -65,8 +65,8 @@ internal fun LanguageRow(onLanguageChange: (String) -> Unit) {
                     OutlinedButton(
                         onClick = {
                             isEnglish = false
-                            AppSettings.setAppLanguage(context, "id")
-                            onLanguageChange("id")
+                            AppSettings.setAppLanguage(context, "in")
+                            onLanguageChange("in")
                         },
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = if (!isEnglish) Dash.teal.copy(alpha = 0.15f) else Color.Transparent,

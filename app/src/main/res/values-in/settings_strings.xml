@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="settings_mock_mode">Mode mock (debug)</string>
+    <string name="settings_mock_mode_on">Mensimulasikan koneksi</string>
+    <string name="settings_mock_mode_off">Nonaktif</string>
+    <string name="settings_car_name">Nama mobil</string>
+    <string name="settings_car_name_hint">Maks 10 karakter. Default: Suzuki XL7</string>
+
+    <string name="pref_resolution_auto">Otomatis</string>
+    <string name="pref_resolution_custom">Kustom</string>
+    <string name="pref_fill_fit">Sesuai</string>
+    <string name="pref_fill_fill">Penuh</string>
+    <string name="pref_video_resolution_title">Resolusi</string>
+    <string name="pref_custom_width_title">Lebar kustom (px)</string>
+    <string name="pref_custom_height_title">Tinggi kustom (px)</string>
+    <string name="pref_frame_rate_title">Frame rate target</string>
+    <string name="pref_bitrate_title">Bitrate video (kbps)</string>
+    <string name="pref_dpi_auto_title">Deteksi DPI otomatis</string>
+    <string name="pref_dpi_manual_title">DPI manual</string>
+    <string name="pref_auto_crop_title">Potong otomatis sesuai bentuk layar mobil</string>
+    <string name="pref_downscale_title">Turunkan resolusi</string>
+    <string name="pref_fill_mode_title">Isi layar mobil</string>
+    <string name="pref_debug_overlay_title">Overlay debug di layar</string>
+    <string name="pref_crash_log_title">Simpan otomatis log crash ke Downloads</string>
+    <string name="pref_developer_tools_title">Developer tools</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="pref_summary_mode">Mode: %1$s</string>
+    <string name="update_download_prompt">Unduh dan pasang sekarang?</string>
+    <string name="update_no_apk">Tidak ada APK pada rilis ini — membuka halaman GitHub-nya saja.</string>
+    <string name="update_download_button">Unduh</string>
+    <string name="update_later">Nanti</string>
+    <string name="update_notification_title">Mengunduh pembaruan AA Bridge</string>
+</resources>
