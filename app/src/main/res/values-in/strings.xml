@@ -247,6 +247,9 @@
     <string name="prayer_asr">Ashar</string>
     <string name="prayer_maghrib">Maghrib</string>
     <string name="prayer_isha">Isya</string>
+    <string name="prayer_sunrise">Terbit</string>
     <string name="qibla_prayer_times_method">Sudut: Subuh 20°, Isya 18°</string>
     <string name="qibla_prayer_times_unavailable">Beberapa waktu sholat tidak tersedia pada lintang ini.</string>
+    <string name="qibla_prayer_times_now">Sekarang: %1$s</string>
+    <string name="qibla_prayer_times_daytime">Waktu siang</string>
 </resources>

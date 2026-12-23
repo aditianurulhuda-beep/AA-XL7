@@ -50,6 +50,8 @@ import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GeoPoint
 import dev.caraalink.sensor.PrayerTimes
+import dev.caraalink.sensor.PrayerSlot
+import dev.caraalink.sensor.activePrayer
 import dev.caraalink.sensor.PrayerTimesCalculator
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.QiblaSettings
@@ -445,10 +447,22 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 prayerTimes.fajr?.let { PrayerTimeRow(R.string.prayer_fajr, it) }
+                prayerTimes.sunrise?.let { PrayerTimeRow(R.string.prayer_sunrise, it) }
                 PrayerTimeRow(R.string.prayer_dhuhr, prayerTimes.dhuhr)
                 prayerTimes.asr?.let { PrayerTimeRow(R.string.prayer_asr, it) }
                 prayerTimes.maghrib?.let { PrayerTimeRow(R.string.prayer_maghrib, it) }
                 prayerTimes.isha?.let { PrayerTimeRow(R.string.prayer_isha, it) }
+                val current = prayerTimes.activePrayer(LocalTime.now())
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (current != null) {
+                        stringResource(R.string.qibla_prayer_times_now, stringResource(current.labelRes))
+                    } else {
+                        stringResource(R.string.qibla_prayer_times_daytime)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Dash.teal,
+                )
                 if (prayerTimes.fajr == null || prayerTimes.isha == null || prayerTimes.maghrib == null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
