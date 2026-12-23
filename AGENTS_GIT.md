@@ -5,14 +5,14 @@ dengan mematuhi aturan ketat dari `AGENTS.md` (tidak di-track git, hanya
 tersedia sebagai symlink lokal dari primary checkout; Tier 1: G-01 s.d. G-10;
 Tier 2: V-01, V-03).
 
-Implementasi: `scripts/git-agent.sh` (shell script, tidak ada source Android yang diubah).
+Implementasi: `scripts/git.sh` (shell script, tidak ada source Android yang diubah).
 
 ## Lingkup
 
 | Domain | Dapat dikerjakan agent | Dilarang tanpa konfirmasi owner |
 |--------|------------------------|---------------------------------|
 | Remote ↔ Lokal | `fetch`, `push`, cek commit belum di-push, cek merge ke `main` | Force-push / refspec destruktif (G-02), merge lokal ke `main` (G-01) |
-| Worktree | `add`, `list`, `remove`, deteksi folder yatim, cleanup | `rm -rf` pada worktree dengan WIP, `git clean -fdx` di primary |
+| Worktree | `add`, `list`, `cleanup`, `link`, `path`, deteksi folder yatim | `rm -rf` pada worktree dengan WIP, `git clean -fdx` di primary |
 | GitHub Issue & PR | Lihat issue/PR, buka PR (atau reuse PR yang sudah ada), cek state PR (`MERGED`/`OPEN`/`CLOSED`) | Merge PR, jalankan `scripts/release.sh` |
 | Build Gate | Delegasi ke subagent `build-verifier` (`test`, `detektMain`, `assembleDebug`) | Tidak boleh push tanpa build-verifier hijau (V-01) |
 
@@ -21,7 +21,7 @@ Implementasi: `scripts/git-agent.sh` (shell script, tidak ada source Android yan
 Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 
 ```
-./scripts/git-agent.sh <perintah> [arg...]
+./scripts/git.sh <perintah> [arg...]
 ```
 
 | Perintah | Deskripsi |
@@ -30,8 +30,10 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 | `git status` | Cek status git & branch yang aktif |
 | `git unpushed <branch>` | Lihat commit yang belum di-push (`$REMOTE_NAME/$branch..HEAD`) |
 | `git worktree list` | Daftar worktree + deteksi folder yatim di `worktrees/` |
-| `git worktree add <nama> <branch> [base]` | Buat worktree baru di `worktrees/aa-xl7-<nama>` |
-| `git worktree cleanup <path> [--apply]` | Bersihkan worktree setelah merge (dry-run default) |
+| `git worktree add <nama> <branch> [base]` | Buat worktree baru di `worktrees/aa-xl7-<nama>`. Salin `keystore.properties`, `aabridge-xl7-release.jks`, `local.properties` jika ada, lalu symlink `AGENTS.md` ke canonical |
+| `git worktree cleanup [--all] [<path>] [--apply]` | Bersihkan worktree setelah merge (default dry-run). `--all` juga menghapus branch lokal yang PR-nya sudah MERGED meski tidak punya worktree |
+| `git worktree link [<path>]` | Symlink `AGENTS.md` ke worktree (default: direktori saat ini) |
+| `git worktree path` | Cetak path canonical `AGENTS.md` |
 | `git push <branch> [--build\|--no-build\|--verified\|--rebase]` | Alur push gate: fetch → rebase check → build gate otomatis → push → buka/reuse PR |
 | `gh pr list` / `gh issue list` | Lihat PR / issue di GitHub |
 | `gh pr detail <branch\|nomor>` | Cek apakah PR sudah `MERGED` |
@@ -57,30 +59,32 @@ Flag `--verified`/`--no-build` mewajibkan marker valid (perilaku lama). Default 
 Default: dry-run (tidak mengubah apa pun). Gunakan `--apply` untuk eksekusi sebenarnya.
 
 ```
-1. Cek path berada di bawah worktrees/ (G-10)
-2. Cek branch tidak kosong (tidak detached HEAD)
-3. Cek bukti merge: gh pr view  --json state,mergedAt,headRefName
-   ATAU git merge-base --is-ancestor <branch> origin/main
-   (PR closed tapi unmerged BUKAN bukti merge)
-4. Cek git -C <path> status --porcelain harus kosong
-5. Jika semua lolos:
-   git worktree remove <path>
-   git branch -d <branch> (fallback -D jika gagal padahal ada bukti merge)
-   git worktree prune
-   hapus sisa folder yang hanya berisi .gradle/
-6. Sisa folder .gradle/ dihapus otomatis oleh --apply jika tidak ada file lain; sisanya dilaporkan (G-10)
+1. Cek `gh` tersedia (wajib untuk cleanup).
+2. Cek path berada di bawah worktrees/ (G-10) jika path diberikan.
+3. Ambil daftar PR MERGED via `gh pr list --state merged`.
+4. Untuk setiap branch lokal yang cocok dengan head PR MERGED:
+   a. Cek bukti merge: tip branch sudah ada di merged head atau ancestor of origin/<default_branch>.
+   b. Skip branch default, worktree utama, worktree aktif, worktree dengan WIP.
+      (Symlink AGENTS.md yang sengaja tidak ter-track diabaikan dari cek WIP.)
+   c. Jika `--apply`: git worktree remove <path>, git branch -D <branch>, git worktree prune.
+5. Hapus folder anakan yang aman (cuma .gradle/ atau kosong) per G-10.
 ```
+
+Catatan:
+- `require_tool "gh"` membuat `gh` wajib untuk `cleanup`; fallback `git merge-base --is-ancestor` tanpa `gh` telah dihapus. Perubahan ini sengaja dilakukan agar bukti merge selalu melalui GitHub.
+- `AGENTS.md` symlink diabaikan saat cek working tree bersih agar worktree hasil `worktree add` tidak dianggap WIP permanen.
+- `--all` juga menghapus branch lokal tanpa worktree jika head-nya cocok dengan PR MERGED.
 
 ## Aturan Keamanan (Hard Rules)
 
 - **G-01:** Tidak merge lokal ke `main`. Merge hanya via GitHub PR.
 - **G-02:** Tidak force-push / refspec destruktif tanpa konfirmasi owner eksplisit. `push` memblokir `--force`, `-f`, dan `+refs`.
 - **G-03:** Push sebagai batch, tidak per commit.
-- **G-04/G-09:** Satu worktree = satu task = satu branch. Branch yang sama tidak boleh checkout di dua worktree (cocok `[branch]` field secara utuh, bukan substring).
+- **G-04/G-09:** Satu worktree = satu task = satu branch. Branch yang sama tidak boleh checkout di dua worktree.
 - **G-05:** Tidak `git clean -fdx` di primary. Tidak `git add` apa pun di bawah `worktrees/` di primary.
 - **G-10:** Cleanup hanya diizinkan di bawah `worktrees/`. Deteksi folder yatim di `worktrees/`.
-- **V-01:** Push butuh `--verified` (bukti build-verifier HIJAU) sebelum `git push` dan `gh pr create`.
-- **V-03:** Cleanup worktree butuh bukti merge (state `MERGED` atau merge-base benar). Jika ada WIP, berhenti dan laporkan ke owner.
+- **V-01:** Push butuh build gate hijau (test, detektMain, assembleDebug) sebelum `git push` dan `gh pr create`.
+- **V-03:** Cleanup worktree butuh bukti merge (state `MERGED` via `gh`, atau merge-base benar). Jika ada WIP, berhenti dan laporkan ke owner.
 
 ## Integrasi Subagent
 
@@ -89,5 +93,5 @@ Default: dry-run (tidak mengubah apa pun). Gunakan `--apply` untuk eksekusi sebe
 
 ## Lokasi File
 
-- `scripts/git-agent.sh` — implementasi utama agent (shell script wrapper)
+- `scripts/git.sh` — implementasi utama agent (shell script wrapper)
 - `AGENTS_GIT.md` — dokumentasi ini
