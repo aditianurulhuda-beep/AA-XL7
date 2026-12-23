@@ -253,6 +253,10 @@
     <string name="qibla_prayer_times_method">Angles: Fajr 20°, Isha 18°</string>
     <string name="qibla_prayer_times_unavailable">Some prayer times are not available at this latitude.</string>
     <string name="qibla_prayer_times_now">Now: %1$s</string>
+    <string name="qibla_prayer_times_remaining">in %1$s</string>
+    <string name="qibla_prayer_countdown_hour_suffix">h</string>
+    <string name="qibla_prayer_countdown_minute_suffix">m</string>
+    <string name="qibla_prayer_countdown_less_than_minute">&lt;1m</string>
     <string name="qibla_prayer_times_daytime">Daytime</string>
     <string name="trip_stats_channel">Trip stats</string>
     <string name="trip_stats_title">Driving time</string>

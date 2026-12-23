@@ -3,14 +3,14 @@ package dev.caraalink.ui
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import android.content.res.Configuration
 import android.hardware.SensorManager
 import android.location.Geocoder
-import java.util.Locale
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,24 +36,31 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.annotation.StringRes
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GeoPoint
-import dev.caraalink.sensor.PrayerTimes
 import dev.caraalink.sensor.PrayerSlot
-import dev.caraalink.sensor.activePrayer
+import dev.caraalink.sensor.PrayerTimes
 import dev.caraalink.sensor.PrayerTimesCalculator
+import dev.caraalink.sensor.activePrayer
+import dev.caraalink.sensor.formatPrayerCountdown
+import dev.caraalink.sensor.nextPrayerTime
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.sensor.qiblaAlignmentDeltaDegrees
@@ -71,7 +78,7 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 
 private const val DECLINATION_KEY_SCALE = 10.0
-private const val PRAYER_TIMES_REFRESH_MS = 60_000L
+private const val PRAYER_TIMES_COUNTDOWN_REFRESH_MS = 30_000L
 private const val PORTRAIT_COMPASS_SIZE_DP = 260
 private const val LANDSCAPE_COMPASS_SIZE_DP = 280
 
@@ -289,9 +296,8 @@ private fun QiblaContent(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SectionHeader(stringResource(R.string.qibla_prayer_times_title))
-                PrayerTimesGroup(prayerTimes)
-                Spacer(Modifier.weight(1f))
+                PrayerTimesGroup(prayerTimes, compact = true)
+                Spacer(Modifier.height(8.dp))
                 DashGroup {
                     QiblaReadout(state, onGrantPermission, permanentlyDenied, onOpenAppSettings)
                 }
@@ -451,11 +457,11 @@ private val PrayerSlot.labelRes: Int
     }
 
 @Composable
-private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
+private fun PrayerTimesGroup(prayerTimes: PrayerTimes?, compact: Boolean = false) {
     DashGroup {
         if (prayerTimes != null) {
             Column(
-                Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES),
+                Modifier.padding(if (compact) 8.dp else 16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 prayerTimes.fajr?.let { PrayerTimeRow(R.string.prayer_fajr, it) }
@@ -464,25 +470,27 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
                 prayerTimes.asr?.let { PrayerTimeRow(R.string.prayer_asr, it) }
                 prayerTimes.maghrib?.let { PrayerTimeRow(R.string.prayer_maghrib, it) }
                 prayerTimes.isha?.let { PrayerTimeRow(R.string.prayer_isha, it) }
-                var current by remember(prayerTimes) { mutableStateOf(prayerTimes.activePrayer(LocalTime.now())) }
+                var now by remember(prayerTimes) { mutableStateOf(LocalTime.now()) }
                 LaunchedEffect(prayerTimes) {
                     while (true) {
-                        current = prayerTimes.activePrayer(LocalTime.now())
-                        delay(PRAYER_TIMES_REFRESH_MS)
+                        now = LocalTime.now()
+                        delay(PRAYER_TIMES_COUNTDOWN_REFRESH_MS)
                     }
                 }
+                val current = prayerTimes.activePrayer(now)
                 Spacer(Modifier.height(4.dp))
                 val currentLabelRes = current?.labelRes
-                Text(
-                    text = if (currentLabelRes != null) {
-                        stringResource(R.string.qibla_prayer_times_now, stringResource(currentLabelRes))
-                    } else {
-                        stringResource(R.string.qibla_prayer_times_daytime)
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Dash.teal,
-                    modifier = Modifier.testTag(UiTags.QIBLA_PRAYER_TIMES_NOW),
-                )
+                val nextPrayer = nextPrayerTime(prayerTimes, now)
+                val countdown = nextPrayer?.let {
+                    formatPrayerCountdown(
+                        now,
+                        it,
+                        hourSuffix = stringResource(R.string.qibla_prayer_countdown_hour_suffix),
+                        minuteSuffix = stringResource(R.string.qibla_prayer_countdown_minute_suffix),
+                        lessThanMinute = stringResource(R.string.qibla_prayer_countdown_less_than_minute),
+                    )
+                }
+                PrayerTimesNowLabel(currentLabelRes, countdown)
                 if (prayerTimes.fajr == null || prayerTimes.isha == null || prayerTimes.maghrib == null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -507,4 +515,47 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
             )
         }
     }
+}
+
+@Composable
+private fun PrayerTimesNowLabel(currentLabelRes: Int?, countdown: String?) {
+    Text(
+        text = if (currentLabelRes != null) {
+            val base = stringResource(R.string.qibla_prayer_times_now, stringResource(currentLabelRes))
+            if (countdown != null) {
+                buildAnnotatedString {
+                    append(base)
+                    append(" · ")
+                    withStyle(
+                        SpanStyle(
+                            fontWeight = FontWeight.Bold,
+                            color = Dash.amber,
+                        ),
+                    ) {
+                        append(stringResource(R.string.qibla_prayer_times_remaining, countdown))
+                    }
+                }
+            } else {
+                AnnotatedString(base)
+            }
+        } else if (countdown != null) {
+            buildAnnotatedString {
+                append(stringResource(R.string.qibla_prayer_times_daytime))
+                append(" · ")
+                withStyle(
+                    SpanStyle(
+                        fontWeight = FontWeight.Bold,
+                        color = Dash.amber,
+                    ),
+                ) {
+                    append(stringResource(R.string.qibla_prayer_times_remaining, countdown))
+                }
+            }
+        } else {
+            AnnotatedString(stringResource(R.string.qibla_prayer_times_daytime))
+        },
+        style = MaterialTheme.typography.labelSmall,
+        color = Dash.teal,
+        modifier = Modifier.testTag(UiTags.QIBLA_PRAYER_TIMES_NOW),
+    )
 }
