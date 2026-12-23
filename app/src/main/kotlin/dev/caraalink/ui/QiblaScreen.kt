@@ -284,14 +284,10 @@ private fun QiblaContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
-                SectionHeader(stringResource(R.string.qibla_prayer_times_title))
-                PrayerTimesGroup(prayerTimes)
-                Spacer(Modifier.weight(1f))
                 DashGroup {
                     QiblaReadout(state, onGrantPermission, permanentlyDenied, onOpenAppSettings)
                 }
