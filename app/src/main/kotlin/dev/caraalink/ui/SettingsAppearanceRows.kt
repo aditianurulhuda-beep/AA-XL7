@@ -29,7 +29,17 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.AppSettings.ThemeMode
 import dev.caraalink.settings.MirrorSettings
 import dev.caraalink.ui.theme.Dash
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import dev.caraalink.video.MirrorPresentation
+import java.util.Locale
 
 /** Toggle app language between Indonesian and English. */
 @Composable
@@ -177,6 +187,22 @@ internal fun MirrorTextSenderRow() {
     val context = LocalContext.current
     if (!MirrorSettings.mirrorMode(context)) return
     var text by remember { mutableStateOf("") }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) startVoiceRecognition(context) else
+            Toast.makeText(context, "Microphone permission required", Toast.LENGTH_SHORT).show()
+    }
+    fun launchVoice() {
+        val hasMic = ContextCompat.checkSelfPermission(
+            context, android.Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasMic) {
+            startVoiceRecognition(context)
+        } else {
+            permissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
+    }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -198,6 +224,7 @@ internal fun MirrorTextSenderRow() {
                         }) { Text("Send") }
                         OutlinedButton(onClick = { MirrorPresentation.current?.clearFocused() }) { Text("Clear") }
                         OutlinedButton(onClick = { MirrorPresentation.current?.sendEnter() }) { Text("Enter") }
+                        OutlinedButton(onClick = { launchVoice() }) { Text("Voice") }
                     }
                 }
             },
@@ -233,4 +260,38 @@ internal fun MirrorUrlRow() {
             },
         )
     }
+}
+
+/** Runs Android speech recognition and types the result into the car WebView. */
+internal fun startVoiceRecognition(context: android.content.Context) {
+    if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+        Toast.makeText(context, "Speech recognition not available", Toast.LENGTH_SHORT).show()
+        return
+    }
+    val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+    recognizer.setRecognitionListener(object : RecognitionListener {
+        override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
+        override fun onBeginningOfSpeech() = Unit
+        override fun onRmsChanged(rmsdB: Float) = Unit
+        override fun onBufferReceived(buffer: ByteArray?) = Unit
+        override fun onEndOfSpeech() = Unit
+        override fun onError(error: Int) {
+            Toast.makeText(context, "Voice error: $error", Toast.LENGTH_SHORT).show()
+            recognizer.destroy()
+        }
+        override fun onResults(results: android.os.Bundle?) {
+            val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            val text = matches?.firstOrNull()
+            if (!text.isNullOrBlank()) MirrorPresentation.current?.typeText(text)
+            recognizer.destroy()
+        }
+        override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
+        override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
+    })
+    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+    }
+    recognizer.startListening(intent)
 }

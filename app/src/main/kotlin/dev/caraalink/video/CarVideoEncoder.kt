@@ -24,6 +24,8 @@ class CarVideoEncoder(
     /** The session log file; some phones (vivo) cut off the app's logcat seconds after launch. */
     private val log: (String) -> Unit,
 ) {
+    /** Keyframe (I-frame) interval in seconds. Shorter helps moving video; longer saves bandwidth. */
+    var keyFrameIntervalSeconds: Int = KEYFRAME_INTERVAL_SECONDS
     private val thread = HandlerThread("CarVideoEncoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
     private val codec: MediaCodec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     lateinit var inputSurface: Surface
@@ -55,7 +57,7 @@ class CarVideoEncoder(
             // CarbitLink's keyframe interval is 3 s; it repeats a static screen after 100 ms, which can
             // slip copies between AA's frames and overflow the pull queue. 500 ms cuts repeat copies 5x
             // while static UI (maps) is still fed twice a second.
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, KEYFRAME_INTERVAL_SECONDS)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, keyFrameIntervalSeconds)
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_PREVIOUS_FRAME_AFTER_US)
             setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
             // 1920-wide frames exceed Level 3.1. QDLink 1.9.8 switches to 4.0 there too.
