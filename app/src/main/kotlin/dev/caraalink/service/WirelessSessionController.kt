@@ -1,8 +1,11 @@
 package dev.caraalink.service
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.PowerManager
 import android.os.SystemClock
 import dev.aditixl7.R
 import dev.caraalink.aa.AaSessionProbe
@@ -360,6 +363,9 @@ internal class WirelessSessionController(
         if (tieredCachedAttempt) {
             tieredCachedAttempt = false
             ConnectionMetrics.recordRetryAttempt(context)
+            // The cached address just failed to connect; forget it so the next
+            // reconnect window starts fresh instead of retrying a dead IP.
+            addressCache.clear()
             wirelessLog.log("tier2: full LAN scan")
             if (lanMode) {
                 restartLanScan()
@@ -412,6 +418,7 @@ internal class WirelessSessionController(
         host.currentSession = null
         if (!host.isStopping && (wirelessLink != null || lanLink != null)) {
             wirelessLog.log("wireless session ended: $reason")
+            logDropContext(reason)
 
             if (!wirelessStreamed) {
                 ConnectionMetrics.recordRetryAttempt(context)
@@ -437,7 +444,7 @@ internal class WirelessSessionController(
                         "wireless auto-reconnect attempt $attempt/" +
                             "${reconnectPolicy.maxAttempts() ?: "unlimited"} after: $reason",
                     )
-                    scheduleWirelessReconnect()
+                    scheduleWirelessReconnect(reason)
                 } else {
                     logReconnectSkip(end, reason, AppSettings.isLanReady(context))
                     reconnectPolicy.reset()
@@ -447,7 +454,13 @@ internal class WirelessSessionController(
         }
     }
 
-    private fun scheduleWirelessReconnect() {
+    private fun scheduleWirelessReconnect(reason: String = "") {
+        // A network-level drop means the cached car IP is no longer reachable;
+        // drop it so the reconnect re-discovers instead of burning the timeout
+        // on a dead address.
+        if (reason.contains("No route to host", ignoreCase = true)) {
+            addressCache.clear()
+        }
         cancelWirelessReconnect()
         val r = Runnable {
             wirelessReconnectRunnable = null
@@ -463,7 +476,14 @@ internal class WirelessSessionController(
             // address from a different network never gets tried here.
             val signature = currentLanSignature()
             val remembered = if (lanMode) addressCache.recall(signature) else null
-            val cachedCarIp = remembered?.host ?: if (lanMode) SocketTransport.lastCarAddress else null
+            // A network-level drop invalidates any cached/last car address;
+            // force a full discovery instead of dialling a dead IP.
+            val networkDrop = reason.contains("No route to host", ignoreCase = true)
+            val cachedCarIp = if (networkDrop) {
+                null
+            } else {
+                remembered?.host ?: if (lanMode) SocketTransport.lastCarAddress else null
+            }
             // The car's last advertised hello port, for the tier-1 fast path below.
             val cachedCarPort = remembered?.port ?: carPort
             // Same for the target: closeWireless nulls it, but onWirelessStreaming
@@ -534,6 +554,28 @@ internal class WirelessSessionController(
             !lanReady -> wirelessLog.log("not auto-reconnecting: network not ready ($reason)")
             else -> wirelessLog.log("not auto-reconnecting: retry budget exhausted ($reason)")
         }
+    }
+
+    /**
+     * Logs the phone/network state at the moment a wireless session drops, so
+     * intermittent drops can be correlated with network/power conditions.
+     * Cheap and event-driven: only runs when a session actually ends.
+     */
+    private fun logDropContext(reason: String) {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val active = cm?.activeNetwork
+        val caps = active?.let { cm.getNetworkCapabilities(it) }
+        val wifiActive = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        val lanReady = LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
+        val signature = runCatching { LanNetworkModeDetector.signature(context) }.getOrNull()
+        val pm = context.getSystemService(PowerManager::class.java)
+        val screenOn = pm?.isInteractive == true
+        val batterySaver = pm?.isPowerSaveMode == true
+        wirelessLog.log(
+            "drop context: reason=$reason wifiActive=$wifiActive lanReady=$lanReady " +
+                "screenOn=$screenOn batterySaver=$batterySaver signature=${signature.orEmpty()} " +
+                "lanMode=$lanMode streamed=$wirelessStreamed",
+        )
     }
 
     private fun endWireless(phase: WirelessPhase) {
