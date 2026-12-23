@@ -30,6 +30,7 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.aditixl7.R
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.trip.TripStats
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.AdbHandshakeProbe
@@ -215,6 +216,12 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         }
         if (effects.refreshWidget) {
             WidgetUpdater.refreshAll(this)
+        }
+        if (snapshot.phase == ConnectionPhase.STREAMING && previousPhase != ConnectionPhase.STREAMING) {
+            TripStats.startTrip(this)
+        }
+        if (previousPhase == ConnectionPhase.STREAMING && snapshot.phase != ConnectionPhase.STREAMING) {
+            TripStats.endTrip(this)
         }
     }
 

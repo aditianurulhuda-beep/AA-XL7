@@ -1,0 +1,111 @@
+package dev.caraalink.trip
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.SystemClock
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import dev.aditixl7.R
+
+object TripStats {
+    private const val PREFS = "trip_stats"
+    private const val KEY_TRIP_START_ELAPSED = "trip_start_elapsed"
+    private const val KEY_TRIP_BOOT = "trip_boot_count"
+    private const val CHANNEL_ID = "trip_stats"
+    private const val NOTIF_ID = 4242
+    const val TWO_HOURS_MS = 2L * 60 * 60 * 1000
+    internal const val MAX_TRIP_MS = 12L * 60 * 60 * 1000
+
+    fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL_ID,
+                        context.getString(R.string.trip_stats_channel),
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    )
+                )
+            }
+        }
+    }
+
+    fun startTrip(
+        context: Context,
+        nowElapsed: Long = SystemClock.elapsedRealtime(),
+        bootCount: Int = readBootCount(context),
+    ) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = nowElapsed
+        val existing = prefs.getLong(KEY_TRIP_START_ELAPSED, 0L)
+        val boot = bootCount
+        val existingBoot = prefs.getInt(KEY_TRIP_BOOT, -1)
+        if (existing != 0L && existingBoot == boot && (now - existing) in 1..MAX_TRIP_MS) {
+            scheduleReminder(context, existing + TWO_HOURS_MS)
+            return
+        }
+        prefs.edit().putLong(KEY_TRIP_START_ELAPSED, now).putInt(KEY_TRIP_BOOT, boot).apply()
+        scheduleReminder(context, now + TWO_HOURS_MS)
+    }
+
+    fun endTrip(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val start = prefs.getLong(KEY_TRIP_START_ELAPSED, 0L)
+        if (start == 0L) return
+        val now = SystemClock.elapsedRealtime()
+        prefs.edit().putLong(KEY_TRIP_START_ELAPSED, 0L).putInt(KEY_TRIP_BOOT, -1).apply()
+        cancelReminder(context)
+    }
+
+    fun showNotification(context: Context) {
+        ensureChannel(context)
+        val n = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_app)
+            .setContentTitle(context.getString(R.string.trip_stats_title))
+            .setContentText(context.getString(R.string.trip_stats_text))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(
+                context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+                    PendingIntent.getActivity(
+                        context, 0, launch,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                }
+            )
+            .build()
+        val nm = NotificationManagerCompat.from(context)
+        if (nm.areNotificationsEnabled()) {
+            runCatching { nm.notify(NOTIF_ID, n) }
+        }
+    }
+
+    private fun scheduleReminder(context: Context, triggerAt: Long) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = reminderPendingIntent(context)
+        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi)
+    }
+
+    private fun cancelReminder(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.cancel(reminderPendingIntent(context))
+    }
+
+    private fun reminderPendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, TripReminderReceiver::class.java)
+        return PendingIntent.getBroadcast(
+            context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun readBootCount(context: Context): Int =
+        android.provider.Settings.Global.getInt(
+            context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0,
+        )
+}

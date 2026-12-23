@@ -254,4 +254,7 @@
     <string name="qibla_prayer_times_unavailable">Some prayer times are not available at this latitude.</string>
     <string name="qibla_prayer_times_now">Now: %1$s</string>
     <string name="qibla_prayer_times_daytime">Daytime</string>
+    <string name="trip_stats_channel">Trip stats</string>
+    <string name="trip_stats_title">Driving time</string>
+    <string name="trip_stats_text">You have been driving for 2 hours. Consider a break.</string>
 </resources>
