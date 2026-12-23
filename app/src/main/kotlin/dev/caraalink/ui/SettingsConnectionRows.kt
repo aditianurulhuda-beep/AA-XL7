@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -232,7 +233,7 @@ internal fun CarBluetoothDeviceRow() {
                         )
                     }) { Text(stringResource(R.string.settings_open_app_settings)) }
                 } else {
-                    TextButton(onClick = {
+                    OutlinedButton(onClick = {
                         val manager = context.getSystemService(BluetoothManager::class.java)
                         val adapter = manager?.adapter
                         if (adapter == null || !adapter.isEnabled) {
