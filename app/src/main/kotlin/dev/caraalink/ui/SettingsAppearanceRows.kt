@@ -1,14 +1,17 @@
 package dev.caraalink.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +29,7 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.AppSettings.ThemeMode
 import dev.caraalink.settings.MirrorSettings
 import dev.caraalink.ui.theme.Dash
+import dev.caraalink.video.MirrorPresentation
 
 /** Toggle app language between Indonesian and English. */
 @Composable
@@ -162,6 +166,40 @@ internal fun MirrorModeRow() {
                     on = v
                     MirrorSettings.setMirrorMode(context, v)
                 })
+            },
+        )
+    }
+}
+
+/** Debug-only helper to type text into the car WebView (for logins). */
+@Composable
+internal fun MirrorTextSenderRow() {
+    val context = LocalContext.current
+    if (!MirrorSettings.mirrorMode(context)) return
+    var text by remember { mutableStateOf("") }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Text("Send text to car", style = MaterialTheme.typography.bodyLarge)
+            },
+            supportingContent = {
+                androidx.compose.foundation.layout.Column {
+                    TextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        placeholder = { Text("Type here, then Send") },
+                        singleLine = true,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            MirrorPresentation.current?.typeText(text)
+                            text = ""
+                        }) { Text("Send") }
+                        OutlinedButton(onClick = { MirrorPresentation.current?.clearFocused() }) { Text("Clear") }
+                        OutlinedButton(onClick = { MirrorPresentation.current?.sendEnter() }) { Text("Enter") }
+                    }
+                }
             },
         )
     }

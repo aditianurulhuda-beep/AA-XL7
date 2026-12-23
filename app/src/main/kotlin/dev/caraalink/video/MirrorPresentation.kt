@@ -25,6 +25,17 @@ class MirrorPresentation(
 
     private var webView: WebView? = null
 
+    /** Global hook so the phone UI can push text into the car WebView. */
+    companion object {
+        @Volatile var current: MirrorPresentation? = null
+
+        // A phone user agent so sites serve their mobile layout on the wide car display.
+        const val MOBILE_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 7) " +
+                "AppleWebKit/537.36 (KHTML, like Gecko) " +
+                "Chrome/120.0.0.0 Mobile Safari/537.36"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = FrameLayout(context).apply {
@@ -54,14 +65,52 @@ class MirrorPresentation(
     }
 
     override fun onDetachedFromWindow() {
+        MirrorPresentation.current = null
         webView?.destroy()
         webView = null
         super.onDetachedFromWindow()
     }
 
-    companion object {
-        // Phone user agent so sites serve their mobile layout on the wide car display.
-        const val MOBILE_USER_AGENT =
-            "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        MirrorPresentation.current = this
     }
+
+    /** Append [text] to the currently focused field in the car WebView. */
+    fun typeText(text: String, append: Boolean = true) {
+        val wv = webView ?: return
+        if (text.isEmpty()) return
+        val escaped = escapeJs(text)
+        val valueExpr = if (append) "(el.value || '') + '$escaped'" else "'$escaped'"
+        val js = "(function(){var el=document.activeElement; if(!el) return; " +
+            "el.value=$valueExpr; " +
+            "el.dispatchEvent(new Event('input',{bubbles:true})); " +
+            "el.dispatchEvent(new Event('change',{bubbles:true}));})();"
+        wv.evaluateJavascript(js, null)
+    }
+
+    /** Replace the focused field's value with empty. */
+    fun clearFocused() {
+        val wv = webView ?: return
+        val js = "(function(){var el=document.activeElement; if(!el) return; " +
+            "el.value=''; el.dispatchEvent(new Event('input',{bubbles:true}));})();"
+        wv.evaluateJavascript(js, null)
+    }
+
+    /** Send an Enter key to the focused field. */
+    fun sendEnter() {
+        val wv = webView ?: return
+        val js = "(function(){var el=document.activeElement; if(!el) return; " +
+            "var e=new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}); " +
+            "el.dispatchEvent(e); " +
+            "var e2=new KeyboardEvent('keyup',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}); " +
+            "el.dispatchEvent(e2);})();"
+        wv.evaluateJavascript(js, null)
+    }
+
+    private fun escapeJs(s: String): String =
+        s.replace("\\", "\\\\")
+            .replace("'", "\\'")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
 }
