@@ -47,7 +47,6 @@ class QiblaScreenTest : ComposeFlowTest() {
         }
 
         composeRule.onNodeWithTag(UiTags.SETTINGS_QIBLA_TOGGLE).performScrollTo().assertIsOff()
-        composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).assertDoesNotExist()
 
         composeRule.onNodeWithTag(UiTags.SETTINGS_QIBLA_TOGGLE).performClick()
         composeRule.onNodeWithTag(UiTags.SETTINGS_QIBLA_TOGGLE).assertIsOn()
@@ -75,7 +74,6 @@ class QiblaScreenTest : ComposeFlowTest() {
         }
         composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
         composeRule.onNodeWithTag(UiTags.HOME_SETTINGS).assertExists()
-        composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).assertDoesNotExist()
 
         composeRule.runOnUiThread { qiblaEnabled = true }
         // Single chevron button remains the only switcher; Qibla is reached
@@ -111,5 +109,39 @@ class QiblaScreenTest : ComposeFlowTest() {
         composeRule.onNodeWithTag(UiTags.QIBLA_COMPASS).assertExists()
         composeRule.onNodeWithTag(UiTags.QIBLA_MARKER).assertExists()
         composeRule.onNodeWithTag(UiTags.QIBLA_PRAYER_TIMES_WIP).assertExists()
+    }
+
+    @Test
+    fun primaryModeSwitcherCyclesHomeDashboardQiblaWhenEnabled() {
+        var activePage by mutableStateOf(PrimaryPage.HOME)
+        setThemedContent {
+            PrimaryModeSwitcher(
+                activePage = activePage,
+                qiblaEnabled = true,
+                onSelectPage = { activePage = it },
+            )
+        }
+        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
+        assertEquals(PrimaryPage.DASHBOARD, activePage)
+        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
+        assertEquals(PrimaryPage.QIBLA, activePage)
+        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
+        assertEquals(PrimaryPage.HOME, activePage)
+    }
+
+    @Test
+    fun primaryModeSwitcherCyclesHomeDashboardWhenQiblaDisabled() {
+        var activePage by mutableStateOf(PrimaryPage.HOME)
+        setThemedContent {
+            PrimaryModeSwitcher(
+                activePage = activePage,
+                qiblaEnabled = false,
+                onSelectPage = { activePage = it },
+            )
+        }
+        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
+        assertEquals(PrimaryPage.DASHBOARD, activePage)
+        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
+        assertEquals(PrimaryPage.HOME, activePage)
     }
 }

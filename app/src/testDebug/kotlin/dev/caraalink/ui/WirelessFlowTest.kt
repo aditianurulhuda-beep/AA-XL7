@@ -12,6 +12,7 @@ import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.wireless.RememberedCar
 import org.junit.After
 import org.junit.Rule
@@ -89,6 +90,7 @@ class WirelessFlowTest {
 
     @Test
     fun `connected dashboard is opened from home via button and back returns home`() {
+        QiblaSettings.setEnabled(app, false)
         emit(
             ConnectionSnapshot(
                 phase = ConnectionPhase.STREAMING,

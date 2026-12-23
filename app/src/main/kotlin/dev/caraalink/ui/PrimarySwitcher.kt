@@ -1,14 +1,11 @@
 package dev.caraalink.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -33,7 +30,7 @@ data class PrimaryModeActions(
 )
 
 /**
- * Satu tombol chevron yang berputar antar mode utama: Home -> Dashboard ->
+ * Satu tombol chevron yang berpindah antar mode utama: Home -> Dashboard ->
  * Qibla (hanya bila toggle Qibla aktif) -> Home. Qibla hanya muncul
  * di siklus bila [qiblaEnabled] true.
  */
