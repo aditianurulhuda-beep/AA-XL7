@@ -204,3 +204,33 @@ internal fun MirrorTextSenderRow() {
         )
     }
 }
+
+/** Debug-only: set the URL shown in mirror mode. Takes effect on next connect. */
+@Composable
+internal fun MirrorUrlRow() {
+    val context = LocalContext.current
+    if (!MirrorSettings.mirrorMode(context)) return
+    var text by remember { mutableStateOf(MirrorSettings.mirrorUrl(context)) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Text("Mirror URL", style = MaterialTheme.typography.bodyLarge)
+            },
+            supportingContent = {
+                Column {
+                    TextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        placeholder = { Text("https://...") },
+                        singleLine = true,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { MirrorSettings.setMirrorUrl(context, text) }) { Text("Save") }
+                    }
+                    Text("Takes effect on next connect to the car.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+        )
+    }
+}
