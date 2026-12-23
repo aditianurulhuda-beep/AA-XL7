@@ -58,6 +58,7 @@ fun SettingsScreen(
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.settings_section_tools))
                 MockModeRow()
+                MirrorModeRow()
             }
             SectionHeader(stringResource(R.string.settings_section_about))
             DashGroup {

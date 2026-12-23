@@ -382,6 +382,8 @@ object AppSettings {
     fun setMockMode(context: Context, on: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.MOCK_MODE, on) }
 
+
+
     /** True when Bluetooth is turned on. */
     fun isBluetoothEnabled(context: Context): Boolean {
         val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager

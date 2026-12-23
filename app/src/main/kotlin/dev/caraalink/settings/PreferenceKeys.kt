@@ -51,6 +51,8 @@ object PreferenceKeys {
     const val DEBUG_VERBOSE_LOGGING = "debug_verbose_logging"
     const val DEBUG_OVERLAY = "debug_overlay"
     const val MOCK_MODE = "mock_mode"
+    const val MIRROR_MODE = "mirror_mode"
+    const val MIRROR_URL = "mirror_url"
 
     // ---- Android Auto tuning ----
     const val AUTO_SAVE_CRASH_LOG = "auto_save_crash_log"

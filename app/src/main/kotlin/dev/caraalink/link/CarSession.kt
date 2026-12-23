@@ -300,7 +300,11 @@ class CarSession(
         encoder = enc
         display.attach(enc.inputSurface, config.encodeWidth, config.encodeHeight)
         // First point the car display exists; once per session, since every CONFIG_CAPTURE lands here.
-        aaController.autoLaunchOnce()
+        if (dev.caraalink.settings.MirrorSettings.mirrorMode(context)) {
+            display.showMirror(dev.caraalink.settings.MirrorSettings.mirrorUrl(context))
+        } else {
+            aaController.autoLaunchOnce()
+        }
     }
 
     override fun onStartVideo(): Boolean {

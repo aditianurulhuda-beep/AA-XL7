@@ -4,6 +4,9 @@
     <string name="settings_mock_mode">Mode mock (debug)</string>
     <string name="settings_mock_mode_on">Mensimulasikan koneksi</string>
     <string name="settings_mock_mode_off">Nonaktif</string>
+    <string name="settings_mirror_mode">Mode mirror eksperimental (debug)</string>
+    <string name="settings_mirror_mode_on">Menampilkan halaman web di mobil</string>
+    <string name="settings_mirror_mode_off">Nonaktif</string>
     <string name="settings_car_name">Nama mobil</string>
     <string name="settings_car_name_hint">Maks 10 karakter. Default: Suzuki XL7</string>
 

@@ -6,6 +6,9 @@
     <string name="settings_mock_mode">Mock mode (debug)</string>
     <string name="settings_mock_mode_on">Simulating connection</string>
     <string name="settings_mock_mode_off">Off</string>
+    <string name="settings_mirror_mode">Experimental mirror mode (debug)</string>
+    <string name="settings_mirror_mode_on">Showing web page on car</string>
+    <string name="settings_mirror_mode_off">Off</string>
     <string name="settings_car_name">Car name</string>
     <string name="settings_car_name_hint">Max 10 characters. Default: Suzuki XL7</string>
 
