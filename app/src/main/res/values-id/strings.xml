@@ -251,7 +251,7 @@
     <string name="qibla_prayer_times_method">Sudut: Subuh 20°, Isya 18°</string>
     <string name="qibla_prayer_times_unavailable">Beberapa waktu sholat tidak tersedia pada lintang ini.</string>
     <string name="qibla_prayer_times_now">Sekarang: %1$s</string>
-    <string name="qibla_prayer_times_remaining">Sisa waktu sholat: %1$s</string>
+    <string name="qibla_prayer_times_remaining">sisa %1$s</string>
     <string name="qibla_prayer_countdown_hour_suffix">j</string>
     <string name="qibla_prayer_countdown_minute_suffix">m</string>
     <string name="qibla_prayer_countdown_less_than_minute">&lt;1m</string>
