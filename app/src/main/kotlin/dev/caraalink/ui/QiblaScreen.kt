@@ -502,7 +502,11 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?, compact: Boolean = false
                 Text(
                     text = if (currentLabelRes != null) {
                         val base = stringResource(R.string.qibla_prayer_times_now, stringResource(currentLabelRes))
-                        if (countdown != null) "$base · $countdown" else base
+                        if (countdown != null) {
+                            "$base · ${stringResource(R.string.qibla_prayer_times_remaining, countdown)}"
+                        } else {
+                            base
+                        }
                     } else {
                         stringResource(R.string.qibla_prayer_times_daytime)
                     },
