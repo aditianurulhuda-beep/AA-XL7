@@ -5,7 +5,9 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Display
+import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -36,6 +38,9 @@ class MirrorPresentation(
                 "Chrome/120.0.0.0 Mobile Safari/537.36"
     }
 
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = FrameLayout(context).apply {
@@ -50,7 +55,31 @@ class MirrorPresentation(
             settings.useWideViewPort = false
             settings.loadWithOverviewMode = false
             settings.userAgentString = MOBILE_USER_AGENT
+            isFocusable = true
+            isFocusableInTouchMode = true
             webViewClient = WebViewClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                    customView = view
+                    customViewCallback = callback
+                    this@MirrorPresentation.webView?.visibility = View.GONE
+                    root.addView(
+                        view,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        ),
+                    )
+                }
+
+                override fun onHideCustomView() {
+                    customView?.let { root.removeView(it) }
+                    customView = null
+                    customViewCallback?.onCustomViewHidden()
+                    customViewCallback = null
+                    this@MirrorPresentation.webView?.visibility = View.VISIBLE
+                }
+            }
         }
         this.webView = webView
         root.addView(
@@ -61,10 +90,15 @@ class MirrorPresentation(
             ),
         )
         setContentView(root)
+        webView.requestFocus()
         webView.loadUrl(url)
     }
 
     override fun onDetachedFromWindow() {
+        customView?.let { (window?.decorView as? ViewGroup)?.removeView(it) }
+        customView = null
+        customViewCallback?.onCustomViewHidden()
+        customViewCallback = null
         MirrorPresentation.current = null
         webView?.destroy()
         webView = null
