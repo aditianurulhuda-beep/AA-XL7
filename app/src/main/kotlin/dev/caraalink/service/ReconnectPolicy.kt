@@ -13,7 +13,7 @@ package dev.caraalink.service
  * - cable QDLink: 6s, 6s, 10s, 30s, 60s, then stays at 60s. QDLink ignores a
  *   cable session within ~6s of the last one (Shams-eldin's Emgrand Auto, from
  *   QDLink's own code), so the first two waits are intentionally equal;
- * - wireless: 5s, 10s, 15s (capped at 3 attempts).
+ * - wireless: 5s, 10s, 15s, 20s, 25s (capped at 5 attempts).
  */
 internal enum class ReconnectKind {
     CABLE,
@@ -61,7 +61,7 @@ internal class ReconnectPolicy(val kind: ReconnectKind) {
 
     private companion object {
         private const val CABLE_MAX_ATTEMPTS = 4
-        private const val WIRELESS_MAX_ATTEMPTS = 3
+        private const val WIRELESS_MAX_ATTEMPTS = 5
         private const val CABLE_BASE_DELAY_MS = 2_000L
         private const val WIRELESS_BASE_DELAY_MS = 5_000L
         private const val MIN_ATTEMPT = 1
