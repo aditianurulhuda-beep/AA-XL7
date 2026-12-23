@@ -439,6 +439,7 @@ internal class WirelessSessionController(
                     )
                     scheduleWirelessReconnect()
                 } else {
+                    logReconnectSkip(end, reason)
                     reconnectPolicy.reset()
                     endWireless(WirelessPhase.FAILED)
                 }
@@ -499,6 +500,7 @@ internal class WirelessSessionController(
                         // stale, tier2's mDNS scan finds the current port in ~1s.
                         onCarFound(cached, null, cachedCarPort, legacyFallback = false)
                     } else {
+                        wirelessLog.log("no cached car IP; full LAN scan")
                         restartLanScan()
                     }
                 } else {
@@ -523,6 +525,15 @@ internal class WirelessSessionController(
     private fun cancelWirelessReconnect() {
         wirelessReconnectRunnable?.let { handler.removeCallbacks(it) }
         wirelessReconnectRunnable = null
+    }
+
+    /** Logs why an ended wireless session is not being auto-reconnected. */
+    private fun logReconnectSkip(end: TransportEnd, reason: String) {
+        when {
+            !end.isIoFailure -> wirelessLog.log("not auto-reconnecting: not an IO failure ($reason)")
+            !AppSettings.isLanReady(context) -> wirelessLog.log("not auto-reconnecting: network not ready")
+            else -> wirelessLog.log("not auto-reconnecting: retry budget exhausted")
+        }
     }
 
     private fun endWireless(phase: WirelessPhase) {
