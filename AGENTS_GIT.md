@@ -5,7 +5,7 @@ dengan mematuhi aturan ketat dari `AGENTS.md` (tidak di-track git, hanya
 tersedia sebagai symlink lokal dari primary checkout; Tier 1: G-01 s.d. G-10;
 Tier 2: V-01, V-03).
 
-Implementasi: `scripts/git-agent.sh` (shell script, tidak ada source Android yang diubah).
+Implementasi: `scripts/git.sh` (shell script, tidak ada source Android yang diubah).
 
 ## Lingkup
 
@@ -21,7 +21,7 @@ Implementasi: `scripts/git-agent.sh` (shell script, tidak ada source Android yan
 Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 
 ```
-./scripts/git-agent.sh <perintah> [arg...]
+./scripts/git.sh <perintah> [arg...]
 ```
 
 | Perintah | Deskripsi |
@@ -89,5 +89,5 @@ Default: dry-run (tidak mengubah apa pun). Gunakan `--apply` untuk eksekusi sebe
 
 ## Lokasi File
 
-- `scripts/git-agent.sh` — implementasi utama agent (shell script wrapper)
+- `scripts/git.sh` — implementasi utama agent (shell script wrapper)
 - `AGENTS_GIT.md` — dokumentasi ini

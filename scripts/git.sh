@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# git-agent.sh — Agent Git/GitHub untuk repositori AA-XL7
+# git.sh — Agent Git/GitHub untuk repositori AA-XL7
 # Mematuhi aturan AGENTS.md (G-01..G-10, V-01, V-03)
 #
-# Usage: ./scripts/git-agent.sh <perintah> [arg...]
+# Usage: ./scripts/git.sh <perintah> [arg...]
 #
 # Perintah:
 #   fetch                          Sinkronisasi remote ke lokal
@@ -362,7 +362,7 @@ cmd_worktree_cleanup() {
       --all) scope="all"; all_flag="yes" ;;
       -h|--help)
         cat >&2 <<'EOF'
-Usage: git-agent.sh worktree cleanup [--all] [<path>] [--apply]
+Usage: git.sh worktree cleanup [--all] [<path>] [--apply]
 
 Without --all/<path>: dry-run for all merged task worktrees.
 With <path>: dry-run only for that worktree (must be under primary/worktrees/).
@@ -580,10 +580,10 @@ cmd_build_verifier() {
       info "Path: $REPO_ROOT"
       info ""
       info "Cara seamless (baru): push langsung menjalankan build gate bila marker tidak valid:"
-      info "  ./scripts/git-agent.sh push <branch>"
+      info "  ./scripts/git.sh push <branch>"
       info ""
-      info "Atau paksa build: ./scripts/git-agent.sh push <branch> --build"
-      info "Atau pakai marker lama: ./scripts/git-agent.sh push <branch> --verified"
+      info "Atau paksa build: ./scripts/git.sh push <branch> --build"
+      info "Atau pakai marker lama: ./scripts/git.sh push <branch> --verified"
       ;;
   esac
 }
