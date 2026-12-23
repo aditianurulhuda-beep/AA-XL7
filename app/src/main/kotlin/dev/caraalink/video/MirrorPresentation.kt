@@ -34,8 +34,11 @@ class MirrorPresentation(
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
-            settings.useWideViewPort = true
-            settings.loadWithOverviewMode = true
+            // Force the mobile layout: the car display is wide (1024x592) so
+            // sites like YouTube would otherwise serve their desktop version.
+            settings.useWideViewPort = false
+            settings.loadWithOverviewMode = false
+            settings.userAgentString = MOBILE_USER_AGENT
             webViewClient = WebViewClient()
         }
         this.webView = webView
@@ -54,5 +57,11 @@ class MirrorPresentation(
         webView?.destroy()
         webView = null
         super.onDetachedFromWindow()
+    }
+
+    companion object {
+        // Phone user agent so sites serve their mobile layout on the wide car display.
+        const val MOBILE_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
     }
 }
