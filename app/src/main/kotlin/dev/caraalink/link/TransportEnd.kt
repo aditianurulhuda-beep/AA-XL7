@@ -57,14 +57,14 @@ enum class TransportEnd {
             // IO wording outranks car-closed and write-failed: a composite
             // "car closed (read failed)" drop fired both old predicates, and
             // a "write failed: Broken pipe" reads as a power-cycle drop.
-            reason.contains("read failed", ignoreCase = true) ||
-                reason.contains("broken pipe", ignoreCase = true) ||
-                reason.contains("connection reset", ignoreCase = true) -> IO_FAILURE
             reason.contains("no route to host", ignoreCase = true) ||
                 reason.contains("enetunreach", ignoreCase = true) ||
                 reason.contains("ehostunreach", ignoreCase = true) ||
                 reason.contains("network is unreachable", ignoreCase = true) ||
                 reason.contains("network unreachable", ignoreCase = true) -> NETWORK_UNREACHABLE
+            reason.contains("read failed", ignoreCase = true) ||
+                reason.contains("broken pipe", ignoreCase = true) ||
+                reason.contains("connection reset", ignoreCase = true) -> IO_FAILURE
             reason.contains("car closed", ignoreCase = true) -> CAR_CLOSED
             reason.contains("write failed", ignoreCase = true) -> WRITE_FAILURE
             else -> OTHER

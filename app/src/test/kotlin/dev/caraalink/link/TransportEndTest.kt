@@ -45,6 +45,7 @@ class TransportEndTest {
         assertEquals(TransportEnd.NETWORK_UNREACHABLE, TransportEnd.fromReason("ENETUNREACH (Network is unreachable)"))
         assertEquals(TransportEnd.NETWORK_UNREACHABLE, TransportEnd.fromReason("EHOSTUNREACH"))
         assertEquals(TransportEnd.NETWORK_UNREACHABLE, TransportEnd.fromReason("Network is unreachable"))
+        assertEquals(TransportEnd.NETWORK_UNREACHABLE, TransportEnd.fromReason("read failed on tcp:10931: No route to host"))
     }
 
     @Test
