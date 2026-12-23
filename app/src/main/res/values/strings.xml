@@ -249,5 +249,12 @@
     <string name="qibla_calibrate">Compass needs calibration — move the phone in a figure 8, away from metal or magnets.</string>
     <string name="qibla_prayer_times_title">Prayer Times</string>
     <string name="qibla_prayer_times_soon">Coming soon — prayer times for your location will appear here.</string>
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
+    <string name="qibla_prayer_times_method">Angles: Fajr 20°, Isha 18°</string>
+    <string name="qibla_prayer_times_unavailable">Some prayer times are not available at this latitude.</string>
     <string name="qibla_summary">%1$d° · %2$s km to the Ka\'bah</string>
 </resources>

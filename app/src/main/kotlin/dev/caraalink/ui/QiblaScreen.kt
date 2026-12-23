@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -48,6 +49,8 @@ import kotlinx.coroutines.withContext
 import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GeoPoint
+import dev.caraalink.sensor.PrayerTimes
+import dev.caraalink.sensor.PrayerTimesCalculator
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.sensor.qiblaAlignmentDeltaDegrees
@@ -56,6 +59,10 @@ import dev.caraalink.sensor.qiblaBearingDegrees
 import dev.caraalink.sensor.qiblaDistanceKm
 import dev.caraalink.sensor.trueHeadingDegrees
 import dev.caraalink.ui.theme.Dash
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.text.NumberFormat
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -144,6 +151,9 @@ fun QiblaScreen(
     val location by locationProvider.location.collectAsStateWithLifecycle(null)
     val isLiveLocation by locationProvider.hasLiveFix.collectAsStateWithLifecycle(false)
     val cityName = rememberCityName(location, context)
+    val prayerTimes = remember(location, LocalDate.now()) {
+        location?.let { PrayerTimesCalculator.calculate(it.latitude, it.longitude, LocalDate.now()) }
+    }
 
     // Deklinasi berubah sangat lambat; hitung ulang hanya bila lokasi berpindah
     // ~11 km, bukan setiap kali GPS memberi fix.
@@ -201,6 +211,7 @@ fun QiblaScreen(
     ) {
         QiblaContent(
             state = state,
+            prayerTimes = prayerTimes,
             onGrantPermission = {
                 permissionRequested = true
                 QiblaSettings.setLocationPermissionRequested(context, true)
@@ -254,6 +265,7 @@ private fun QiblaSensorsEffect(
 @Composable
 private fun QiblaContent(
     state: QiblaViewState,
+    prayerTimes: PrayerTimes? = null,
     onGrantPermission: () -> Unit,
     permanentlyDenied: Boolean = false,
     onOpenAppSettings: () -> Unit = {},
@@ -274,14 +286,7 @@ private fun QiblaContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 SectionHeader(stringResource(R.string.qibla_prayer_times_title))
-                DashGroup {
-                    Text(
-                        text = stringResource(R.string.qibla_prayer_times_soon),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Dash.muted,
-                        modifier = Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES_WIP),
-                    )
-                }
+                PrayerTimesGroup(prayerTimes)
                 Spacer(Modifier.weight(1f))
                 DashGroup {
                     QiblaReadout(state, onGrantPermission, permanentlyDenied, onOpenAppSettings)
@@ -332,14 +337,7 @@ private fun QiblaContent(
             }
             Spacer(Modifier.height(12.dp))
             SectionHeader(stringResource(R.string.qibla_prayer_times_title))
-            DashGroup {
-                Text(
-                    text = stringResource(R.string.qibla_prayer_times_soon),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Dash.muted,
-                    modifier = Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES_WIP),
-                )
-            }
+            PrayerTimesGroup(prayerTimes)
             Spacer(Modifier.height(12.dp))
             DashGroup {
                 QiblaReadout(state, onGrantPermission, permanentlyDenied, onOpenAppSettings)
@@ -412,6 +410,67 @@ private fun QiblaReadout(
                     Text(stringResource(R.string.qibla_location_grant))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PrayerTimeRow(@StringRes labelRes: Int, time: LocalTime) {
+    val configuration = LocalConfiguration.current
+    val formatter = remember(configuration) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Dash.text,
+        )
+        Text(
+            text = time.format(formatter),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Dash.teal,
+        )
+    }
+}
+
+@Composable
+private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
+    DashGroup {
+        if (prayerTimes != null) {
+            Column(
+                Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                prayerTimes.fajr?.let { PrayerTimeRow(R.string.prayer_fajr, it) }
+                PrayerTimeRow(R.string.prayer_dhuhr, prayerTimes.dhuhr)
+                prayerTimes.asr?.let { PrayerTimeRow(R.string.prayer_asr, it) }
+                prayerTimes.maghrib?.let { PrayerTimeRow(R.string.prayer_maghrib, it) }
+                prayerTimes.isha?.let { PrayerTimeRow(R.string.prayer_isha, it) }
+                if (prayerTimes.fajr == null || prayerTimes.isha == null || prayerTimes.maghrib == null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.qibla_prayer_times_unavailable),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Dash.muted,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.qibla_prayer_times_method),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Dash.muted,
+                )
+            }
+        } else {
+            Text(
+                text = stringResource(R.string.qibla_prayer_times_soon),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Dash.muted,
+                modifier = Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES_WIP),
+            )
         }
     }
 }
