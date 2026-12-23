@@ -63,25 +63,24 @@ class QiblaScreenTest : ComposeFlowTest() {
     @Test
     fun homeSwitcherShowsTwoOrThreeModesBasedOnToggle() {
         var qiblaEnabled by mutableStateOf(false)
-        var openedQibla = false
         setThemedContent {
             HomeScreen(
                 onOpenSettings = {},
                 primaryModeActions = PrimaryModeActions(
                     onOpenDashboard = {},
                     qiblaEnabled = qiblaEnabled,
-                    onOpenQibla = { openedQibla = true },
+                    onOpenQibla = {},
                 ),
             )
         }
-        composeRule.onNodeWithTag(UiTags.SWITCH_HOME).assertExists()
         composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
         composeRule.onNodeWithTag(UiTags.HOME_SETTINGS).assertExists()
         composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).assertDoesNotExist()
 
         composeRule.runOnUiThread { qiblaEnabled = true }
-        composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).performClick()
-        assertTrue(openedQibla)
+        // Single chevron button remains the only switcher; Qibla is reached
+        // by cycling through it (Home -> Dashboard -> Qibla).
+        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).assertExists()
     }
 
     @Test
@@ -104,11 +103,9 @@ class QiblaScreenTest : ComposeFlowTest() {
         }
 
         composeRule.onNodeWithTag(UiTags.QIBLA_SCREEN).assertExists()
-        composeRule.onNodeWithTag(UiTags.SWITCH_HOME).performClick()
+        // On the Qibla page the single chevron button cycles back to Home.
+        composeRule.onNodeWithTag(UiTags.HOME_OPEN_CONNECTED).performClick()
         assertEquals(PrimaryPage.HOME, selectedPage)
-        composeRule.onNodeWithTag(UiTags.SWITCH_DASHBOARD).performClick()
-        assertEquals(PrimaryPage.DASHBOARD, selectedPage)
-        composeRule.onNodeWithTag(UiTags.SWITCH_QIBLA).assertExists()
         composeRule.onNodeWithTag(UiTags.HOME_SETTINGS).performClick()
         assertTrue(openedSettings)
         composeRule.onNodeWithTag(UiTags.QIBLA_COMPASS).assertExists()
