@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.Display
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -58,6 +59,16 @@ class MirrorPresentation(
             isFocusableInTouchMode = true
             webViewClient = WebViewClient()
             webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    // Allow microphone (and camera) access for web features such as
+                    // voice search. Only grant resources that are actually requested.
+                    val resources = request.resources.filter { res ->
+                        res == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
+                            res == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                    }.toTypedArray()
+                    if (resources.isNotEmpty()) request.grant(resources) else request.deny()
+                }
+
                 override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                     customView = view
                     customViewCallback = callback
