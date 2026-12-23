@@ -2,8 +2,6 @@
 
 package dev.caraalink.sensor
 
-import dev.aditixl7.R
-
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -141,12 +139,12 @@ object PrayerTimesCalculator {
 }
 
 /** A prayer slot used to say which prayer is active now. */
-enum class PrayerSlot(val labelRes: Int) {
-    FAJR(R.string.prayer_fajr),
-    DHUHR(R.string.prayer_dhuhr),
-    ASR(R.string.prayer_asr),
-    MAGHRIB(R.string.prayer_maghrib),
-    ISHA(R.string.prayer_isha),
+enum class PrayerSlot {
+    FAJR,
+    DHUHR,
+    ASR,
+    MAGHRIB,
+    ISHA,
 }
 
 /** Returns the prayer slot that contains [now], or null during daytime. */
@@ -157,4 +155,5 @@ fun PrayerTimes.activePrayer(now: LocalTime): PrayerSlot? =
     else if (!now.isBefore(dhuhr)) PrayerSlot.DHUHR
     else if (sunrise != null && !now.isBefore(sunrise)) null
     else if (fajr != null && !now.isBefore(fajr)) PrayerSlot.FAJR
-    else PrayerSlot.ISHA
+    else if (isha != null) PrayerSlot.ISHA
+    else null

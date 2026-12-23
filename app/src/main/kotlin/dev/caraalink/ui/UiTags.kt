@@ -33,5 +33,6 @@ object UiTags {
     const val QIBLA_MARKER = "qibla_marker"
     const val QIBLA_PRAYER_TIMES_WIP = "qibla_prayer_times_wip"
     const val QIBLA_PRAYER_TIMES = "qibla_prayer_times"
+    const val QIBLA_PRAYER_TIMES_NOW = "qibla_prayer_times_now"
     const val BACK = "subscreen_back"
 }

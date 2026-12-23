@@ -18,6 +18,7 @@ class PrayerTimesCalculatorTest {
             date = LocalDate.of(2026, 12, 23),
             zoneId = ZoneId.of("Asia/Jakarta"),
         )
+        assertEquals(LocalTime.of(5, 37), times.sunrise)
         assertEquals(LocalTime.of(4, 12), times.fajr)
         assertEquals(LocalTime.of(11, 51), times.dhuhr)
         assertEquals(LocalTime.of(15, 19), times.asr)
@@ -33,6 +34,7 @@ class PrayerTimesCalculatorTest {
             date = LocalDate.of(2026, 12, 23),
             zoneId = ZoneId.of("Australia/Sydney"),
         )
+        assertEquals(LocalTime.of(5, 42), times.sunrise)
         assertEquals(LocalTime.of(3, 43), times.fajr)
         assertEquals(LocalTime.of(12, 54), times.dhuhr)
         assertEquals(LocalTime.of(16, 39), times.asr)
@@ -48,6 +50,7 @@ class PrayerTimesCalculatorTest {
             date = LocalDate.of(2026, 7, 1),
             zoneId = ZoneId.of("America/New_York"),
         )
+        assertEquals(LocalTime.of(5, 28), times.sunrise)
         assertEquals(LocalTime.of(3, 3), times.fajr)
         assertEquals(LocalTime.of(13, 0), times.dhuhr)
         assertEquals(LocalTime.of(17, 0), times.asr)
@@ -105,5 +108,55 @@ class PrayerTimesCalculatorTest {
             assertTrue(times.maghrib!! < times.isha!!)
             date = date.plusDays(1)
         }
+    }
+
+    private fun jakartaTimes() = PrayerTimesCalculator.calculate(
+        latitude = -6.2088,
+        longitude = 106.8456,
+        date = LocalDate.of(2026, 12, 23),
+        zoneId = ZoneId.of("Asia/Jakarta"),
+    )
+
+    @Test
+    fun activePrayerExactBoundaries() {
+        val t = jakartaTimes()
+        assertEquals(PrayerSlot.FAJR, t.activePrayer(LocalTime.of(4, 12)))
+        assertEquals(PrayerSlot.DHUHR, t.activePrayer(LocalTime.of(11, 51)))
+        assertEquals(PrayerSlot.ASR, t.activePrayer(LocalTime.of(15, 19)))
+        assertEquals(PrayerSlot.MAGHRIB, t.activePrayer(LocalTime.of(18, 6)))
+        assertEquals(PrayerSlot.ISHA, t.activePrayer(LocalTime.of(19, 22)))
+    }
+
+    @Test
+    fun activePrayerOneMinuteBeforeEach() {
+        val t = jakartaTimes()
+        assertEquals(PrayerSlot.ISHA, t.activePrayer(LocalTime.of(4, 11)))
+        assertEquals(null, t.activePrayer(LocalTime.of(11, 50)))
+        assertEquals(PrayerSlot.DHUHR, t.activePrayer(LocalTime.of(15, 18)))
+        assertEquals(PrayerSlot.ASR, t.activePrayer(LocalTime.of(18, 5)))
+        assertEquals(PrayerSlot.MAGHRIB, t.activePrayer(LocalTime.of(19, 21)))
+    }
+
+    @Test
+    fun activePrayerAfterMidnightBeforeFajr() {
+        val t = jakartaTimes()
+        assertEquals(PrayerSlot.ISHA, t.activePrayer(LocalTime.of(2, 0)))
+    }
+
+    @Test
+    fun activePrayerBetweenSunriseAndDhuhrIsNull() {
+        val t = jakartaTimes()
+        assertEquals(null, t.activePrayer(LocalTime.of(7, 0)))
+    }
+
+    @Test
+    fun activePrayerHighLatitudeIsNull() {
+        val t = PrayerTimesCalculator.calculate(
+            latitude = 70.0,
+            longitude = -21.94,
+            date = LocalDate.of(2026, 6, 21),
+            zoneId = ZoneId.of("Atlantic/Reykjavik"),
+        )
+        assertEquals(null, t.activePrayer(LocalTime.of(10, 0)))
     }
 }
