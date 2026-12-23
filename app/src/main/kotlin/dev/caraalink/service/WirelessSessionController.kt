@@ -439,7 +439,7 @@ internal class WirelessSessionController(
                     )
                     scheduleWirelessReconnect()
                 } else {
-                    logReconnectSkip(end, reason)
+                    logReconnectSkip(end, reason, AppSettings.isLanReady(context))
                     reconnectPolicy.reset()
                     endWireless(WirelessPhase.FAILED)
                 }
@@ -528,11 +528,11 @@ internal class WirelessSessionController(
     }
 
     /** Logs why an ended wireless session is not being auto-reconnected. */
-    private fun logReconnectSkip(end: TransportEnd, reason: String) {
+    private fun logReconnectSkip(end: TransportEnd, reason: String, lanReady: Boolean) {
         when {
             !end.isIoFailure -> wirelessLog.log("not auto-reconnecting: not an IO failure ($reason)")
-            !AppSettings.isLanReady(context) -> wirelessLog.log("not auto-reconnecting: network not ready")
-            else -> wirelessLog.log("not auto-reconnecting: retry budget exhausted")
+            !lanReady -> wirelessLog.log("not auto-reconnecting: network not ready ($reason)")
+            else -> wirelessLog.log("not auto-reconnecting: retry budget exhausted ($reason)")
         }
     }
 
