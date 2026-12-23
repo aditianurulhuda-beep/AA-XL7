@@ -136,7 +136,8 @@ class SocketTransport(
             }
         } catch (e: IOException) {
             reason = "read failed on tcp:$port: ${e.message}"
-            end = TransportEnd.IO_FAILURE
+            end = TransportEnd.fromReason(reason).takeIf { it == TransportEnd.NETWORK_UNREACHABLE }
+                ?: TransportEnd.IO_FAILURE
         }
         logger.log(reason)
         stream.close()

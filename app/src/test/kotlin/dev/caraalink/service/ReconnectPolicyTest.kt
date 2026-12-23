@@ -7,7 +7,7 @@ import org.junit.Test
 class ReconnectPolicyTest {
 
     @Test
-    fun wirelessCapsAtThreeAttemptsWithLinearBackoff() {
+    fun wirelessCapsAtFiveAttemptsWithLinearBackoff() {
         val policy = ReconnectPolicy(ReconnectKind.WIRELESS)
         assertEquals(1, policy.nextAttempt())
         assertEquals(5_000L, policy.delayFor(1))
@@ -15,8 +15,12 @@ class ReconnectPolicyTest {
         assertEquals(10_000L, policy.delayFor(2))
         assertEquals(3, policy.nextAttempt())
         assertEquals(15_000L, policy.delayFor(3))
-        assertNull("wireless must give up after 3 attempts", policy.nextAttempt())
-        assertEquals(3, policy.attempts)
+        assertEquals(4, policy.nextAttempt())
+        assertEquals(20_000L, policy.delayFor(4))
+        assertEquals(5, policy.nextAttempt())
+        assertEquals(25_000L, policy.delayFor(5))
+        assertNull("wireless must give up after 5 attempts", policy.nextAttempt())
+        assertEquals(5, policy.attempts)
     }
 
     @Test
@@ -49,7 +53,7 @@ class ReconnectPolicyTest {
     @Test
     fun resetClearsTheBudget() {
         val policy = ReconnectPolicy(ReconnectKind.WIRELESS)
-        repeat(3) { policy.nextAttempt() }
+        repeat(5) { policy.nextAttempt() }
         assertNull(policy.nextAttempt())
         policy.reset()
         assertEquals(0, policy.attempts)
