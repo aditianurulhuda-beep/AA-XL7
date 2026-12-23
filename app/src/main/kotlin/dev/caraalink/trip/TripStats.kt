@@ -19,26 +19,32 @@ object TripStats {
     private const val CHANNEL_ID = "trip_stats"
     private const val NOTIF_ID = 4242
     const val TWO_HOURS_MS = 2L * 60 * 60 * 1000
-    private const val MAX_TRIP_MS = 12L * 60 * 60 * 1000
+    internal const val MAX_TRIP_MS = 12L * 60 * 60 * 1000
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Trip stats", NotificationManager.IMPORTANCE_DEFAULT)
+                    NotificationChannel(
+                        CHANNEL_ID,
+                        context.getString(R.string.trip_stats_channel),
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    )
                 )
             }
         }
     }
 
-    fun startTrip(context: Context) {
+    fun startTrip(
+        context: Context,
+        nowElapsed: Long = SystemClock.elapsedRealtime(),
+        bootCount: Int = readBootCount(context),
+    ) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val now = SystemClock.elapsedRealtime()
+        val now = nowElapsed
         val existing = prefs.getLong(KEY_TRIP_START_ELAPSED, 0L)
-        val boot = android.provider.Settings.Global.getInt(
-            context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0
-        )
+        val boot = bootCount
         val existingBoot = prefs.getInt(KEY_TRIP_BOOT, -1)
         if (existing != 0L && existingBoot == boot && (now - existing) in 1..MAX_TRIP_MS) {
             scheduleReminder(context, existing + TWO_HOURS_MS)
@@ -61,8 +67,8 @@ object TripStats {
         ensureChannel(context)
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_app)
-            .setContentTitle("Driving time")
-            .setContentText("You have been driving for 2 hours. Consider a break.")
+            .setContentTitle(context.getString(R.string.trip_stats_title))
+            .setContentText(context.getString(R.string.trip_stats_text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(
@@ -76,7 +82,7 @@ object TripStats {
             .build()
         val nm = NotificationManagerCompat.from(context)
         if (nm.areNotificationsEnabled()) {
-            try { nm.notify(NOTIF_ID, n) } catch (_: SecurityException) { }
+            runCatching { nm.notify(NOTIF_ID, n) }
         }
     }
 
@@ -97,4 +103,9 @@ object TripStats {
             context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
+
+    private fun readBootCount(context: Context): Int =
+        android.provider.Settings.Global.getInt(
+            context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0,
+        )
 }
