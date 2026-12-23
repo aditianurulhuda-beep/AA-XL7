@@ -14,8 +14,6 @@ import dev.aditixl7.R
 
 object TripStats {
     private const val PREFS = "trip_stats"
-    private const val KEY_DAILY_DATE = "daily_date"
-    private const val KEY_DAILY_MS = "daily_ms"
     private const val KEY_TRIP_START_ELAPSED = "trip_start_elapsed"
     private const val KEY_TRIP_BOOT = "trip_boot_count"
     private const val CHANNEL_ID = "trip_stats"
@@ -43,6 +41,7 @@ object TripStats {
         )
         val existingBoot = prefs.getInt(KEY_TRIP_BOOT, -1)
         if (existing != 0L && existingBoot == boot && (now - existing) in 1..MAX_TRIP_MS) {
+            scheduleReminder(context, existing + TWO_HOURS_MS)
             return
         }
         prefs.edit().putLong(KEY_TRIP_START_ELAPSED, now).putInt(KEY_TRIP_BOOT, boot).apply()
@@ -54,24 +53,8 @@ object TripStats {
         val start = prefs.getLong(KEY_TRIP_START_ELAPSED, 0L)
         if (start == 0L) return
         val now = SystemClock.elapsedRealtime()
-        val dur = now - start
-        if (dur in 1..MAX_TRIP_MS) {
-            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-            val storedDate = prefs.getString(KEY_DAILY_DATE, null)
-            val base = if (storedDate == today) prefs.getLong(KEY_DAILY_MS, 0L) else 0L
-            prefs.edit()
-                .putString(KEY_DAILY_DATE, today)
-                .putLong(KEY_DAILY_MS, base + dur)
-                .apply()
-        }
-        prefs.edit().putLong(KEY_TRIP_START_ELAPSED, 0L).apply()
+        prefs.edit().putLong(KEY_TRIP_START_ELAPSED, 0L).putInt(KEY_TRIP_BOOT, -1).apply()
         cancelReminder(context)
-    }
-
-    fun dailyMs(context: Context): Long {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-        return if (prefs.getString(KEY_DAILY_DATE, null) == today) prefs.getLong(KEY_DAILY_MS, 0L) else 0L
     }
 
     fun showNotification(context: Context) {
@@ -83,10 +66,12 @@ object TripStats {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(
-                PendingIntent.getActivity(
-                    context, 0, context.packageManager.getLaunchIntentForPackage(context.packageName),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
+                context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+                    PendingIntent.getActivity(
+                        context, 0, launch,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                }
             )
             .build()
         val nm = NotificationManagerCompat.from(context)

@@ -37,12 +37,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarDisplayNames
-import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GyroSensor
 import dev.caraalink.settings.AppSettings
-import dev.caraalink.trip.TripStats
 import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
 
