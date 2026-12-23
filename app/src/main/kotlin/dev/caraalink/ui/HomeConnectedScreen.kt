@@ -118,9 +118,6 @@ fun HomeConnectedScreen(
     LaunchedEffect(connection.phase) {
         if (connection.phase == ConnectionPhase.STREAMING) {
             TripStats.startTrip(context)
-            // notify after 2 hours of continuous driving
-            kotlinx.coroutines.delay(TripStats.TWO_HOURS_MS)
-            TripStats.notifyTwoHours(context)
         } else {
             TripStats.endTrip(context)
         }

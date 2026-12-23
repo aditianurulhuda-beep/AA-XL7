@@ -175,6 +175,10 @@
 
         <!-- Widget 1x1: Connect/Disconnect -->
         <receiver
+            android:name="dev.caraalink.trip.TripReminderReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="dev.caraalink.widget.AaConnectWidgetProvider"
             android:label="@string/widget_connect"
             android:exported="false">
