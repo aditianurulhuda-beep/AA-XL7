@@ -509,7 +509,12 @@ class AaSessionProbe(
     private fun attemptOnce(): Boolean {
         return try {
             val identity = AaIdentity.load(context)
-            val s = connectSocket()
+            val s = try {
+                connectSocket()
+            } catch (e: java.net.SocketTimeoutException) {
+                logger.log("TCP connect timed out after ${config.connectTimeoutMs}ms")
+                throw e
+            }
             socket = s
             val input = DataInputStream(s.getInputStream())
             val output = s.getOutputStream()
@@ -579,7 +584,12 @@ class AaSessionProbe(
         logger.logBytes("TX", request, request.size)
         output.write(request); output.flush()
 
-        val response = AaFraming.readFrame(input)
+        val response = try {
+            AaFraming.readFrame(input)
+        } catch (e: java.net.SocketTimeoutException) {
+            logger.log("VERSION_RESPONSE timed out after tcp connected (readTimeoutMs=${config.readTimeoutMs})")
+            throw e
+        }
         AaFraming.logFrame(logger, 1, response)
         val versionId = AaFraming.controlMessageId(response.payload)
         if (versionId != AaFraming.MSG_VERSION_RESPONSE) {
