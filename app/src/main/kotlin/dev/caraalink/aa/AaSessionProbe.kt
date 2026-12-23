@@ -11,6 +11,7 @@ import java.io.DataInputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.security.cert.X509Certificate
 import java.util.concurrent.Executors
@@ -511,7 +512,7 @@ class AaSessionProbe(
             val identity = AaIdentity.load(context)
             val s = try {
                 connectSocket()
-            } catch (e: java.net.SocketTimeoutException) {
+            } catch (e: SocketTimeoutException) {
                 logger.log("TCP connect timed out after ${config.connectTimeoutMs}ms")
                 throw e
             }
@@ -586,7 +587,7 @@ class AaSessionProbe(
 
         val response = try {
             AaFraming.readFrame(input)
-        } catch (e: java.net.SocketTimeoutException) {
+        } catch (e: SocketTimeoutException) {
             logger.log("VERSION_RESPONSE timed out after tcp connected (readTimeoutMs=${config.readTimeoutMs})")
             throw e
         }
