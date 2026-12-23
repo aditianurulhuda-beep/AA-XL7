@@ -287,7 +287,6 @@ private fun QiblaContent(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SectionHeader(stringResource(R.string.qibla_prayer_times_title))
                 PrayerTimesGroup(prayerTimes, compact = true)
                 Spacer(Modifier.height(8.dp))
                 DashGroup {
