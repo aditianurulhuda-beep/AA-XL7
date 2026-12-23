@@ -108,7 +108,7 @@ class QiblaScreenTest : ComposeFlowTest() {
         assertTrue(openedSettings)
         composeRule.onNodeWithTag(UiTags.QIBLA_COMPASS).assertExists()
         composeRule.onNodeWithTag(UiTags.QIBLA_MARKER).assertExists()
-        composeRule.onNodeWithTag(UiTags.QIBLA_PRAYER_TIMES_WIP).assertExists()
+        composeRule.onNodeWithTag(UiTags.QIBLA_PRAYER_TIMES).assertExists()
     }
 
     @Test
