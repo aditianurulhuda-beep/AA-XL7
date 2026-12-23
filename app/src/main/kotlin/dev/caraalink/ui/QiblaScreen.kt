@@ -416,7 +416,8 @@ private fun QiblaReadout(
 
 @Composable
 private fun PrayerTimeRow(@StringRes labelRes: Int, time: LocalTime) {
-    val formatter = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
+    val configuration = LocalConfiguration.current
+    val formatter = remember(configuration) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -448,6 +449,14 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
                 prayerTimes.asr?.let { PrayerTimeRow(R.string.prayer_asr, it) }
                 prayerTimes.maghrib?.let { PrayerTimeRow(R.string.prayer_maghrib, it) }
                 prayerTimes.isha?.let { PrayerTimeRow(R.string.prayer_isha, it) }
+                if (prayerTimes.fajr == null || prayerTimes.isha == null || prayerTimes.maghrib == null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.qibla_prayer_times_unavailable),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Dash.muted,
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.qibla_prayer_times_method),

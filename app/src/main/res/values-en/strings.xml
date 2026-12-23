@@ -249,5 +249,6 @@
     <string name="prayer_asr">Asr</string>
     <string name="prayer_maghrib">Maghrib</string>
     <string name="prayer_isha">Isha</string>
-    <string name="qibla_prayer_times_method">Method: Kemenag (Fajr 20°, Isha 18°)</string>
+    <string name="qibla_prayer_times_method">Angles: Fajr 20°, Isha 18°</string>
+    <string name="qibla_prayer_times_unavailable">Some prayer times are not available at this latitude.</string>
 </resources>

@@ -64,7 +64,9 @@ class PrayerTimesCalculatorTest {
             zoneId = ZoneId.of("Atlantic/Reykjavik"),
         )
         assertNotNull(times.dhuhr)
-        assertTrue(times.fajr == null || times.isha == null || times.maghrib == null)
+        assertEquals(null, times.fajr)
+        assertEquals(null, times.isha)
+        assertNotNull(times.maghrib)
     }
 
     @Test
@@ -74,6 +76,25 @@ class PrayerTimesCalculatorTest {
         val end = LocalDate.of(2026, 12, 31)
         while (!date.isAfter(end)) {
             val times = PrayerTimesCalculator.calculate(-6.2088, 106.8456, date, zone)
+            assertNotNull(times.fajr)
+            assertNotNull(times.asr)
+            assertNotNull(times.maghrib)
+            assertNotNull(times.isha)
+            assertTrue(times.fajr!! < times.dhuhr)
+            assertTrue(times.dhuhr < times.asr!!)
+            assertTrue(times.asr!! < times.maghrib!!)
+            assertTrue(times.maghrib!! < times.isha!!)
+            date = date.plusDays(1)
+        }
+    }
+
+    @Test
+    fun orderingInvariantMidLatitudeAcrossYear() {
+        val zone = ZoneId.of("Europe/Istanbul")
+        var date = LocalDate.of(2026, 1, 1)
+        val end = LocalDate.of(2026, 12, 31)
+        while (!date.isAfter(end)) {
+            val times = PrayerTimesCalculator.calculate(41.0082, 28.9784, date, zone)
             assertNotNull(times.fajr)
             assertNotNull(times.asr)
             assertNotNull(times.maghrib)
