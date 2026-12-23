@@ -5,30 +5,41 @@ package dev.caraalink.sensor
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
 
 /** Calculated prayer times for a single day and location. */
 data class PrayerTimes(
-    val fajr: LocalTime,
+    val fajr: LocalTime?,
     val dhuhr: LocalTime,
-    val asr: LocalTime,
-    val maghrib: LocalTime,
-    val isha: LocalTime,
+    val asr: LocalTime?,
+    val maghrib: LocalTime?,
+    val isha: LocalTime?,
 )
 
 /**
- * Offline prayer-time calculation (Muslim World League angles: Fajr 18 deg,
- * Isha 17 deg; Shafi'i Asr). No network or external service is required.
+ * Offline prayer-time calculation using Kemenag-style angles (Fajr 20 deg,
+ * Isha 18 deg) and Shafi'i Asr. Times that cannot be computed for the
+ * given latitude (high latitudes) are returned as null.
  */
 object PrayerTimesCalculator {
 
+    private const val FAJR_ANGLE_DEGREES = 20.0
+    private const val ISHA_ANGLE_DEGREES = 18.0
+    private const val SUNSET_ALTITUDE_DEGREES = -0.833
+    private const val SECONDS_PER_HOUR = 3600.0
+    private const val MINUTES_PER_HOUR = 60.0
+    private const val DEGREES_PER_HOUR = 15.0
+
+    @Suppress("MagicNumber")
     fun calculate(
         latitude: Double,
         longitude: Double,
@@ -48,53 +59,68 @@ object PrayerTimesCalculator {
         val alpha = atan2(cos(epsilon) * sin(lambda), cos(lambda))
         val delta = asin(sin(epsilon) * sin(lambda))
         val declDeg = Math.toDegrees(delta)
-        val eotMinutes = 4.0 * (lDeg - Math.toDegrees(alpha))
+
+        val lNorm = fixAngle(lDeg)
+        val alphaNorm = fixAngle(Math.toDegrees(alpha))
+        var diff = lNorm - alphaNorm
+        if (diff > 180.0) diff -= 360.0
+        if (diff < -180.0) diff += 360.0
+        val eotMinutes = 4.0 * diff
 
         val zone = date.atStartOfDay(zoneId)
-        val tzHours = zone.offset.totalSeconds / 3600.0
-        val dhuhr = 12.0 + tzHours - longitude / 15.0 - eotMinutes / 60.0
+        val tzHours = zone.offset.totalSeconds / SECONDS_PER_HOUR
+        val dhuhr = 12.0 + tzHours - longitude / DEGREES_PER_HOUR - eotMinutes / MINUTES_PER_HOUR
 
-        val haSun = hourAngle(latitude, declDeg, -0.833)
-        val sunset = dhuhr + haSun / 15.0
+        val haSun = hourAngle(latitude, declDeg, SUNSET_ALTITUDE_DEGREES)
+        val sunset = if (haSun == null) null else dhuhr + haSun / DEGREES_PER_HOUR
 
-        val haFajr = hourAngle(latitude, declDeg, -18.0)
-        val fajr = dhuhr - haFajr / 15.0
+        val haFajr = hourAngle(latitude, declDeg, -FAJR_ANGLE_DEGREES)
+        val fajr = if (haFajr == null) null else hoursToLocalTime(dhuhr - haFajr / DEGREES_PER_HOUR)
 
-        val haIsha = hourAngle(latitude, declDeg, -17.0)
-        val isha = dhuhr + haIsha / 15.0
+        val haIsha = hourAngle(latitude, declDeg, -ISHA_ANGLE_DEGREES)
+        val isha = if (haIsha == null) null else hoursToLocalTime(dhuhr + haIsha / DEGREES_PER_HOUR)
 
         val asrAlt = Math.toDegrees(atan(1.0 / (1.0 + tan(abs(Math.toRadians(latitude) - delta)))))
         val haAsr = hourAngle(latitude, declDeg, asrAlt)
-        val asr = dhuhr + haAsr / 15.0
+        val asr = if (haAsr == null) null else hoursToLocalTime(dhuhr + haAsr / DEGREES_PER_HOUR)
 
-        val maghrib = sunset
+        val maghrib = sunset?.let { hoursToLocalTime(it) }
 
         return PrayerTimes(
-            fajr = hoursToLocalTime(fajr),
+            fajr = fajr,
             dhuhr = hoursToLocalTime(dhuhr),
-            asr = hoursToLocalTime(asr),
-            maghrib = hoursToLocalTime(maghrib),
-            isha = hoursToLocalTime(isha),
+            asr = asr,
+            maghrib = maghrib,
+            isha = isha,
         )
     }
 
-    private fun hourAngle(latDeg: Double, declDeg: Double, altDeg: Double): Double {
+    private fun hourAngle(latDeg: Double, declDeg: Double, altDeg: Double): Double? {
         val lat = Math.toRadians(latDeg)
         val decl = Math.toRadians(declDeg)
-        val alt = Math.toRadians(altDeg)
-        val cosH = (sin(alt) - sin(lat) * sin(decl)) / (cos(lat) * cos(decl))
-        val clamped = cosH.coerceIn(-1.0, 1.0)
-        return Math.toDegrees(acos(clamped))
+        val minAltitude = Math.toDegrees(asin(sin(lat) * sin(decl) - cos(lat) * cos(decl)))
+        return if (altDeg < minAltitude) {
+            null
+        } else {
+            val alt = Math.toRadians(altDeg)
+            val cosH = (sin(alt) - sin(lat) * sin(decl)) / (cos(lat) * cos(decl))
+            if (cosH < -1.0 || cosH > 1.0) null else Math.toDegrees(acos(cosH))
+        }
     }
 
     private fun hoursToLocalTime(hours: Double): LocalTime {
-        var h = hours
-        while (h < 0.0) h += 24.0
-        while (h >= 24.0) h -= 24.0
-        val totalMinutes = (h * 60.0).toInt() // truncate; acceptable minute precision
+        var h = hours % 24.0
+        if (h < 0.0) h += 24.0
+        val totalMinutes = (h * MINUTES_PER_HOUR).roundToInt()
         val hh = (totalMinutes / 60) % 24
         val mm = totalMinutes % 60
         return LocalTime.of(hh, mm)
+    }
+
+    private fun fixAngle(a: Double): Double {
+        var x = a % 360.0
+        if (x < 0.0) x += 360.0
+        return x
     }
 
     private fun julianDay(date: LocalDate): Double {
