@@ -11,7 +11,10 @@
 #   unpushed <branch>              Lihat commit belum di-push
 #   worktree list                  Daftar worktree + deteksi folder yatim
 #   worktree add <nama> <branch> [base]  Buat worktree baru
-#   worktree cleanup <path> [--apply]    Bersihkan worktree setelah merge
+#   worktree cleanup [--all] [<path>] [--apply]
+#                                  Bersihkan worktree setelah merge (default dry-run)
+#   worktree link [<path>]         Symlink AGENTS.md ke worktree (default: cwd)
+#   worktree path                  Cetak path canonical AGENTS.md
 #   push <branch> [--build|--no-build|--verified|--rebase]  Alur push gate (cek remote main + build gate otomatis -> push -> PR)
 #   pr list                        Lihat PR di GitHub
 #   issue list                     Lihat issue di GitHub
@@ -141,29 +144,147 @@ cmd_unpushed() {
 # ---------------------------------------------------------------------------
 # Modul: Worktree
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Helper: Worktree
+# ---------------------------------------------------------------------------
+
+primary_root() {
+  local common
+  common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  if [ -n "$common" ]; then
+    dirname "$common"
+    return
+  fi
+  # Fallback untuk Git lama: entri pertama adalah worktree utama.
+  git worktree list --porcelain | awk '/^worktree / { print $2; exit }'
+}
+
+resolve_path() {
+  local p="$1" dir link i=0
+  while [ -L "$p" ] && [ "$i" -lt 10 ]; do
+    dir="$(cd "$(dirname "$p")" 2>/dev/null && pwd -P)" || { printf '%s\n' "$p"; return 0; }
+    link="$(readlink "$p")"
+    case "$link" in
+      /*) p="$link" ;;
+      *) p="$dir/$link" ;;
+    esac
+    i=$((i + 1))
+  done
+  if dir="$(cd "$(dirname "$p")" 2>/dev/null && pwd -P)"; then
+    printf '%s\n' "$dir/$(basename "$p")"
+  else
+    printf '%s\n' "$p"
+  fi
+}
+
+copy_local_config() {
+  local primary="$1" wt="$2" f
+  for f in keystore.properties aabridge-xl7-release.jks local.properties; do
+    if [ -f "$primary/$f" ]; then
+      if [ -e "$wt/$f" ]; then
+        warn "$f sudah ada di $wt; tidak ditimpa."
+      else
+        cp "$primary/$f" "$wt/$f"
+        info "Copy $f"
+      fi
+    fi
+  done
+}
+
+link_agents() {
+  local wt="$1" canonical target primary
+  primary="$(primary_root)"
+  canonical="$(resolve_path "$primary/AGENTS.md")"
+  target="$wt/AGENTS.md"
+  if [ ! -f "$canonical" ]; then
+    warn "Canonical AGENTS.md tidak ditemukan: $canonical"
+    return 0
+  fi
+  if [ -L "$target" ] && [ "$(resolve_path "$target")" = "$canonical" ]; then
+    return 0
+  fi
+  if [ -e "$target" ] && [ ! -L "$target" ]; then
+    warn "AGENTS.md di $target adalah file reguler; tidak diganti."
+    return 0
+  fi
+  ln -sfn "$canonical" "$target"
+  info "Linked AGENTS.md -> $canonical"
+}
+
+default_branch() {
+  local primary="$1" b
+  b="$(git -C "$primary" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||' || true)"
+  [ -n "$b" ] || b="$DEFAULT_BASE"
+  printf '%s' "$b"
+}
+
+prune_orphan_worktree_folders() {
+  local primary="$1" apply="$2"
+  local wt_dir="$primary/worktrees"
+  [ -d "$wt_dir" ] || return 0
+
+  local active
+  active="$(git -C "$primary" worktree list --porcelain | awk '/^worktree / { print substr($0, 10) }')"
+  active="$(printf '%s\n' "$active" "$primary" | sort -u)"
+
+  local d leftover orphans=0 removed=0
+  for d in "$wt_dir"/*; do
+    [ -d "$d" ] || continue
+    if printf '%s\n' "$active" | grep -Fxq "$d"; then
+      continue
+    fi
+    if [ -e "$d/.git" ] || [ -e "$d/app" ] || [ -e "$d/build.gradle.kts" ] || [ -e "$d/settings.gradle.kts" ]; then
+      if [ "$apply" = "yes" ]; then
+        warn "ORPHAN-SKIP $d (looks like a real tree, not pruned)"
+      else
+        info "WOULD SKIP orphan $d (looks like a real tree, not pruned)"
+      fi
+      continue
+    fi
+    leftover="$(find "$d" -mindepth 1 -maxdepth 1 -not -name '.gradle' -print -quit 2>/dev/null || true)"
+    if [ -n "$leftover" ]; then
+      if [ "$apply" = "yes" ]; then
+        warn "ORPHAN-SKIP $d (isi selain .gradle/; periksa manual)"
+      else
+        info "WOULD SKIP orphan $d (isi selain .gradle/; periksa manual)"
+      fi
+      continue
+    fi
+    orphans=$((orphans + 1))
+    if [ "$apply" = "yes" ]; then
+      rm -rf "$d"
+      ok "REMOVED orphan worktree folder $d"
+      removed=$((removed + 1))
+    else
+      info "WOULD REMOVE orphan worktree folder $d"
+    fi
+  done
+  if [ "$orphans" -gt 0 ]; then
+    info "Orphan folders: $orphans found, $removed removed"
+  fi
+}
+
 cmd_worktree_list() {
+  local primary worktree_dir registered dir dir_clean dirname
+  primary="$(primary_root)"
   info "Daftar worktree (git worktree list):"
-  run "git" "worktree" "list"
+  run "git" "-C" "$primary" "worktree" "list"
+  info "Primary: $primary"
 
   info "Deteksi folder yatim di worktrees/ (G-10)..."
-
-  local primary_path
-  primary_path="$(git worktree list | head -n1 | awk '{print $1}')"
-  local worktree_dir="$primary_path/worktrees"
-
+  worktree_dir="$primary/worktrees"
   if [ ! -d "$worktree_dir" ]; then
-    info "Folder worktrees/ tidak ada di primary ($primary_path)."
+    info "Folder worktrees/ tidak ada di primary ($primary)."
     return
   fi
 
-  local registered
-  registered="$(git worktree list | awk '{print $1}')"
+  registered="$(git -C "$primary" worktree list --porcelain | awk '/^worktree / { print substr($0, 10) }')"
 
   for dir in "$worktree_dir"/*/; do
-    local dir_clean="${dir%/}"
-    local dirname
+    [ -d "$dir" ] || continue
+    dir_clean="${dir%/}"
     dirname="$(basename "$dir_clean")"
-    if echo "$registered" | grep -qF "$dir_clean"; then
+    if printf '%s\n' "$registered" | grep -Fxq "$dir_clean"; then
       ok "Terdaftar: $dirname"
     else
       warn "YATIM (tidak dalam git worktree list): $dirname"
@@ -177,199 +298,268 @@ cmd_worktree_list() {
 }
 
 cmd_worktree_add() {
-  local name="$1"
-  local branch="$2"
-  local base="${3:-$REMOTE_NAME/$DEFAULT_BASE}"
-  local wt_dir="$REPO_ROOT/worktrees/aa-xl7-$name"
-
+  local name="${1:-}" branch="${2:-}" base="${3:-}"
   [ -n "$name" ] || err "Nama worktree wajib diisi: worktree add <nama> <branch> [base]"
   [ -n "$branch" ] || err "Nama branch wajib diisi: worktree add <nama> <branch> [base]"
+  case "$name" in
+    -*|*..*|*/*) err "Nama worktree tidak boleh mulai dengan '-' atau berisi '..' / '/'." ;;
+  esac
 
-  info "Membuat worktree: name=$name, branch=$branch, base=$base"
+  local primary wt_dir
+  primary="$(primary_root)"
+  wt_dir="$primary/worktrees/aa-xl7-$name"
 
-  # G-09: cek apakah branch sudah checkout di worktree lain (cocok [branch] field secara utuh)
-  if git worktree list | awk '{print $3}' | tr -d '[]' | grep -qxF "$branch"; then
-    err "Branch '$branch' sudah terdaftar di worktree lain (G-09). Gunakan branch berbeda."
+  # G-09: branch sudah dipakai di worktree lain
+  if git -C "$primary" worktree list --porcelain | awk -v b="refs/heads/$branch" '
+        $1 == "branch" && $2 == b { found=1 }
+        END { exit !found }'; then
+    err "Branch '$branch' sudah terdaftar di worktree (G-09). Gunakan branch berbeda."
   fi
 
   # G-06: primary harus bersih
-  if [ -n "$(git -C "$REPO_ROOT" status --porcelain)" ]; then
+  if [ -n "$(git -C "$primary" status --porcelain)" ]; then
     err "Primary checkout memiliki uncommitted changes (G-06). Bersihkan atau commit terlebih dahulu."
   fi
 
-  # Pastikan base fresh dari remote (fetch dulu agar tidak branched dari main yang stale)
-  info "Fetch $REMOTE_NAME $DEFAULT_BASE sebelum membuat worktree..."
-  run "git" "fetch" "$REMOTE_NAME" "$DEFAULT_BASE"
+  # Branch lokal belum boleh ada; kita selalu membuat branch baru.
+  if git -C "$primary" show-ref --verify --quiet "refs/heads/$branch"; then
+    err "Branch '$branch' sudah ada lokal. Gunakan nama branch lain."
+  fi
 
-  run "git" "worktree" "add" "$wt_dir" "-b" "$branch" "$base"
+  # Base default: origin/main bila ada, else main. Base origin/main di-fetch dulu.
+  if [ -z "$base" ]; then
+    if git -C "$primary" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+      base="origin/main"
+    else
+      base="main"
+    fi
+  fi
+  if [ "$base" = "origin/main" ]; then
+    info "Fetch origin/main..."
+    git -C "$primary" fetch origin main || warn "Fetch gagal; memakai origin/main yang tersedia."
+  fi
+
+  if [ -e "$wt_dir" ]; then
+    err "Folder worktree sudah ada: $wt_dir"
+  fi
+
+  info "Membuat worktree: name=$name, branch=$branch, base=$base"
+  if ! git -C "$primary" worktree add "$wt_dir" -b "$branch" "$base"; then
+    err "Gagal membuat worktree untuk branch '$branch'."
+  fi
+  copy_local_config "$primary" "$wt_dir"
+  link_agents "$wt_dir"
   ok "Worktree dibuat di: $wt_dir"
   info "Selanjutnya: pindahkan session ke worktree tersebut (session.move) sebelum edit file."
 }
 
 cmd_worktree_cleanup() {
-  local path="$1"
-  local apply="${2:-dry-run}"
+  local scope="all" path="" apply="no" all_flag="no" arg
+  for arg in "$@"; do
+    case "$arg" in
+      --apply) apply="yes" ;;
+      --dry-run) apply="no" ;;
+      --all) scope="all"; all_flag="yes" ;;
+      -h|--help)
+        cat >&2 <<'EOF'
+Usage: git-agent.sh worktree cleanup [--all] [<path>] [--apply]
 
-  [ -n "$path" ] || err "Path worktree wajib diisi: worktree cleanup <path> [--apply]"
-
-  # Resolve path relatif terhadap repo root
-  if [[ "$path" != /* ]]; then
-    path="$REPO_ROOT/$path"
+Without --all/<path>: dry-run for all merged task worktrees.
+With <path>: dry-run only for that worktree (must be under primary/worktrees/).
+--apply: actually remove (only with merge evidence).
+EOF
+        return 0 ;;
+      -*)
+        err "Opsi tidak dikenal: $arg" ;;
+      *)
+        if [ -n "$path" ]; then
+          err "Hanya satu path yang diizinkan (jangan kombinasi dengan --all)."
+        fi
+        path="$arg"
+        ;;
+    esac
+  done
+  if [ -n "$path" ] && [ "$all_flag" = "yes" ]; then
+    err "Pakai --all atau path, bukan keduanya."
+  fi
+  if [ -n "$path" ]; then
+    scope="path"
   fi
 
-  if [ ! -d "$path" ]; then
-    err "Path worktree tidak ditemukan: $path"
-  fi
+  require_tool "gh"
+  local primary
+  primary="$(primary_root)"
 
-  # Canonicalisasi path (hindari lolos melalui ../) sebelum pengecekan prefix
-  local worktree_dir="$REPO_ROOT/worktrees"
-  path="$(cd "$path" && pwd -P)"
-  worktree_dir="$(cd "$worktree_dir" && pwd -P)"
-
-  # Safety: path harus berada di bawah worktrees/ (G-10)
-  case "$path" in
-    "$worktree_dir"/*) ;;
-    *) err "Worktree cleanup hanya diizinkan di bawah $worktree_dir (G-10). Path '$path' di luar area tersebut." ;;
-  esac
-
-  require_tool "jq"
-
-  local wt_name
-  wt_name="$(basename "$path")"
-  local branch
-  branch="$(git -C "$path" branch --show-current 2>/dev/null || true)"
-
-  # Safety: branch tidak boleh kosong (detached HEAD)
-  if [ -z "$branch" ]; then
-    err "Worktree '$path' dalam status detached HEAD (branch kosong). Tidak dapat cleanup tanpa branch yang valid."
+  if [ "$scope" = "path" ]; then
+    # Resolve path relatif ke primary, dan batasi ke primary/worktrees (G-10).
+    case "$path" in
+      /*) ;;
+      *) path="$primary/$path" ;;
+    esac
+local worktree_dir resolved
+    resolved="$(cd "$path" 2>/dev/null && pwd -P)" || err "Path worktree tidak ditemukan: $path"
+    path="$resolved"
+    worktree_dir="$(cd "$primary/worktrees" 2>/dev/null && pwd -P)" || err "Folder primary/worktrees tidak ditemukan: $primary/worktrees"
+    case "$path" in
+      "$worktree_dir"/*) ;;
+      *) err "Worktree cleanup hanya diizinkan di bawah $worktree_dir (G-10). Path '$path' di luar area tersebut." ;;
+    esac
   fi
 
   info "=== Worktree Cleanup ==="
-  info "Path: $path"
-  info "Branch: $branch"
-  info "Mode: $([ "$apply" = "--apply" ] && echo "APPLY (eksekusi sebenarnya)" || echo "DRY-RUN (hanya tampilkan rencana)")"
+  info "Scope: $([ "$scope" = "all" ] && echo "ALL (merged task worktrees)" || echo "PATH: $path")"
+  info "Mode: $([ "$apply" = "yes" ] && echo "APPLY" || echo "DRY-RUN")"
+  info "Primary: $primary"
 
-  # V-03 Langkah 1: Bukti merge
-  info "Langkah 1: Verifikasi bukti merge (V-03)..."
-  local merge_evidence="TIDAK_ADA"
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  trap "rm -rf '$tmpdir'" EXIT INT TERM
 
-  if command -v gh >/dev/null 2>&1; then
-    local pr_state=""
-    pr_state="$(gh pr view "$branch" --json state,mergedAt,headRefName,url 2>/dev/null | jq -r '.state // empty' 2>/dev/null || true)"
-    if [ -n "$pr_state" ]; then
-      info "  Ditemukan PR via gh: state=$pr_state"
-      if [ "$pr_state" = "MERGED" ]; then
-        merge_evidence="PR_MERGED_GH"
-        ok "  Bukti merge ditemukan: PR state = MERGED"
-      elif [ "$pr_state" = "OPEN" ]; then
-        warn "  PR masih OPEN. Tidak dapat cleanup."
-        report_cleanup_abort "$path" "$branch" "PR masih OPEN"
-      elif [ "$pr_state" = "CLOSED" ]; then
-        warn "  PR CLOSED (unmerged). Ini BUKAN bukti merge (V-03)."
-        report_cleanup_abort "$path" "$branch" "PR closed tapi unmerged — bukan bukti merge"
+  info "Fetch $REMOTE_NAME --prune..."
+  git -C "$primary" fetch "$REMOTE_NAME" --prune || err "Fetch gagal."
+
+  local def_branch
+  def_branch="$(default_branch "$primary")"
+  info "Default branch: $def_branch"
+
+  info "Mengambil daftar PR merged..."
+  gh pr list --state merged --limit 200 --json headRefName,headRefOid,number \
+    --jq '.[] | [.headRefName, .headRefOid, (.number | tostring)] | @tsv' > "$tmpdir/merged.tsv" \
+    || err "gh pr list gagal."
+
+  git -C "$primary" worktree list --porcelain > "$tmpdir/wt-porcelain.txt"
+  awk '/^worktree / { wt = substr($0, 10); branch = "" }
+       /^branch refs\/heads\// { branch = substr($0, 19); if (branch != "") print branch "\t" wt }' \
+       "$tmpdir/wt-porcelain.txt" > "$tmpdir/worktrees.tsv"
+  git -C "$primary" for-each-ref --format='%(refname:short)%09%(objectname)' refs/heads/ > "$tmpdir/branches.tsv"
+
+  if [ "$scope" = "path" ]; then
+    if ! awk -F '\t' -v p="$path" '$2 == p { found=1 } END { exit !found }' "$tmpdir/worktrees.tsv"; then
+      err "Path bukan worktree terdaftar: $path"
+    fi
+  fi
+
+  local primary_wt cur_top
+  primary_wt="$(git -C "$primary" worktree list --porcelain | awk '/^worktree / { print substr($0, 10); exit }')"
+  cur_top="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+
+  local candidates=0 skipped=0 failures=0
+  local branch tip row merged_oid pr_num wt remove_ok
+  local tab
+  tab="$(printf '\t')"
+  while IFS="$tab" read -r branch tip; do
+    if [ -z "$branch" ]; then
+      continue
+    fi
+    if [ "$branch" = "$def_branch" ]; then
+      continue
+    fi
+
+    row="$(awk -F '\t' -v b="$branch" '$1 == b { print $2 "\t" $3; exit }' "$tmpdir/merged.tsv")"
+    if [ -z "$row" ]; then
+      continue
+    fi
+    merged_oid="$(printf '%s' "$row" | cut -f1)"
+    pr_num="$(printf '%s' "$row" | cut -f2)"
+
+    # Branch boleh dihapus hanya kalau tip-nya sudah ada di merged head atau origin/default.
+    if [ "$tip" != "$merged_oid" ]; then
+      if git -C "$primary" cat-file -e "$merged_oid^{commit}" 2>/dev/null &&
+         git -C "$primary" merge-base --is-ancestor "$tip" "$merged_oid" 2>/dev/null; then
+        :
+      elif git -C "$primary" merge-base --is-ancestor "$tip" "$REMOTE_NAME/$def_branch" 2>/dev/null; then
+        :
+      else
+        skipped=$((skipped + 1))
+        echo "SKIP $branch (PR #$pr_num MERGED, tapi tip lokal punya commit di luar merged head)"
+        continue
       fi
     fi
-  fi
 
-  if [ "$merge_evidence" != "PR_MERGED_GH" ]; then
-    info "  Cek via git merge-base --is-ancestor $branch $REMOTE_NAME/$DEFAULT_BASE..."
-    run "git" "fetch" "$REMOTE_NAME" "$DEFAULT_BASE"
-    if git merge-base --is-ancestor "$branch" "$REMOTE_NAME/$DEFAULT_BASE" 2>/dev/null; then
-      merge_evidence="MERGE_BASE_ANCESTOR"
-      ok "  Bukti merge ditemukan: $branch adalah ancestor of $REMOTE_NAME/$DEFAULT_BASE"
-    else
-      warn "  Tidak ditemukan bukti merge (PR bukan MERGED dan bukan ancestor of main)."
-      report_cleanup_abort "$path" "$branch" "Tidak ada bukti merge"
+    wt="$(awk -F '\t' -v b="$branch" '$1 == b { print $2; exit }' "$tmpdir/worktrees.tsv")"
+
+    if [ "$scope" = "path" ] && { [ -z "$wt" ] || [ "$wt" != "$path" ]; }; then
+      continue
     fi
-  fi
 
-  # V-03 Langkah 2: Cek status bersih & tidak ada commit di luar PR
-  info "Langkah 2: Cek status working tree bersih..."
-  local wt_status
-  wt_status="$(git -C "$path" status --porcelain 2>/dev/null || true)"
-  if [ -n "$wt_status" ]; then
-    warn "  Working tree TIDAK bersih (ada WIP):"
-    echo "$wt_status"
-    report_cleanup_abort "$path" "$branch" "Working tree masih ada WIP — jangan paksa --force / rm -rf"
-  fi
-  ok "  Working tree bersih."
-
-  # Jika dry-run, hentikan di sini dan tampilkan rencana
-  if [ "$apply" != "--apply" ]; then
-    info ""
-    info "=== RENCANA CLEANUP (DRY-RUN) ==="
-    info "1. git worktree remove $path"
-    info "2. git branch -d $branch (fallback -D jika gagal padahal ada bukti merge)"
-    info "3. git worktree prune"
-    info "4. Deteksi sisa folder .gradle/ -> saran rm -rf (G-10)"
-    info ""
-    info "Jalankan ulang dengan --apply untuk eksekusi sebenarnya."
-    return
-  fi
-
-  # V-03 Langkah 3: Eksekusi remove
-  info "Langkah 3: Menghapus worktree & branch..."
-  run "git" "worktree" "remove" "$path"
-
-  # Hapus branch: coba -d dulu; jika gagal (mis. git anggap belum merged penuh)
-  # padahal ada bukti merge, fallback ke -D. -D hanya dengan bukti merge (V-03).
-  if ! run "git" "branch" "-d" "$branch"; then
-    warn "  git branch -d gagal (lihat pesan di atas); fallback ke -D (bukti merge: $merge_evidence)."
-    run "git" "branch" "-D" "$branch"
-  fi
-
-  run "git" "worktree" "prune"
-  ok "Worktree dan branch dihapus."
-
-  # Bersihkan sisa folder (sering berisi .gradle/ cache) jika aman.
-  if [ -d "$path" ]; then
-    local leftover find_rc
-    leftover="$(find "$path" -mindepth 1 -maxdepth 1 -not -name '.gradle' -print -quit 2>/dev/null)"
-    find_rc=$?
-    if [ "$find_rc" -ne 0 ]; then
-      warn "  Inspeksi folder gagal (exit $find_rc); tidak menghapus otomatis: $path"
-    elif [ -z "$leftover" ]; then
-      info "Menghapus sisa folder cache: $path"
-      rm -rf "$path"
-      ok "Sisa folder dihapus."
-    else
-      warn "Sisa folder berisi file selain .gradle; tidak dihapus otomatis: $path"
+    if [ -n "$wt" ]; then
+      if [ "$wt" = "$primary_wt" ]; then
+        skipped=$((skipped + 1))
+        echo "SKIP $branch (worktree utama)"
+        continue
+      fi
+      if [ -n "$cur_top" ] && [ "$wt" = "$cur_top" ]; then
+        skipped=$((skipped + 1))
+        echo "SKIP $branch (worktree aktif/saat ini)"
+        continue
+      fi
+      if [ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]; then
+        skipped=$((skipped + 1))
+        echo "SKIP $branch + worktree $wt (working tree masih ada WIP)"
+        continue
+      fi
     fi
-  fi
 
-  # V-03 Langkah 4: Verifikasi & deteksi sisa folder
-  info "Langkah 4: Verifikasi..."
-  if git worktree list | grep -qF "$path"; then
-    warn "Perhatian: path masih muncul di git worktree list."
-  else
-    ok "Path tidak lagi terdaftar di git worktree list."
-  fi
-
-  if [ -d "$path" ]; then
-    warn "Folder fisik masih ada: $path"
-    if [ -d "$path/.gradle" ] && [ ! -e "$path/build.gradle.kts" ] && [ ! -e "$path/settings.gradle.kts" ]; then
-      info "  -> Indikasi sisa cache Gradle (.gradle/ saja). Saran: rm -rf $path (G-10)"
-    else
-      info "  -> Periksa isi folder sebelum menghapus manual."
+    candidates=$((candidates + 1))
+    if [ "$apply" = "no" ]; then
+      if [ -n "$wt" ]; then
+        echo "WOULD REMOVE worktree $wt + branch $branch (PR #$pr_num MERGED)"
+      else
+        echo "WOULD REMOVE branch $branch (PR #$pr_num MERGED)"
+      fi
+      continue
     fi
-  else
-    ok "Folder fisik sudah hilang."
+
+    remove_ok=1
+    if [ -n "$wt" ]; then
+      if git -C "$primary" worktree remove "$wt"; then
+        echo "REMOVED worktree $wt"
+      else
+        echo "ERROR: worktree remove gagal: $wt" >&2
+        remove_ok=0
+        failures=$((failures + 1))
+      fi
+    fi
+    if [ "$remove_ok" = "1" ]; then
+      if git -C "$primary" branch -D "$branch"; then
+        echo "REMOVED branch $branch (PR #$pr_num MERGED)"
+      else
+        echo "ERROR: branch delete gagal: $branch" >&2
+        failures=$((failures + 1))
+      fi
+    fi
+  done < "$tmpdir/branches.tsv"
+
+  if [ "$apply" = "yes" ]; then
+    git -C "$primary" worktree prune
+  fi
+  prune_orphan_worktree_folders "$primary" "$apply"
+
+  info "=== Cleanup selesai ==="
+  info "Kandidat: $candidates, dilewati: $skipped, gagal: $failures"
+  if [ "$apply" = "no" ] && [ "$candidates" -gt 0 ]; then
+    info "Jalankan ulang dengan --apply untuk menghapus kandidat di atas."
   fi
 
-  ok "=== Cleanup selesai ==="
-  info "Bukti merge: $merge_evidence"
-  info "Path yang dihapus: $path"
-  info "Branch yang dihapus: $branch"
+  trap - EXIT INT TERM
+  if [ "$failures" -ne 0 ]; then
+    return 1
+  fi
+  return 0
 }
 
-report_cleanup_abort() {
-  local path="$1"
-  local branch="$2"
-  local reason="$3"
-  err "Cleanup dibatalkan: $reason
-  Path: $path
-  Branch: $branch
-  Langkah selanjutnya: pastikan PR sudah MERGED atau branch sudah menjadi ancestor of main, lalu coba lagi."
+cmd_worktree_link() {
+  local target="${1:-}"
+  if [ -z "$target" ]; then
+    target="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  fi
+  [ -n "$target" ] || err "Jalankan di dalam git repo atau beri path: worktree link <path>"
+  [ -d "$target" ] || err "Path tidak ditemukan: $target"
+  link_agents "$target"
+}
+
+cmd_worktree_path() {
+  printf '%s/AGENTS.md\n' "$(primary_root)"
 }
 
 # ---------------------------------------------------------------------------
@@ -700,7 +890,10 @@ Perintah yang tersedia:
   unpushed <branch>              Lihat commit belum di-push
   worktree list                  Daftar worktree + deteksi folder yatim
   worktree add <nama> <branch> [base]
-  worktree cleanup <path> [--apply]
+  worktree cleanup [--all] [<path>] [--apply]
+                                  Bersihkan worktree setelah merge (default dry-run)
+  worktree link [<path>]         Symlink AGENTS.md ke worktree (default: cwd)
+  worktree path                  Cetak path canonical AGENTS.md
   push <branch> [--build|--no-build|--verified|--rebase]  Alur push gate (cek remote main + build gate otomatis -> push -> PR)
   pr list                        Lihat PR di GitHub
   issue list                     Lihat issue di GitHub
@@ -720,7 +913,9 @@ Perintah yang tersedia:
       case "$sub" in
         list)    cmd_worktree_list ;;
         add)     cmd_worktree_add "${3:-}" "${4:-}" "${5:-}" ;;
-        cleanup) cmd_worktree_cleanup "${3:-}" "${4:-}" ;;
+        cleanup) cmd_worktree_cleanup "${@:3}" ;;
+        link)    cmd_worktree_link "${3:-}" ;;
+        path)    cmd_worktree_path ;;
         *)       err "Subcommand worktree tidak dikenal: $sub" ;;
       esac
       ;;
