@@ -71,7 +71,7 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 
 private const val DECLINATION_KEY_SCALE = 10.0
-private const val PRAYER_TIMES_REFRESH_MS = 60_000L
+private const val PRAYER_TIMES_COUNTDOWN_REFRESH_MS = 15_000L
 private const val PORTRAIT_COMPASS_SIZE_DP = 260
 private const val LANDSCAPE_COMPASS_SIZE_DP = 280
 
@@ -446,6 +446,32 @@ private val PrayerSlot.labelRes: Int
         PrayerSlot.ISHA -> R.string.prayer_isha
     }
 
+private fun nextPrayerTime(prayerTimes: PrayerTimes, now: LocalTime): LocalTime? {
+    val candidates = listOfNotNull(
+        prayerTimes.fajr,
+        prayerTimes.dhuhr,
+        prayerTimes.asr,
+        prayerTimes.maghrib,
+        prayerTimes.isha,
+    ).sorted()
+    return candidates.firstOrNull { it.isAfter(now) }
+}
+
+@Suppress("MagicNumber")
+private fun formatPrayerCountdown(now: LocalTime, next: LocalTime): String {
+    var diffSeconds = next.toSecondOfDay() - now.toSecondOfDay()
+    if (diffSeconds < 0) diffSeconds += 24 * 3600
+    val hours = diffSeconds / 3600
+    val minutes = (diffSeconds % 3600) / 60
+    return if (diffSeconds < 60) {
+        "<1m"
+    } else if (hours > 0) {
+        "${hours}h ${minutes}m"
+    } else {
+        "${minutes}m"
+    }
+}
+
 @Composable
 private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
     DashGroup {
@@ -460,18 +486,21 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
                 prayerTimes.asr?.let { PrayerTimeRow(R.string.prayer_asr, it) }
                 prayerTimes.maghrib?.let { PrayerTimeRow(R.string.prayer_maghrib, it) }
                 prayerTimes.isha?.let { PrayerTimeRow(R.string.prayer_isha, it) }
-                var current by remember(prayerTimes) { mutableStateOf(prayerTimes.activePrayer(LocalTime.now())) }
+                var now by remember(prayerTimes) { mutableStateOf(LocalTime.now()) }
                 LaunchedEffect(prayerTimes) {
                     while (true) {
-                        current = prayerTimes.activePrayer(LocalTime.now())
-                        delay(PRAYER_TIMES_REFRESH_MS)
+                        now = LocalTime.now()
+                        delay(PRAYER_TIMES_COUNTDOWN_REFRESH_MS)
                     }
                 }
+                val current = prayerTimes.activePrayer(now)
                 Spacer(Modifier.height(4.dp))
                 val currentLabelRes = current?.labelRes
+                val countdown = nextPrayerTime(prayerTimes, now)?.let { formatPrayerCountdown(now, it) }
                 Text(
                     text = if (currentLabelRes != null) {
-                        stringResource(R.string.qibla_prayer_times_now, stringResource(currentLabelRes))
+                        val base = stringResource(R.string.qibla_prayer_times_now, stringResource(currentLabelRes))
+                        if (countdown != null) "$base · $countdown" else base
                     } else {
                         stringResource(R.string.qibla_prayer_times_daytime)
                     },
