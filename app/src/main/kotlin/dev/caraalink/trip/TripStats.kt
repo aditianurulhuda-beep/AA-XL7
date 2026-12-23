@@ -17,6 +17,7 @@ object TripStats {
     private const val KEY_DAILY_DATE = "daily_date"
     private const val KEY_DAILY_MS = "daily_ms"
     private const val KEY_TRIP_START_ELAPSED = "trip_start_elapsed"
+    private const val KEY_TRIP_BOOT = "trip_boot_count"
     private const val CHANNEL_ID = "trip_stats"
     private const val NOTIF_ID = 4242
     const val TWO_HOURS_MS = 2L * 60 * 60 * 1000
@@ -37,10 +38,14 @@ object TripStats {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = SystemClock.elapsedRealtime()
         val existing = prefs.getLong(KEY_TRIP_START_ELAPSED, 0L)
-        if (existing != 0L && (now - existing) <= MAX_TRIP_MS) {
+        val boot = android.provider.Settings.Global.getInt(
+            context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0
+        )
+        val existingBoot = prefs.getInt(KEY_TRIP_BOOT, -1)
+        if (existing != 0L && existingBoot == boot && (now - existing) in 1..MAX_TRIP_MS) {
             return
         }
-        prefs.edit().putLong(KEY_TRIP_START_ELAPSED, now).apply()
+        prefs.edit().putLong(KEY_TRIP_START_ELAPSED, now).putInt(KEY_TRIP_BOOT, boot).apply()
         scheduleReminder(context, now + TWO_HOURS_MS)
     }
 
@@ -77,6 +82,12 @@ object TripStats {
             .setContentText("You have been driving for 2 hours. Consider a break.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context, 0, context.packageManager.getLaunchIntentForPackage(context.packageName),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
             .build()
         val nm = NotificationManagerCompat.from(context)
         if (nm.areNotificationsEnabled()) {

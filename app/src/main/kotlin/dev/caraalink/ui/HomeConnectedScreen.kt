@@ -115,14 +115,6 @@ fun HomeConnectedScreen(
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    LaunchedEffect(connection.phase) {
-        if (connection.phase == ConnectionPhase.STREAMING) {
-            TripStats.startTrip(context)
-        } else {
-            TripStats.endTrip(context)
-        }
-    }
-
     val gyroSensor = remember(context) { GyroSensor(context, smoothingFactor = 0.5f, deadbandDegrees = 1f) }
     val compassSensor = remember(context) { CompassSensor(context) }
     StartSensors(gyroSensor, compassSensor)
