@@ -286,8 +286,10 @@ private fun QiblaContent(
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
             ) {
+                SectionHeader(stringResource(R.string.qibla_prayer_times_title))
+                PrayerTimesGroup(prayerTimes, compact = true)
+                Spacer(Modifier.height(8.dp))
                 DashGroup {
                     QiblaReadout(state, onGrantPermission, permanentlyDenied, onOpenAppSettings)
                 }
@@ -472,12 +474,13 @@ private fun formatPrayerCountdown(now: LocalTime, next: LocalTime): String {
     }
 }
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
-private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
+private fun PrayerTimesGroup(prayerTimes: PrayerTimes?, compact: Boolean = false) {
     DashGroup {
         if (prayerTimes != null) {
             Column(
-                Modifier.padding(16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES),
+                Modifier.padding(if (compact) 8.dp else 16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 prayerTimes.fajr?.let { PrayerTimeRow(R.string.prayer_fajr, it) }
