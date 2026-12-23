@@ -50,11 +50,10 @@ class MirrorPresentation(
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
-            // Force the mobile layout: the car display is wide (1024x592) so
-            // sites like YouTube would otherwise serve their desktop version.
-            settings.useWideViewPort = false
-            settings.loadWithOverviewMode = false
-            settings.userAgentString = MOBILE_USER_AGENT
+            // Tablet/desktop layout: the car display is wide (1024x592), so use
+            // the wide viewport and let sites serve their tablet version.
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
             isFocusable = true
             isFocusableInTouchMode = true
             webViewClient = WebViewClient()
