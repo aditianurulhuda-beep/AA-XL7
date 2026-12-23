@@ -45,11 +45,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GeoPoint
 import dev.caraalink.sensor.PrayerTimes
+import dev.caraalink.sensor.PrayerSlot
+import dev.caraalink.sensor.activePrayer
 import dev.caraalink.sensor.PrayerTimesCalculator
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.QiblaSettings
@@ -68,6 +71,7 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 
 private const val DECLINATION_KEY_SCALE = 10.0
+private const val PRAYER_TIMES_REFRESH_MS = 60_000L
 private const val PORTRAIT_COMPASS_SIZE_DP = 260
 private const val LANDSCAPE_COMPASS_SIZE_DP = 280
 
@@ -436,6 +440,16 @@ private fun PrayerTimeRow(@StringRes labelRes: Int, time: LocalTime) {
     }
 }
 
+@get:StringRes
+private val PrayerSlot.labelRes: Int
+    get() = when (this) {
+        PrayerSlot.FAJR -> R.string.prayer_fajr
+        PrayerSlot.DHUHR -> R.string.prayer_dhuhr
+        PrayerSlot.ASR -> R.string.prayer_asr
+        PrayerSlot.MAGHRIB -> R.string.prayer_maghrib
+        PrayerSlot.ISHA -> R.string.prayer_isha
+    }
+
 @Composable
 private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
     DashGroup {
@@ -445,10 +459,30 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 prayerTimes.fajr?.let { PrayerTimeRow(R.string.prayer_fajr, it) }
+                prayerTimes.sunrise?.let { PrayerTimeRow(R.string.prayer_sunrise, it) }
                 PrayerTimeRow(R.string.prayer_dhuhr, prayerTimes.dhuhr)
                 prayerTimes.asr?.let { PrayerTimeRow(R.string.prayer_asr, it) }
                 prayerTimes.maghrib?.let { PrayerTimeRow(R.string.prayer_maghrib, it) }
                 prayerTimes.isha?.let { PrayerTimeRow(R.string.prayer_isha, it) }
+                var current by remember(prayerTimes) { mutableStateOf(prayerTimes.activePrayer(LocalTime.now())) }
+                LaunchedEffect(prayerTimes) {
+                    while (true) {
+                        current = prayerTimes.activePrayer(LocalTime.now())
+                        delay(PRAYER_TIMES_REFRESH_MS)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                val currentLabelRes = current?.labelRes
+                Text(
+                    text = if (currentLabelRes != null) {
+                        stringResource(R.string.qibla_prayer_times_now, stringResource(currentLabelRes))
+                    } else {
+                        stringResource(R.string.qibla_prayer_times_daytime)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Dash.teal,
+                    modifier = Modifier.testTag(UiTags.QIBLA_PRAYER_TIMES_NOW),
+                )
                 if (prayerTimes.fajr == null || prayerTimes.isha == null || prayerTimes.maghrib == null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
