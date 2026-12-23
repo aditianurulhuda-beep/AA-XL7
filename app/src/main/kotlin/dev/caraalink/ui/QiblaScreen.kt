@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.hardware.SensorManager
+import android.location.Address
 import android.location.Geocoder
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -51,7 +53,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
 import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GeoPoint
@@ -105,9 +109,18 @@ private fun rememberCityName(location: GeoPoint?, context: Context): String? {
             withContext(Dispatchers.IO) {
                 runCatching {
                     if (!Geocoder.isPresent()) null else {
-                        Geocoder(context, Locale.getDefault())
-                            .getFromLocation(point.latitude, point.longitude, 1)
-                            ?.firstOrNull()
+                        val geocoder = Geocoder(context, Locale.getDefault())
+                        val addresses = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            suspendCancellableCoroutine<List<Address>?> { cont ->
+                                geocoder.getFromLocation(point.latitude, point.longitude, 1) { result ->
+                                    cont.resume(result)
+                                }
+                            }
+                        } else {
+                            @Suppress("DEPRECATION")
+                            geocoder.getFromLocation(point.latitude, point.longitude, 1)
+                        }
+                        addresses?.firstOrNull()
                             ?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
                     }
                 }.getOrNull()
