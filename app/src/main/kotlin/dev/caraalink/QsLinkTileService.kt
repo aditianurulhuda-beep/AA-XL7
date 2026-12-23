@@ -204,11 +204,20 @@ class QsLinkTileService : TileService() {
                 // Failures inside the service after a successful start (e.g.
                 // the API 31/32 location-typed FGS refusal in enableStandby)
                 // remain pre-existing service behaviour.
-                val started = runCatching {
-                    startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
-                }.onFailure {
-                    Log.w(TAG, "STANDBY_ON: direct startForegroundService refused, using trampoline", it)
-                }.isSuccess
+                // On Android 14+ a QS tile tap grants no foreground-service
+                // start allowlist, so the direct call always throws
+                // ForegroundServiceStartNotAllowedException. Skip it there and
+                // go straight to the trampoline activity instead of relying on
+                // the exception path (less noise, same outcome).
+                val started = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    false
+                } else {
+                    runCatching {
+                        startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
+                    }.onFailure {
+                        Log.w(TAG, "STANDBY_ON: direct startForegroundService refused, using trampoline", it)
+                    }.isSuccess
+                }
                 if (!started) openStandbyTrampoline()
             }
             QsTileAction.OPEN_APP -> openApp()

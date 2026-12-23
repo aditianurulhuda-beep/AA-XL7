@@ -70,6 +70,8 @@ class StandbyTrampolineActivity : Activity() {
                     Intent(this, UsbLinkForegroundService::class.java)
                         .setAction(UsbLinkForegroundService.ACTION_STANDBY_ON),
                 )
+            }.onSuccess {
+                Log.i(TAG, "startForegroundService(STANDBY_ON) succeeded from trampoline")
             }.onFailure {
                 Log.e(TAG, "startForegroundService(STANDBY_ON) refused even from trampoline", it)
             }.isSuccess
