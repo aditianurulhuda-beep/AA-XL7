@@ -5,6 +5,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -67,8 +68,8 @@ class PrayerTimesCalculatorTest {
             zoneId = ZoneId.of("Atlantic/Reykjavik"),
         )
         assertNotNull(times.dhuhr)
-        assertEquals(null, times.fajr)
-        assertEquals(null, times.isha)
+        assertNull(times.fajr)
+        assertNull(times.isha)
         assertNotNull(times.maghrib)
     }
 
@@ -131,7 +132,7 @@ class PrayerTimesCalculatorTest {
     fun activePrayerOneMinuteBeforeEach() {
         val t = jakartaTimes()
         assertEquals(PrayerSlot.ISHA, t.activePrayer(LocalTime.of(4, 11)))
-        assertEquals(null, t.activePrayer(LocalTime.of(11, 50)))
+        assertNull(t.activePrayer(LocalTime.of(11, 50)))
         assertEquals(PrayerSlot.DHUHR, t.activePrayer(LocalTime.of(15, 18)))
         assertEquals(PrayerSlot.ASR, t.activePrayer(LocalTime.of(18, 5)))
         assertEquals(PrayerSlot.MAGHRIB, t.activePrayer(LocalTime.of(19, 21)))
@@ -146,7 +147,7 @@ class PrayerTimesCalculatorTest {
     @Test
     fun activePrayerBetweenSunriseAndDhuhrIsNull() {
         val t = jakartaTimes()
-        assertEquals(null, t.activePrayer(LocalTime.of(7, 0)))
+        assertNull(t.activePrayer(LocalTime.of(7, 0)))
     }
 
     @Test
@@ -157,6 +158,6 @@ class PrayerTimesCalculatorTest {
             date = LocalDate.of(2026, 6, 21),
             zoneId = ZoneId.of("Atlantic/Reykjavik"),
         )
-        assertEquals(null, t.activePrayer(LocalTime.of(10, 0)))
+        assertNull(t.activePrayer(LocalTime.of(10, 0)))
     }
 }

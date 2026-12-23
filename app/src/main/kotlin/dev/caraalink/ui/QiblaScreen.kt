@@ -440,7 +440,7 @@ private fun PrayerTimeRow(@StringRes labelRes: Int, time: LocalTime) {
     }
 }
 
-@get:androidx.annotation.StringRes
+@get:StringRes
 private val PrayerSlot.labelRes: Int
     get() = when (this) {
         PrayerSlot.FAJR -> R.string.prayer_fajr
