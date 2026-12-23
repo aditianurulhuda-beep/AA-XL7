@@ -444,7 +444,7 @@ internal class WirelessSessionController(
                         "wireless auto-reconnect attempt $attempt/" +
                             "${reconnectPolicy.maxAttempts() ?: "unlimited"} after: $reason",
                     )
-                    scheduleWirelessReconnect(reason)
+                    scheduleWirelessReconnect(networkDrop = end.isNetworkUnreachable)
                 } else {
                     logReconnectSkip(end, reason, AppSettings.isLanReady(context))
                     reconnectPolicy.reset()
@@ -454,11 +454,11 @@ internal class WirelessSessionController(
         }
     }
 
-    private fun scheduleWirelessReconnect(reason: String = "") {
+    private fun scheduleWirelessReconnect(networkDrop: Boolean = false) {
         // A network-level drop means the cached car IP is no longer reachable;
         // drop it so the reconnect re-discovers instead of burning the timeout
-        // on a dead address.
-        if (reason.contains("No route to host", ignoreCase = true)) {
+        // on a dead address. The decision comes from TransportEnd, not log text.
+        if (networkDrop) {
             addressCache.clear()
         }
         cancelWirelessReconnect()
@@ -478,7 +478,6 @@ internal class WirelessSessionController(
             val remembered = if (lanMode) addressCache.recall(signature) else null
             // A network-level drop invalidates any cached/last car address;
             // force a full discovery instead of dialling a dead IP.
-            val networkDrop = reason.contains("No route to host", ignoreCase = true)
             val cachedCarIp = if (networkDrop) {
                 null
             } else {
@@ -562,20 +561,22 @@ internal class WirelessSessionController(
      * Cheap and event-driven: only runs when a session actually ends.
      */
     private fun logDropContext(reason: String) {
-        val cm = context.getSystemService(ConnectivityManager::class.java)
-        val active = cm?.activeNetwork
-        val caps = active?.let { cm.getNetworkCapabilities(it) }
-        val wifiActive = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-        val lanReady = LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
-        val signature = runCatching { LanNetworkModeDetector.signature(context) }.getOrNull()
-        val pm = context.getSystemService(PowerManager::class.java)
-        val screenOn = pm?.isInteractive == true
-        val batterySaver = pm?.isPowerSaveMode == true
-        wirelessLog.log(
-            "drop context: reason=$reason wifiActive=$wifiActive lanReady=$lanReady " +
-                "screenOn=$screenOn batterySaver=$batterySaver signature=${signature.orEmpty()} " +
-                "lanMode=$lanMode streamed=$wirelessStreamed",
-        )
+        runCatching {
+            val cm = context.getSystemService(ConnectivityManager::class.java)
+            val active = cm?.activeNetwork
+            val caps = active?.let { cm.getNetworkCapabilities(it) }
+            val wifiActive = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            val lanReady = LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
+            val signature = runCatching { LanNetworkModeDetector.signature(context) }.getOrNull()
+            val pm = context.getSystemService(PowerManager::class.java)
+            val screenOn = pm?.isInteractive == true
+            val batterySaver = pm?.isPowerSaveMode == true
+            wirelessLog.log(
+                "drop context: reason=$reason wifiActive=$wifiActive lanReady=$lanReady " +
+                    "screenOn=$screenOn batterySaver=$batterySaver signature=${signature.orEmpty()} " +
+                    "lanMode=$lanMode streamed=$wirelessStreamed",
+            )
+        }
     }
 
     private fun endWireless(phase: WirelessPhase) {
@@ -669,7 +670,7 @@ internal class WirelessSessionController(
             // The car's address on the old lease is meaningless now.
             addressCache.clear()
             reconnectPolicy.reset()
-            scheduleWirelessReconnect()
+            scheduleWirelessReconnect(networkDrop = true)
         }.also { it.start() }
     }
 

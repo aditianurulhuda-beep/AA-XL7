@@ -40,6 +40,21 @@ class TransportEndTest {
     }
 
     @Test
+    fun fromReasonMapsNetworkUnreachable() {
+        assertEquals(TransportEnd.NETWORK_UNREACHABLE, TransportEnd.fromReason("No route to host"))
+        assertEquals(TransportEnd.NETWORK_UNREACHABLE, TransportEnd.fromReason("ENETUNREACH (Network is unreachable)"))
+        assertEquals(TransportEnd.NETWORK_UNREACHABLE, TransportEnd.fromReason("EHOSTUNREACH"))
+        assertEquals(TransportEnd.NETWORK_UNREACHABLE, TransportEnd.fromReason("Network is unreachable"))
+    }
+
+    @Test
+    fun networkUnreachableIsIoFailureAndNetworkDrop() {
+        assertTrue(TransportEnd.NETWORK_UNREACHABLE.isIoFailure)
+        assertTrue(TransportEnd.NETWORK_UNREACHABLE.isNetworkUnreachable)
+        assertFalse(TransportEnd.IO_FAILURE.isNetworkUnreachable)
+    }
+
+    @Test
     fun ioFailureTypesAreRetryable() {
         assertTrue(TransportEnd.IO_FAILURE.isIoFailure)
         assertTrue(TransportEnd.WRITE_FAILURE.isIoFailure)

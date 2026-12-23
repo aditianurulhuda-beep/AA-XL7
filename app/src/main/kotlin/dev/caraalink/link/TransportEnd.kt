@@ -34,11 +34,21 @@ enum class TransportEnd {
     WATCHDOG,
 
     /** Anything else (clean EOF, crash, unknown). */
-    OTHER;
+    OTHER,
+
+    /**
+     * The car's host became unreachable at the network layer (no route /
+     * unreachable host). The cached car address is stale and must be dropped.
+     */
+    NETWORK_UNREACHABLE;
 
     /** Retryable transport failure: the service reopens/rescans for these. */
     val isIoFailure: Boolean
-        get() = this == IO_FAILURE || this == WRITE_FAILURE || this == WATCHDOG
+        get() = this == IO_FAILURE || this == WRITE_FAILURE || this == WATCHDOG || this == NETWORK_UNREACHABLE
+
+    /** True when the drop is a network-layer unreachability (cached address is stale). */
+    val isNetworkUnreachable: Boolean
+        get() = this == NETWORK_UNREACHABLE
 
     companion object {
         fun fromReason(reason: String): TransportEnd = when {
@@ -50,6 +60,11 @@ enum class TransportEnd {
             reason.contains("read failed", ignoreCase = true) ||
                 reason.contains("broken pipe", ignoreCase = true) ||
                 reason.contains("connection reset", ignoreCase = true) -> IO_FAILURE
+            reason.contains("no route to host", ignoreCase = true) ||
+                reason.contains("enetunreach", ignoreCase = true) ||
+                reason.contains("ehostunreach", ignoreCase = true) ||
+                reason.contains("network is unreachable", ignoreCase = true) ||
+                reason.contains("network unreachable", ignoreCase = true) -> NETWORK_UNREACHABLE
             reason.contains("car closed", ignoreCase = true) -> CAR_CLOSED
             reason.contains("write failed", ignoreCase = true) -> WRITE_FAILURE
             else -> OTHER
