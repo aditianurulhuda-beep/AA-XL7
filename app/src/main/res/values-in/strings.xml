@@ -252,6 +252,9 @@
     <string name="qibla_prayer_times_unavailable">Beberapa waktu sholat tidak tersedia pada lintang ini.</string>
     <string name="qibla_prayer_times_now">Sekarang: %1$s</string>
     <string name="qibla_prayer_times_remaining">Sisa waktu sholat: %1$s</string>
+    <string name="qibla_prayer_countdown_hour_suffix">j</string>
+    <string name="qibla_prayer_countdown_minute_suffix">m</string>
+    <string name="qibla_prayer_countdown_less_than_minute">&lt;1m</string>
     <string name="qibla_prayer_times_daytime">Waktu siang</string>
     <string name="trip_stats_channel">Statistik perjalanan</string>
     <string name="trip_stats_title">Waktu mengemudi</string>

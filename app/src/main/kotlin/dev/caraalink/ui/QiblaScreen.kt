@@ -37,10 +37,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,6 +56,8 @@ import dev.aditixl7.R
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GeoPoint
 import dev.caraalink.sensor.PrayerTimes
+import dev.caraalink.sensor.formatPrayerCountdown
+import dev.caraalink.sensor.nextPrayerTime
 import dev.caraalink.sensor.PrayerSlot
 import dev.caraalink.sensor.activePrayer
 import dev.caraalink.sensor.PrayerTimesCalculator
@@ -75,7 +78,7 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 
 private const val DECLINATION_KEY_SCALE = 10.0
-private const val PRAYER_TIMES_COUNTDOWN_REFRESH_MS = 15_000L
+private const val PRAYER_TIMES_COUNTDOWN_REFRESH_MS = 30_000L
 private const val PORTRAIT_COMPASS_SIZE_DP = 260
 private const val LANDSCAPE_COMPASS_SIZE_DP = 280
 
@@ -451,32 +454,6 @@ private val PrayerSlot.labelRes: Int
         PrayerSlot.ISHA -> R.string.prayer_isha
     }
 
-private fun nextPrayerTime(prayerTimes: PrayerTimes, now: LocalTime): LocalTime? {
-    val candidates = listOfNotNull(
-        prayerTimes.fajr,
-        prayerTimes.dhuhr,
-        prayerTimes.asr,
-        prayerTimes.maghrib,
-        prayerTimes.isha,
-    ).sorted()
-    return candidates.firstOrNull { it.isAfter(now) }
-}
-
-@Suppress("MagicNumber")
-private fun formatPrayerCountdown(now: LocalTime, next: LocalTime): String {
-    var diffSeconds = next.toSecondOfDay() - now.toSecondOfDay()
-    if (diffSeconds < 0) diffSeconds += 24 * 3600
-    val hours = diffSeconds / 3600
-    val minutes = (diffSeconds % 3600) / 60
-    return if (diffSeconds < 60) {
-        "<1m"
-    } else if (hours > 0) {
-        "${hours}h ${minutes}m"
-    } else {
-        "${minutes}m"
-    }
-}
-
 @Suppress("CyclomaticComplexMethod")
 @Composable
 private fun PrayerTimesGroup(prayerTimes: PrayerTimes?, compact: Boolean = false) {
@@ -502,7 +479,16 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?, compact: Boolean = false
                 val current = prayerTimes.activePrayer(now)
                 Spacer(Modifier.height(4.dp))
                 val currentLabelRes = current?.labelRes
-                val countdown = nextPrayerTime(prayerTimes, now)?.let { formatPrayerCountdown(now, it) }
+                val nextPrayer = nextPrayerTime(prayerTimes, now)
+                val countdown = nextPrayer?.let {
+                    formatPrayerCountdown(
+                        now,
+                        it,
+                        hourSuffix = stringResource(R.string.qibla_prayer_countdown_hour_suffix),
+                        minuteSuffix = stringResource(R.string.qibla_prayer_countdown_minute_suffix),
+                        lessThanMinute = stringResource(R.string.qibla_prayer_countdown_less_than_minute),
+                    )
+                }
                 Text(
                     text = if (currentLabelRes != null) {
                         val base = stringResource(R.string.qibla_prayer_times_now, stringResource(currentLabelRes))
@@ -520,10 +506,23 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?, compact: Boolean = false
                                 }
                             }
                         } else {
-                            androidx.compose.ui.text.AnnotatedString(base)
+                            AnnotatedString(base)
+                        }
+                    } else if (countdown != null) {
+                        buildAnnotatedString {
+                            append(stringResource(R.string.qibla_prayer_times_daytime))
+                            append(" · ")
+                            withStyle(
+                                SpanStyle(
+                                    fontWeight = FontWeight.Bold,
+                                    color = Dash.amber,
+                                ),
+                            ) {
+                                append(stringResource(R.string.qibla_prayer_times_remaining, countdown))
+                            }
                         }
                     } else {
-                        androidx.compose.ui.text.AnnotatedString(stringResource(R.string.qibla_prayer_times_daytime))
+                        AnnotatedString(stringResource(R.string.qibla_prayer_times_daytime))
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = Dash.teal,
