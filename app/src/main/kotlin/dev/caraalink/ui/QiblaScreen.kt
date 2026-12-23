@@ -38,6 +38,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -503,12 +507,23 @@ private fun PrayerTimesGroup(prayerTimes: PrayerTimes?, compact: Boolean = false
                     text = if (currentLabelRes != null) {
                         val base = stringResource(R.string.qibla_prayer_times_now, stringResource(currentLabelRes))
                         if (countdown != null) {
-                            "$base · ${stringResource(R.string.qibla_prayer_times_remaining, countdown)}"
+                            buildAnnotatedString {
+                                append(base)
+                                append(" · ")
+                                withStyle(
+                                    SpanStyle(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Dash.amber,
+                                    ),
+                                ) {
+                                    append(stringResource(R.string.qibla_prayer_times_remaining, countdown))
+                                }
+                            }
                         } else {
-                            base
+                            androidx.compose.ui.text.AnnotatedString(base)
                         }
                     } else {
-                        stringResource(R.string.qibla_prayer_times_daytime)
+                        androidx.compose.ui.text.AnnotatedString(stringResource(R.string.qibla_prayer_times_daytime))
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = Dash.teal,
