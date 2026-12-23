@@ -37,10 +37,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarDisplayNames
+import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GyroSensor
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.trip.TripStats
 import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
 
@@ -112,6 +114,17 @@ fun HomeConnectedScreen(
 ) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    LaunchedEffect(connection.phase) {
+        if (connection.phase == ConnectionPhase.STREAMING) {
+            TripStats.startTrip(context)
+            // notify after 2 hours of continuous driving
+            kotlinx.coroutines.delay(TripStats.TWO_HOURS_MS)
+            TripStats.notifyTwoHours(context)
+        } else {
+            TripStats.endTrip(context)
+        }
+    }
 
     val gyroSensor = remember(context) { GyroSensor(context, smoothingFactor = 0.5f, deadbandDegrees = 1f) }
     val compassSensor = remember(context) { CompassSensor(context) }
