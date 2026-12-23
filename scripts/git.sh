@@ -366,6 +366,7 @@ Usage: git.sh worktree cleanup [--all] [<path>] [--apply]
 
 Without --all/<path>: dry-run for all merged task worktrees.
 With <path>: dry-run only for that worktree (must be under primary/worktrees/).
+--all: also removes merged local branches even without a worktree.
 --apply: actually remove (only with merge evidence).
 EOF
         return 0 ;;
@@ -396,7 +397,7 @@ EOF
       /*) ;;
       *) path="$primary/$path" ;;
     esac
-local worktree_dir resolved
+    local worktree_dir resolved
     resolved="$(cd "$path" 2>/dev/null && pwd -P)" || err "Path worktree tidak ditemukan: $path"
     path="$resolved"
     worktree_dir="$(cd "$primary/worktrees" 2>/dev/null && pwd -P)" || err "Folder primary/worktrees tidak ditemukan: $primary/worktrees"
@@ -407,7 +408,7 @@ local worktree_dir resolved
   fi
 
   info "=== Worktree Cleanup ==="
-  info "Scope: $([ "$scope" = "all" ] && echo "ALL (merged task worktrees)" || echo "PATH: $path")"
+  info "Scope: $([ "$scope" = "all" ] && echo "ALL (merged task worktrees + local branches)" || echo "PATH: $path")"
   info "Mode: $([ "$apply" = "yes" ] && echo "APPLY" || echo "DRY-RUN")"
   info "Primary: $primary"
 
@@ -493,7 +494,7 @@ local worktree_dir resolved
         echo "SKIP $branch (worktree aktif/saat ini)"
         continue
       fi
-      if [ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]; then
+      if [ -n "$(git -C "$wt" status --porcelain 2>/dev/null | grep -v '^?? AGENTS.md$')" ]; then
         skipped=$((skipped + 1))
         echo "SKIP $branch + worktree $wt (working tree masih ada WIP)"
         continue
