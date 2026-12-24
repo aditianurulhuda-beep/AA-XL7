@@ -24,11 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import android.content.res.Configuration
 import androidx.compose.ui.unit.dp
-import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
 
@@ -46,9 +44,7 @@ fun HeadUnitDisplayScreen(
     qiblaEnabled: Boolean,
     mirrorEnabled: Boolean = true,
 ) {
-    val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    var url by remember { mutableStateOf(HeadUnitDisplaySettings.mirrorUrl(context)) }
     var text by remember { mutableStateOf("") }
 
     PrimaryPageScaffold(
@@ -67,19 +63,13 @@ fun HeadUnitDisplayScreen(
     ) {
         if (isLandscape) {
             HeadUnitDisplayLandscape(
-                url = url,
-                onUrlChange = { url = it },
                 text = text,
                 onTextChange = { text = it },
-                context = context,
             )
         } else {
             HeadUnitDisplayPortrait(
-                url = url,
-                onUrlChange = { url = it },
                 text = text,
                 onTextChange = { text = it },
-                context = context,
             )
         }
     }
@@ -87,11 +77,8 @@ fun HeadUnitDisplayScreen(
 
 @Composable
 private fun HeadUnitDisplayLandscape(
-    url: String,
-    onUrlChange: (String) -> Unit,
     text: String,
     onTextChange: (String) -> Unit,
-    context: android.content.Context,
 ) {
     Row(
         Modifier
@@ -114,7 +101,6 @@ private fun HeadUnitDisplayLandscape(
                 style = MaterialTheme.typography.bodyMedium,
                 color = Dash.muted,
             )
-            HeadUnitDisplayUrlBlock(url, onUrlChange, context)
             HeadUnitDisplayTextBlock(text, onTextChange)
         }
         Column(
@@ -128,11 +114,8 @@ private fun HeadUnitDisplayLandscape(
 
 @Composable
 private fun HeadUnitDisplayPortrait(
-    url: String,
-    onUrlChange: (String) -> Unit,
     text: String,
     onTextChange: (String) -> Unit,
-    context: android.content.Context,
 ) {
     Column(
         Modifier
@@ -155,47 +138,11 @@ private fun HeadUnitDisplayPortrait(
             color = Dash.muted,
         )
 
-        HeadUnitDisplayUrlBlock(url, onUrlChange, context)
-
         HeadUnitDisplayTextBlock(text, onTextChange)
 
         MirrorNavigationSection()
 
         Spacer(Modifier.height(16.dp))
-    }
-}
-
-@Composable
-private fun HeadUnitDisplayUrlBlock(
-    url: String,
-    onUrlChange: (String) -> Unit,
-    context: android.content.Context,
-) {
-    DashGroup {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("URL", style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextField(
-                        value = url,
-                        onValueChange = onUrlChange,
-                        placeholder = { Text("https://...") },
-                        singleLine = true,
-                        modifier = Modifier.testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN + "_url"),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            HeadUnitDisplaySettings.setMirrorUrl(context, url.trim())
-                            HeadUnitDisplayPresentation.current?.loadUrl(url.trim())
-                        }) { Text("Load") }
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.reload() }) {
-                            Text("Reload")
-                        }
-                    }
-                }
-            },
-        )
     }
 }
 
