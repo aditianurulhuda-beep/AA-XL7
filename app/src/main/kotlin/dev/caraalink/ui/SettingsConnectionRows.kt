@@ -361,7 +361,7 @@ private fun BluetoothPickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            OutlinedButton(onClick = onDismissRequest) {
                 Text(stringResource(android.R.string.cancel))
             }
         },
