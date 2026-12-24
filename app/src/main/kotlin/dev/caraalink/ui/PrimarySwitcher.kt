@@ -43,21 +43,12 @@ internal fun PrimaryModeSwitcher(
     mirrorEnabled: Boolean = false,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {
-    // Build the ordered list of enabled primary pages; the chevron cycles
-    // through them so disabled modes are skipped entirely.
-    val enabledPages = buildList {
-        add(PrimaryPage.HOME)
-        if (mirrorEnabled) add(PrimaryPage.MIRROR)
-        add(PrimaryPage.DASHBOARD)
-        if (qiblaEnabled) add(PrimaryPage.QIBLA)
-    }
-    val currentIndex = enabledPages.indexOf(activePage).coerceAtLeast(0)
-    val nextPage = enabledPages[(currentIndex + 1) % enabledPages.size]
+    val nextPage = nextPrimaryPage(activePage, qiblaEnabled, mirrorEnabled)
     val contentDescription = when (nextPage) {
         PrimaryPage.HOME -> stringResource(R.string.home_back_to_home)
         PrimaryPage.DASHBOARD -> stringResource(R.string.home_open_connected)
         PrimaryPage.QIBLA -> stringResource(R.string.switch_qibla)
-        PrimaryPage.MIRROR -> "Head unit display remote"
+        PrimaryPage.MIRROR -> stringResource(R.string.head_unit_display_remote)
     }
     OutlinedIconButton(
         onClick = { onSelectPage(nextPage) },
@@ -70,6 +61,22 @@ internal fun PrimaryModeSwitcher(
             tint = Dash.teal,
         )
     }
+}
+
+/** Returns the next primary page when cycling with the chevron. */
+internal fun nextPrimaryPage(
+    activePage: PrimaryPage,
+    qiblaEnabled: Boolean,
+    mirrorEnabled: Boolean,
+): PrimaryPage {
+    val enabledPages = buildList {
+        add(PrimaryPage.HOME)
+        if (mirrorEnabled) add(PrimaryPage.MIRROR)
+        add(PrimaryPage.DASHBOARD)
+        if (qiblaEnabled) add(PrimaryPage.QIBLA)
+    }
+    val currentIndex = enabledPages.indexOf(activePage).coerceAtLeast(0)
+    return enabledPages[(currentIndex + 1) % enabledPages.size]
 }
 
 /** Scaffold untuk halaman utama yang tidak punya shell sendiri (Qibla). */

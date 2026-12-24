@@ -104,11 +104,15 @@ class CarDisplay(
     }
 
     /**
-     * Experimental mode: show a web page on the car display instead of
+     * Head unit display mode: show a web page on the car display instead of
      * Android Auto. The page runs on the virtual display, so the phone's
      * physical screen can stay off.
      */
     fun showMirror(url: String) = main.post {
+        // Avoid tearing down and rebuilding the WebView on repeated CONFIG_CAPTURE.
+        if (mode == Mode.MIRROR && mirrorUrl == url && presentation is HeadUnitDisplayPresentation) {
+            return@post
+        }
         mirrorUrl = url
         mode = Mode.MIRROR
         showCurrent()
@@ -134,6 +138,7 @@ class CarDisplay(
             }?.also { it.show() }
         } catch (e: WindowManager.InvalidDisplayException) {
             logger.log("presentation failed: $e")
+            if (mode == Mode.MIRROR) mode = Mode.STATUS
             null
         }
     }

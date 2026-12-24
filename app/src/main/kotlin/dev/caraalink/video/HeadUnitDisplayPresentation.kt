@@ -2,6 +2,8 @@ package dev.caraalink.video
 
 import android.app.Presentation
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Display
@@ -17,7 +19,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 
 /**
- * Experimental presentation for the "mirror" mode: renders a web page
+ * Presentation for the "head unit display" mode: renders a web page
  * (default YouTube) on the car's virtual display instead of an Android Auto
  * session. The phone screen can be off while this runs, because the content
  * lives on the virtual display, not on the phone's physical screen.
@@ -32,13 +34,19 @@ class HeadUnitDisplayPresentation(
 
     /** Global hook so the phone UI can push text into the car WebView. */
     companion object {
-        @Volatile var current: HeadUnitDisplayPresentation? = null
+        private val _current = MutableStateFlow<HeadUnitDisplayPresentation?>(null)
+        val currentFlow: StateFlow<HeadUnitDisplayPresentation?> = _current
 
-        // A phone user agent so sites serve their mobile layout on the wide car display.
-        const val MOBILE_USER_AGENT =
-            "Mozilla/5.0 (Linux; Android 14; Pixel 7) " +
-                "AppleWebKit/537.36 (KHTML, like Gecko) " +
-                "Chrome/120.0.0.0 Mobile Safari/537.36"
+        var current: HeadUnitDisplayPresentation?
+            get() = _current.value
+            set(value) { _current.value = value }
+
+        /** Origins allowed to request audio/video capture. */
+        val ALLOWED_CAPTURE_ORIGINS = listOf(
+            "https://m.youtube.com",
+            "https://www.youtube.com",
+            "https://youtube.com",
+        )
     }
 
     private var customView: View? = null
@@ -59,11 +67,24 @@ class HeadUnitDisplayPresentation(
             settings.loadWithOverviewMode = true
             isFocusable = true
             isFocusableInTouchMode = true
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: android.webkit.WebResourceRequest?,
+                ): Boolean {
+                    val scheme = request?.url?.scheme?.lowercase()
+                    return scheme != "https" && scheme != "http"
+                }
+            }
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
-                    // Allow microphone (and camera) access for web features such as
-                    // voice search. Only grant resources that are actually requested.
+                    // Gate microphone/camera access on an allow-listed origin.
+                    val origin = request.origin?.toString().orEmpty()
+                    val allowed = ALLOWED_CAPTURE_ORIGINS.any { origin.startsWith(it) }
+                    if (!allowed) {
+                        request.deny()
+                        return
+                    }
                     val resources = request.resources.filter { res ->
                         res == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
                             res == PermissionRequest.RESOURCE_VIDEO_CAPTURE
@@ -275,4 +296,6 @@ class HeadUnitDisplayPresentation(
             .replace("'", "\\'")
             .replace("\n", "\\n")
             .replace("\r", "\\r")
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029")
 }

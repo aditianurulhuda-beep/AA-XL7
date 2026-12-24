@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import dev.aditixl7.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +31,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +58,7 @@ fun HeadUnitDisplayScreen(
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
     qiblaEnabled: Boolean,
-    mirrorEnabled: Boolean = true,
+    mirrorEnabled: Boolean = false,
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var text by remember { mutableStateOf("") }
@@ -107,12 +107,13 @@ private fun HeadUnitDisplayLandscape(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SectionHeader("Head unit display remote")
+            SectionHeader(stringResource(R.string.head_unit_display_remote))
+            val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
             Text(
-                text = if (HeadUnitDisplayPresentation.current != null) {
-                    "Connected to the car page."
+                text = if (presentation != null) {
+                    stringResource(R.string.hud_connected)
                 } else {
-                    "No head unit display page is running. Connect to the car with head unit display mode on."
+                    stringResource(R.string.hud_not_running)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Dash.muted,
@@ -143,12 +144,13 @@ private fun HeadUnitDisplayPortrait(
     ) {
         Spacer(Modifier.height(8.dp))
 
-        SectionHeader("Head unit display remote")
+        SectionHeader(stringResource(R.string.head_unit_display_remote))
+        val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
         Text(
-            text = if (HeadUnitDisplayPresentation.current != null) {
-                "Connected to the car page."
+            text = if (presentation != null) {
+                stringResource(R.string.hud_connected)
             } else {
-                "No head unit display page is running. Connect to the car with head unit display mode on."
+                stringResource(R.string.hud_not_running)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = Dash.muted,
@@ -170,27 +172,29 @@ private fun HeadUnitDisplayTextBlock(
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Send text to car", style = MaterialTheme.typography.bodyLarge) },
+            headlineContent = {
+                Text(stringResource(R.string.hud_send_text), style = MaterialTheme.typography.bodyLarge)
+            },
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextField(
                         value = text,
                         onValueChange = onTextChange,
-                        placeholder = { Text("Type here, then Send") },
+                        placeholder = { Text(stringResource(R.string.hud_type_here)) },
                         singleLine = true,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             HeadUnitDisplayPresentation.current?.typeText(text)
                             onTextChange("")
-                        }) { Text("Send") }
+                        }) { Text(stringResource(R.string.hud_send)) }
                         OutlinedButton(onClick = {
                             HeadUnitDisplayPresentation.current?.clearFocused()
                         }) {
-                            Text("Clear")
+                            Text(stringResource(R.string.hud_clear))
                         }
                         OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.sendEnter() }) {
-                            Text("Enter")
+                            Text(stringResource(R.string.hud_enter))
                         }
                     }
                 }
@@ -205,7 +209,7 @@ private fun MirrorNavigationSection() {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = {
-                Text("Navigation", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.hud_navigation), style = MaterialTheme.typography.bodyLarge)
             },
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

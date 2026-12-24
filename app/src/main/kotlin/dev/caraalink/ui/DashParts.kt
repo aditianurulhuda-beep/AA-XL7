@@ -173,7 +173,6 @@ fun DashTopBar(
     activePage: PrimaryPage,
     qiblaEnabled: Boolean,
     mirrorEnabled: Boolean = false,
-    onMirrorToggle: ((Boolean) -> Unit)? = null,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {
@@ -201,25 +200,6 @@ fun DashTopBar(
                 mirrorEnabled = mirrorEnabled,
                 onSelectPage = onSelectPage,
             )
-            if (onMirrorToggle != null) {
-                OutlinedIconButton(
-                    onClick = { onMirrorToggle(!mirrorEnabled) },
-                    modifier = Modifier.testTag(UiTags.HOME_MIRROR_TOGGLE),
-                    border = BorderStroke(1.dp, Dash.teal),
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (mirrorEnabled) R.drawable.ic_head_unit else R.drawable.ic_car,
-                        ),
-                        contentDescription = if (mirrorEnabled) {
-                            stringResource(R.string.settings_mirror_mode)
-                        } else {
-                            stringResource(R.string.home_open_connected)
-                        },
-                        tint = Dash.teal,
-                    )
-                }
-            }
             OutlinedIconButton(
                 onClick = onOpenSettings,
                 modifier = Modifier.testTag(UiTags.HOME_SETTINGS),

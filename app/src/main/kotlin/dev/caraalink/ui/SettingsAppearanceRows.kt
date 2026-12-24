@@ -147,7 +147,7 @@ internal fun MockModeRow() {
     }
 }
 
-/** Experimental head unit display mode toggle. */
+/** Head unit display mode toggle. */
 @Composable
 internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
@@ -171,6 +171,3 @@ internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
         )
     }
 }
-
-
-
