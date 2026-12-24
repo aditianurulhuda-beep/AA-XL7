@@ -169,6 +169,8 @@ fun MirrorScreen(
                                 OutlinedButton(onClick = { MirrorPresentation.current?.arrowDown() }) {
                                     Text("Down")
                                 }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { MirrorPresentation.current?.arrowLeft() }) {
                                     Text("Left")
                                 }
