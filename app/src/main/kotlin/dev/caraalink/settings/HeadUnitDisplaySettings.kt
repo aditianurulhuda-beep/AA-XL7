@@ -25,7 +25,9 @@ object HeadUnitDisplaySettings {
         return if (isAllowedUrl(stored)) stored else DEFAULT_URL
     }
 
-    /** Accepts only http(s) URLs; anything else is ignored. */
+    /** Accepts only http(s) URLs; anything else is ignored.
+     *  No UI calls this in the current release: the URL is fixed at
+     *  [DEFAULT_URL]. Retained for a future settings row. */
     fun setMirrorUrl(context: Context, url: String) {
         if (!isAllowedUrl(url)) return
         prefs(context).edit { putString(PreferenceKeys.MIRROR_URL, url) }

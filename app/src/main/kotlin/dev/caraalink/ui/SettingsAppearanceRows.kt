@@ -159,7 +159,18 @@ internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
                 Text(stringResource(R.string.settings_mirror_mode), style = MaterialTheme.typography.bodyLarge)
             },
             supportingContent = {
-                Text(stringResource(if (on) R.string.settings_mirror_mode_on else R.string.settings_mirror_mode_off))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(
+                            if (on) R.string.settings_mirror_mode_on else R.string.settings_mirror_mode_off,
+                        ),
+                    )
+                    Text(
+                        stringResource(R.string.settings_mirror_mode_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Dash.muted,
+                    )
+                }
             },
             trailingContent = {
                 Switch(checked = on, onCheckedChange = { v ->

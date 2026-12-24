@@ -44,4 +44,5 @@
     <string name="hud_clear">Hapus</string>
     <string name="hud_enter">Enter</string>
     <string name="hud_navigation">Navigasi</string>
+    <string name="settings_mirror_mode_note">Berlaku setelah koneksi berikutnya.</string>
 </resources>

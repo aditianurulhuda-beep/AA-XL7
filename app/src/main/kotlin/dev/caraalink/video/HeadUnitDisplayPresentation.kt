@@ -41,11 +41,11 @@ class HeadUnitDisplayPresentation(
             get() = _current.value
             set(value) { _current.value = value }
 
-        /** Origins allowed to request audio/video capture. */
-        val ALLOWED_CAPTURE_ORIGINS = listOf(
-            "https://m.youtube.com",
-            "https://www.youtube.com",
-            "https://youtube.com",
+        /** Hosts allowed to request audio capture. */
+        val ALLOWED_CAPTURE_HOSTS = setOf(
+            "m.youtube.com",
+            "www.youtube.com",
+            "youtube.com",
         )
     }
 
@@ -57,6 +57,7 @@ class HeadUnitDisplayPresentation(
         val root = FrameLayout(context).apply {
             setBackgroundColor(Color.BLACK)
         }
+        // Presentation is not a Context, so the app context is used here.
         val webView = WebView(context).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -78,16 +79,17 @@ class HeadUnitDisplayPresentation(
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
-                    // Gate microphone/camera access on an allow-listed origin.
-                    val origin = request.origin?.toString().orEmpty()
-                    val allowed = ALLOWED_CAPTURE_ORIGINS.any { origin.startsWith(it) }
+                    // Gate microphone access on an allow-listed origin (host equality).
+                    val host = request.origin?.host?.lowercase().orEmpty()
+                    val allowed = host in ALLOWED_CAPTURE_HOSTS
                     if (!allowed) {
                         request.deny()
                         return
                     }
+                    // Only audio capture is needed (voice search); never grant
+                    // camera capture, which could record the cabin.
                     val resources = request.resources.filter { res ->
-                        res == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
-                            res == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                        res == PermissionRequest.RESOURCE_AUDIO_CAPTURE
                     }.toTypedArray()
                     if (resources.isNotEmpty()) request.grant(resources) else request.deny()
                 }
