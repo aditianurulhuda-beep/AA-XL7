@@ -33,7 +33,7 @@ class CarDisplay(
     private val context: Context,
     private val onOpenAa: () -> Unit,
 ) {
-    enum class Mode { STATUS, AA }
+    enum class Mode { STATUS, AA, MIRROR }
 
     private val main = Handler(Looper.getMainLooper())
     private val logger = DiagnosticLogger(context, "car-display")
@@ -103,10 +103,26 @@ class CarDisplay(
         showCurrent()
     }
 
+    /**
+     * Head unit display mode: show a web page on the car display instead of
+     * Android Auto. The page runs on the virtual display, so the phone's
+     * physical screen can stay off.
+     */
+    fun showMirror(url: String) = main.post {
+        // Avoid tearing down and rebuilding the WebView on repeated CONFIG_CAPTURE.
+        if (mode == Mode.MIRROR && mirrorUrl == url && presentation is HeadUnitDisplayPresentation) {
+            return@post
+        }
+        mirrorUrl = url
+        mode = Mode.MIRROR
+        showCurrent()
+    }
+
     private var aaVideoSize: Pair<Int, Int>? = null
     private var aaMargin: Pair<Int, Int> = 0 to 0
     private var aaOnSurface: ((Surface?) -> Unit)? = null
     private var aaOnTouch: ((pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit)? = null
+    private var mirrorUrl: String = "https://m.youtube.com"
 
     private fun showCurrent() {
         val display = virtualDisplay?.display ?: return
@@ -114,6 +130,7 @@ class CarDisplay(
         presentation = try {
             when {
                 mode == Mode.AA && aaVideoSize != null -> aaPresentation(display)
+                mode == Mode.MIRROR -> HeadUnitDisplayPresentation(context, display, mirrorUrl)
                 else -> {
                     mode = Mode.STATUS
                     CarStatusPresentation(context, display, screen, onOpenAa)
@@ -121,6 +138,7 @@ class CarDisplay(
             }?.also { it.show() }
         } catch (e: WindowManager.InvalidDisplayException) {
             logger.log("presentation failed: $e")
+            if (mode == Mode.MIRROR) mode = Mode.STATUS
             null
         }
     }

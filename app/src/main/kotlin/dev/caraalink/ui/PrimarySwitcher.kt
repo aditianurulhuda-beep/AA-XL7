@@ -20,13 +20,15 @@ import dev.aditixl7.R
 import dev.caraalink.ui.theme.Dash
 
 /** Halaman utama yang bisa di-switch langsung dari top bar. */
-enum class PrimaryPage { HOME, DASHBOARD, QIBLA }
+enum class PrimaryPage { HOME, DASHBOARD, QIBLA, MIRROR }
 
 /** Aksi switcher dari Home / Dasbor, termasuk akses opt-in ke halaman Qibla. */
 data class PrimaryModeActions(
     val onOpenDashboard: () -> Unit = {},
     val qiblaEnabled: Boolean = false,
     val onOpenQibla: () -> Unit = {},
+    val mirrorEnabled: Boolean = false,
+    val onOpenMirror: () -> Unit = {},
 )
 
 /**
@@ -38,17 +40,15 @@ data class PrimaryModeActions(
 internal fun PrimaryModeSwitcher(
     activePage: PrimaryPage,
     qiblaEnabled: Boolean,
+    mirrorEnabled: Boolean = false,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {
-    val nextPage = when (activePage) {
-        PrimaryPage.HOME -> PrimaryPage.DASHBOARD
-        PrimaryPage.DASHBOARD -> if (qiblaEnabled) PrimaryPage.QIBLA else PrimaryPage.HOME
-        PrimaryPage.QIBLA -> PrimaryPage.HOME
-    }
+    val nextPage = nextPrimaryPage(activePage, qiblaEnabled, mirrorEnabled)
     val contentDescription = when (nextPage) {
         PrimaryPage.HOME -> stringResource(R.string.home_back_to_home)
         PrimaryPage.DASHBOARD -> stringResource(R.string.home_open_connected)
         PrimaryPage.QIBLA -> stringResource(R.string.switch_qibla)
+        PrimaryPage.MIRROR -> stringResource(R.string.head_unit_display_remote)
     }
     OutlinedIconButton(
         onClick = { onSelectPage(nextPage) },
@@ -63,11 +63,29 @@ internal fun PrimaryModeSwitcher(
     }
 }
 
+/** Returns the next primary page when cycling with the chevron. */
+internal fun nextPrimaryPage(
+    activePage: PrimaryPage,
+    qiblaEnabled: Boolean,
+    mirrorEnabled: Boolean,
+): PrimaryPage {
+    val enabledPages = buildList {
+        add(PrimaryPage.HOME)
+        if (mirrorEnabled) add(PrimaryPage.MIRROR)
+        add(PrimaryPage.DASHBOARD)
+        if (qiblaEnabled) add(PrimaryPage.QIBLA)
+    }
+    val currentIndex = enabledPages.indexOf(activePage).coerceAtLeast(0)
+    return enabledPages[(currentIndex + 1) % enabledPages.size]
+}
+
 /** Scaffold untuk halaman utama yang tidak punya shell sendiri (Qibla). */
+@Suppress("LongParameterList")
 @Composable
 internal fun PrimaryPageScaffold(
     activePage: PrimaryPage,
     qiblaEnabled: Boolean,
+    mirrorEnabled: Boolean = false,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -77,6 +95,7 @@ internal fun PrimaryPageScaffold(
             DashTopBar(
                 activePage = activePage,
                 qiblaEnabled = qiblaEnabled,
+                mirrorEnabled = mirrorEnabled,
                 onOpenSettings = onOpenSettings,
                 onSelectPage = onSelectPage,
             )

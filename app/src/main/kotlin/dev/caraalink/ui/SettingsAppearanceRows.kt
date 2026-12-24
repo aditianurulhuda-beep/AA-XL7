@@ -1,14 +1,17 @@
 package dev.caraalink.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +27,9 @@ import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.AppSettings.ThemeMode
+import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
+import dev.caraalink.video.HeadUnitDisplayPresentation
 
 /** Toggle app language between Indonesian and English. */
 @Composable
@@ -136,6 +141,42 @@ internal fun MockModeRow() {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v
                     AppSettings.setMockMode(context, v)
+                })
+            },
+        )
+    }
+}
+
+/** Head unit display mode toggle. */
+@Composable
+internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
+    val context = LocalContext.current
+    var on by rememberPrefState { HeadUnitDisplaySettings.mirrorMode(context) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Text(stringResource(R.string.settings_mirror_mode), style = MaterialTheme.typography.bodyLarge)
+            },
+            supportingContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(
+                            if (on) R.string.settings_mirror_mode_on else R.string.settings_mirror_mode_off,
+                        ),
+                    )
+                    Text(
+                        stringResource(R.string.settings_mirror_mode_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Dash.muted,
+                    )
+                }
+            },
+            trailingContent = {
+                Switch(checked = on, onCheckedChange = { v ->
+                    on = v
+                    HeadUnitDisplaySettings.setMirrorMode(context, v)
+                    onEnabledChange(v)
                 })
             },
         )

@@ -85,12 +85,14 @@ fun HomeConnectedPage(
         DashTopBar(
             activePage = PrimaryPage.DASHBOARD,
             qiblaEnabled = primaryModeActions.qiblaEnabled,
+            mirrorEnabled = primaryModeActions.mirrorEnabled,
             onOpenSettings = onOpenSettings,
             onSelectPage = { page ->
                 when (page) {
                     PrimaryPage.HOME -> onBack()
                     PrimaryPage.DASHBOARD -> Unit
                     PrimaryPage.QIBLA -> primaryModeActions.onOpenQibla()
+                    PrimaryPage.MIRROR -> primaryModeActions.onOpenMirror()
                 }
             },
         )
@@ -129,14 +131,20 @@ fun HomeConnectedScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .testTag(UiTags.HOME_CONNECTED_SCREEN)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .testTag(UiTags.HOME_CONNECTED_SCREEN),
         contentAlignment = Alignment.Center,
     ) {
-        if (isLandscape) {
-            LandscapeIndicators(indicators)
-        } else {
-            PortraitIndicators(indicators)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isLandscape) {
+                LandscapeIndicators(indicators)
+            } else {
+                PortraitIndicators(indicators)
+            }
         }
         // Tombol toggle dasbor <-> home dipindah ke DashTopBar (HomeConnectedPage)
         // agar selaras vertikal dengan tombol settings.
@@ -147,7 +155,7 @@ fun HomeConnectedScreen(
             OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(end = 12.dp, top = 4.dp, bottom = 4.dp)
                     .testTag(UiTags.HOME_CLINO_ZERO),
             ) {
                 Icon(

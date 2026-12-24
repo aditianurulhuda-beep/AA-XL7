@@ -76,7 +76,7 @@ class BackDestinationTest {
 
     @Test
     fun primarySiblingsGoHomeAndClearFlag() {
-        for (screen in listOf(Screen.HOME_CONNECTED, Screen.QIBLA)) {
+        for (screen in listOf(Screen.HOME_CONNECTED, Screen.QIBLA, Screen.MIRROR)) {
             assertEquals(Screen.HOME to false, backDestination(fromSettings = true, screen = screen))
             assertEquals(Screen.HOME to false, backDestination(fromSettings = false, screen = screen))
         }

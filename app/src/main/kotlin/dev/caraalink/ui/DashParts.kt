@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -166,10 +167,12 @@ fun Byline(modifier: Modifier = Modifier) {
 /** "AA BRIDGE" wordmark with a 2- or 3-mode switcher and the settings gear
  *  on the right. Both right-side groups share the same Row so they stay
  *  perfectly aligned vertically. */
+@Suppress("LongParameterList")
 @Composable
 fun DashTopBar(
     activePage: PrimaryPage,
     qiblaEnabled: Boolean,
+    mirrorEnabled: Boolean = false,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {
@@ -194,6 +197,7 @@ fun DashTopBar(
             PrimaryModeSwitcher(
                 activePage = activePage,
                 qiblaEnabled = qiblaEnabled,
+                mirrorEnabled = mirrorEnabled,
                 onSelectPage = onSelectPage,
             )
             OutlinedIconButton(

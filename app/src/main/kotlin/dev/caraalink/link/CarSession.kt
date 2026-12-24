@@ -290,6 +290,11 @@ class CarSession(
         lastBitRate = bitRate
         encoder?.release()
         val enc = CarVideoEncoder(config.encodeWidth, config.encodeHeight, fps, bitRate, ::onEncodedFrame, logger::log)
+        enc.keyFrameIntervalSeconds = if (dev.caraalink.settings.HeadUnitDisplaySettings.mirrorMode(context)) {
+            MIRROR_KEYFRAME_INTERVAL_SECONDS
+        } else {
+            DEFAULT_KEYFRAME_INTERVAL_SECONDS
+        }
         try {
             enc.start()
         } catch (ignored: Exception) {
@@ -300,7 +305,11 @@ class CarSession(
         encoder = enc
         display.attach(enc.inputSurface, config.encodeWidth, config.encodeHeight)
         // First point the car display exists; once per session, since every CONFIG_CAPTURE lands here.
-        aaController.autoLaunchOnce()
+        if (dev.caraalink.settings.HeadUnitDisplaySettings.mirrorMode(context)) {
+            display.showMirror(dev.caraalink.settings.HeadUnitDisplaySettings.mirrorUrl(context))
+        } else {
+            aaController.autoLaunchOnce()
+        }
     }
 
     override fun onStartVideo(): Boolean {
@@ -362,6 +371,8 @@ class CarSession(
         private const val AA_PROBE_TEARDOWN_TIMEOUT_MS = 5_000L
 
         private const val MAX_INTERNAL_RECONNECT_ATTEMPTS = 3
+        private const val MIRROR_KEYFRAME_INTERVAL_SECONDS = 1
+        private const val DEFAULT_KEYFRAME_INTERVAL_SECONDS = 3
         private const val INTERNAL_RECONNECT_BASE_DELAY_MS = 2_000L
 
         /** Persisted history label for [link]; kept byte-identical ("usb"/"wireless") for existing installs. */

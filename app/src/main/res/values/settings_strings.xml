@@ -8,6 +8,9 @@
     <string name="settings_mock_mode">Mock mode (debug)</string>
     <string name="settings_mock_mode_on">Simulating connection</string>
     <string name="settings_mock_mode_off">Off</string>
+    <string name="settings_mirror_mode">Head unit display mode</string>
+    <string name="settings_mirror_mode_on">Showing web page on head unit</string>
+    <string name="settings_mirror_mode_off">Off</string>
     <string name="settings_car_name">Car name</string>
     <string name="settings_car_name_hint">Max 10 characters. Default: Suzuki XL7</string>
 
@@ -39,4 +42,14 @@
     <string name="update_download_button">Download</string>
     <string name="update_later">Later</string>
     <string name="update_notification_title">Downloading XL7 Assistant update</string>
+    <string name="head_unit_display_remote">Head unit display remote</string>
+    <string name="hud_connected">Connected to the car page.</string>
+    <string name="hud_not_running">No head unit display page is running. Connect to the car with head unit display mode on.</string>
+    <string name="hud_send_text">Send text to car</string>
+    <string name="hud_type_here">Type here, then Send</string>
+    <string name="hud_send">Send</string>
+    <string name="hud_clear">Clear</string>
+    <string name="hud_enter">Enter</string>
+    <string name="hud_navigation">Navigation</string>
+    <string name="settings_mirror_mode_note">Applies after the next connect.</string>
 </resources>

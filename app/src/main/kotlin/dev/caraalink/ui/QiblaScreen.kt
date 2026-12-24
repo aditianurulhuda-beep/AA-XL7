@@ -145,6 +145,7 @@ fun QiblaScreen(
     onSelectPage: (PrimaryPage) -> Unit,
     onOpenSettings: () -> Unit,
     qiblaEnabled: Boolean,
+    mirrorEnabled: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -230,6 +231,7 @@ fun QiblaScreen(
     PrimaryPageScaffold(
         activePage = PrimaryPage.QIBLA,
         qiblaEnabled = qiblaEnabled,
+        mirrorEnabled = mirrorEnabled,
         onOpenSettings = onOpenSettings,
         onSelectPage = onSelectPage,
     ) {
