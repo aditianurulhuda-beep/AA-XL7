@@ -25,6 +25,11 @@
 
 set -euo pipefail
 
+# Non-interactive: jangan panggil pager (less/more) saat git/gh menampilkan log.
+export GIT_PAGER=cat
+export PAGER=cat
+export GH_PAGER=cat
+
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 REMOTE_NAME="${REMOTE_NAME:-origin}"
 DEFAULT_BASE="${DEFAULT_BASE:-main}"
