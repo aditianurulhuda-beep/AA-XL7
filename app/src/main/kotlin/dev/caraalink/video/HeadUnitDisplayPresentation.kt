@@ -107,7 +107,7 @@ class HeadUnitDisplayPresentation(
     }
 
     override fun onDetachedFromWindow() {
-        customView?.let { (window?.decorView as? ViewGroup)?.removeView(it) }
+        (customView?.parent as? ViewGroup)?.removeView(customView)
         customView = null
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null

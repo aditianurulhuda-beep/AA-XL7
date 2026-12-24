@@ -8,7 +8,7 @@
     <string name="settings_mock_mode">Mock mode (debug)</string>
     <string name="settings_mock_mode_on">Simulating connection</string>
     <string name="settings_mock_mode_off">Off</string>
-    <string name="settings_mirror_mode">Experimental head unit display mode (debug)</string>
+    <string name="settings_mirror_mode">Experimental head unit display mode</string>
     <string name="settings_mirror_mode_on">Showing web page on head unit</string>
     <string name="settings_mirror_mode_off">Off</string>
     <string name="settings_car_name">Car name</string>

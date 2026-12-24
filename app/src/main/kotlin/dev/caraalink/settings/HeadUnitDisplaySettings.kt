@@ -1,15 +1,14 @@
 package dev.caraalink.settings
 
-import dev.aditixl7.BuildConfig
 import android.content.Context
 
 /**
- * Experimental "mirror" mode: render a web page on the car's virtual display
- * instead of an Android Auto session. Debug-only for now.
+ * Experimental "head unit display" mode: render a web page on the car's virtual
+ * display instead of an Android Auto session. Available in release builds too.
  */
 object HeadUnitDisplaySettings {
     fun mirrorMode(context: Context): Boolean =
-        BuildConfig.DEBUG && prefs(context).getBoolean(PreferenceKeys.MIRROR_MODE, false)
+        prefs(context).getBoolean(PreferenceKeys.MIRROR_MODE, false)
 
     fun setMirrorMode(context: Context, on: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.MIRROR_MODE, on) }

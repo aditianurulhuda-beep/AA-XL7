@@ -109,7 +109,7 @@ private fun HeadUnitDisplayLandscape(
                 text = if (HeadUnitDisplayPresentation.current != null) {
                     "Connected to the car page."
                 } else {
-                    "No mirror page is running. Connect to the car with mirror mode on."
+                    "No head unit display page is running. Connect to the car with head unit display mode on."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Dash.muted,
@@ -149,7 +149,7 @@ private fun HeadUnitDisplayPortrait(
             text = if (HeadUnitDisplayPresentation.current != null) {
                 "Connected to the car page."
             } else {
-                "No mirror page is running. Connect to the car with mirror mode on."
+                "No head unit display page is running. Connect to the car with head unit display mode on."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = Dash.muted,

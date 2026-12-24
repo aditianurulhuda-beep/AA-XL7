@@ -4,7 +4,7 @@
     <string name="settings_mock_mode">Mode mock (debug)</string>
     <string name="settings_mock_mode_on">Mensimulasikan koneksi</string>
     <string name="settings_mock_mode_off">Nonaktif</string>
-    <string name="settings_mirror_mode">Mode tampilan head unit eksperimental (debug)</string>
+    <string name="settings_mirror_mode">Mode tampilan head unit eksperimental</string>
     <string name="settings_mirror_mode_on">Menampilkan halaman web di head unit</string>
     <string name="settings_mirror_mode_off">Nonaktif</string>
     <string name="settings_car_name">Nama mobil</string>
