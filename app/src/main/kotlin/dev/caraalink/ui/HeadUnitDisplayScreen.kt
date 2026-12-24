@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,7 +14,18 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.ui.res.painterResource
+import dev.aditixl7.R
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -194,30 +206,32 @@ private fun MirrorNavigationSection() {
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.goBack() }) {
-                            Text("Back")
+                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.goBack() }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                         }
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.goForward() }) {
-                            Text("Forward")
+                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.goForward() }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Forward")
                         }
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.tab() }) {
-                            Text("Tab")
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.arrowUp() }) {
-                            Text("Up")
-                        }
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.arrowDown() }) {
-                            Text("Down")
+                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.tab() }) {
+                            Icon(painterResource(R.drawable.ic_tab), contentDescription = "Tab")
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() }) {
-                            Text("Left")
+                        Spacer(Modifier.weight(1f))
+                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowUp() }) {
+                            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Up")
                         }
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.arrowRight() }) {
-                            Text("Right")
+                        Spacer(Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() }) {
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Left")
+                        }
+                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowDown() }) {
+                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Down")
+                        }
+                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowRight() }) {
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Right")
                         }
                     }
                 }
