@@ -22,7 +22,7 @@ import android.widget.FrameLayout
  * session. The phone screen can be off while this runs, because the content
  * lives on the virtual display, not on the phone's physical screen.
  */
-class MirrorPresentation(
+class HeadUnitDisplayPresentation(
     context: Context,
     display: Display,
     private val url: String,
@@ -32,7 +32,7 @@ class MirrorPresentation(
 
     /** Global hook so the phone UI can push text into the car WebView. */
     companion object {
-        @Volatile var current: MirrorPresentation? = null
+        @Volatile var current: HeadUnitDisplayPresentation? = null
 
         // A phone user agent so sites serve their mobile layout on the wide car display.
         const val MOBILE_USER_AGENT =
@@ -74,7 +74,7 @@ class MirrorPresentation(
                 override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                     customView = view
                     customViewCallback = callback
-                    this@MirrorPresentation.webView?.visibility = View.GONE
+                    this@HeadUnitDisplayPresentation.webView?.visibility = View.GONE
                     root.addView(
                         view,
                         FrameLayout.LayoutParams(
@@ -89,7 +89,7 @@ class MirrorPresentation(
                     customView = null
                     customViewCallback?.onCustomViewHidden()
                     customViewCallback = null
-                    this@MirrorPresentation.webView?.visibility = View.VISIBLE
+                    this@HeadUnitDisplayPresentation.webView?.visibility = View.VISIBLE
                 }
             }
         }
@@ -111,7 +111,7 @@ class MirrorPresentation(
         customView = null
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
-        MirrorPresentation.current = null
+        HeadUnitDisplayPresentation.current = null
         webView?.destroy()
         webView = null
         super.onDetachedFromWindow()
@@ -119,7 +119,7 @@ class MirrorPresentation(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        MirrorPresentation.current = this
+        HeadUnitDisplayPresentation.current = this
     }
 
     /** Append [text] to the currently focused field in the car WebView. */
@@ -151,13 +151,18 @@ class MirrorPresentation(
     /** Go back in the WebView history. */
     fun goBack() {
         val wv = webView ?: return
-        if (wv.canGoBack()) wv.goBack()
+        if (wv.canGoBack()) wv.goBack() else wv.evaluateJavascript("history.back();", null)
     }
 
     /** Go forward in the WebView history. */
     fun goForward() {
         val wv = webView ?: return
-        if (wv.canGoForward()) wv.goForward()
+        wv.requestFocus()
+        if (wv.canGoForward()) {
+            wv.goForward()
+        } else {
+            wv.evaluateJavascript("if (window.history && window.history.length > 1) history.forward();", null)
+        }
     }
 
     /** Reload the current page. */
@@ -173,11 +178,86 @@ class MirrorPresentation(
         wv.dispatchKeyEvent(KeyEvent(now, now + 1, KeyEvent.ACTION_UP, keyCode, 0))
     }
 
-    fun arrowUp() = sendKey(KeyEvent.KEYCODE_DPAD_UP)
-    fun arrowDown() = sendKey(KeyEvent.KEYCODE_DPAD_DOWN)
-    fun arrowLeft() = sendKey(KeyEvent.KEYCODE_DPAD_LEFT)
-    fun arrowRight() = sendKey(KeyEvent.KEYCODE_DPAD_RIGHT)
-    fun tab() = sendKey(KeyEvent.KEYCODE_TAB)
+    /** Move focus to the next focusable element on the car page. */
+    fun tab() {
+        val wv = webView ?: return
+        wv.requestFocus()
+        val js = "(function(){" +
+            "var focusable='a[href],button,input,textarea,select,[tabindex],[contenteditable]';" +
+            "var els=Array.from(document.querySelectorAll(focusable)).filter(function(e){" +
+            "if(e.getAttribute('tabindex')==='-1') return false;" +
+            "var rects=e.getClientRects();" +
+            "return (rects && rects.length>0) || e.offsetParent!==null || " +
+            "e===document.body || e===document.documentElement;" +
+            "});" +
+            "if(!els.length) return;" +
+            "var idx=els.indexOf(document.activeElement);" +
+            "var next=els[(idx+1+els.length)%els.length];" +
+            "if(next){next.focus(); try{next.scrollIntoView({block:'nearest',inline:'nearest'});}catch(err){}}" +
+            "})();"
+        wv.evaluateJavascript(js, null)
+    }
+
+    /** Scroll the car page up. */
+    fun arrowUp() {
+        val wv = webView ?: return
+        val js = "(function(){" +
+            "var init={key:'ArrowUp',code:'ArrowUp',keyCode:38,which:38,bubbles:true,cancelable:true};" +
+            "var active=document.activeElement;" +
+            "if(active) active.dispatchEvent(new KeyboardEvent('keydown',init));" +
+            "window.dispatchEvent(new KeyboardEvent('keydown',init));" +
+            "window.scrollBy(0,-240);" +
+            "if(active) active.dispatchEvent(new KeyboardEvent('keyup',init));" +
+            "})();"
+        wv.evaluateJavascript(js, null)
+    }
+
+    /** Scroll the car page down. */
+    fun arrowDown() {
+        val wv = webView ?: return
+        val js = "(function(){" +
+            "var init={key:'ArrowDown',code:'ArrowDown',keyCode:40,which:40,bubbles:true,cancelable:true};" +
+            "var active=document.activeElement;" +
+            "if(active) active.dispatchEvent(new KeyboardEvent('keydown',init));" +
+            "window.dispatchEvent(new KeyboardEvent('keydown',init));" +
+            "window.scrollBy(0,240);" +
+            "if(active) active.dispatchEvent(new KeyboardEvent('keyup',init));" +
+            "})();"
+        wv.evaluateJavascript(js, null)
+    }
+
+    /** Scroll the car page left. */
+    fun arrowLeft() {
+        val wv = webView ?: return
+        val js = "(function(){" +
+            "var active=document.activeElement;" +
+            "if(active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA')&&active.selectionStart!==undefined){" +
+            "var p=Math.max(0,active.selectionStart-1);active.selectionStart=active.selectionEnd=p;return;}" +
+            "var init={key:'ArrowLeft',code:'ArrowLeft',keyCode:37,which:37,bubbles:true,cancelable:true};" +
+            "if(active) active.dispatchEvent(new KeyboardEvent('keydown',init));" +
+            "window.dispatchEvent(new KeyboardEvent('keydown',init));" +
+            "window.scrollBy(-240,0);" +
+            "if(active) active.dispatchEvent(new KeyboardEvent('keyup',init));" +
+            "})();"
+        wv.evaluateJavascript(js, null)
+    }
+
+    /** Scroll the car page right. */
+    fun arrowRight() {
+        val wv = webView ?: return
+        val js = "(function(){" +
+            "var active=document.activeElement;" +
+            "if(active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA')&&active.selectionStart!==undefined){" +
+            "var p=Math.min(active.value.length,active.selectionStart+1);" +
+            "active.selectionStart=active.selectionEnd=p;return;}" +
+            "var init={key:'ArrowRight',code:'ArrowRight',keyCode:39,which:39,bubbles:true,cancelable:true};" +
+            "if(active) active.dispatchEvent(new KeyboardEvent('keydown',init));" +
+            "window.dispatchEvent(new KeyboardEvent('keydown',init));" +
+            "window.scrollBy(240,0);" +
+            "if(active) active.dispatchEvent(new KeyboardEvent('keyup',init));" +
+            "})();"
+        wv.evaluateJavascript(js, null)
+    }
 
     /** Send an Enter key to the focused field. */
     fun sendEnter() {

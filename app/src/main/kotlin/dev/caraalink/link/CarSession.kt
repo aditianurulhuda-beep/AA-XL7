@@ -290,7 +290,7 @@ class CarSession(
         lastBitRate = bitRate
         encoder?.release()
         val enc = CarVideoEncoder(config.encodeWidth, config.encodeHeight, fps, bitRate, ::onEncodedFrame, logger::log)
-        enc.keyFrameIntervalSeconds = if (dev.caraalink.settings.MirrorSettings.mirrorMode(context)) {
+        enc.keyFrameIntervalSeconds = if (dev.caraalink.settings.HeadUnitDisplaySettings.mirrorMode(context)) {
             MIRROR_KEYFRAME_INTERVAL_SECONDS
         } else {
             DEFAULT_KEYFRAME_INTERVAL_SECONDS
@@ -305,8 +305,8 @@ class CarSession(
         encoder = enc
         display.attach(enc.inputSurface, config.encodeWidth, config.encodeHeight)
         // First point the car display exists; once per session, since every CONFIG_CAPTURE lands here.
-        if (dev.caraalink.settings.MirrorSettings.mirrorMode(context)) {
-            display.showMirror(dev.caraalink.settings.MirrorSettings.mirrorUrl(context))
+        if (dev.caraalink.settings.HeadUnitDisplaySettings.mirrorMode(context)) {
+            display.showMirror(dev.caraalink.settings.HeadUnitDisplaySettings.mirrorUrl(context))
         } else {
             aaController.autoLaunchOnce()
         }

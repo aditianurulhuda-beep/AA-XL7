@@ -7,7 +7,7 @@ import android.content.Context
  * Experimental "mirror" mode: render a web page on the car's virtual display
  * instead of an Android Auto session. Debug-only for now.
  */
-object MirrorSettings {
+object HeadUnitDisplaySettings {
     fun mirrorMode(context: Context): Boolean =
         BuildConfig.DEBUG && prefs(context).getBoolean(PreferenceKeys.MIRROR_MODE, false)
 

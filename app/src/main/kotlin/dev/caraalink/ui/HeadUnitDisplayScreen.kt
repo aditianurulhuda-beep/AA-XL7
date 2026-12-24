@@ -26,9 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import dev.caraalink.settings.MirrorSettings
+import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
-import dev.caraalink.video.MirrorPresentation
+import dev.caraalink.video.HeadUnitDisplayPresentation
 
 /**
  * Experimental remote-control page for the mirror WebView session. It is a
@@ -37,7 +37,7 @@ import dev.caraalink.video.MirrorPresentation
  * Enter, reload, and go back/forward.
  */
 @Composable
-fun MirrorScreen(
+fun HeadUnitDisplayScreen(
     onSelectPage: (PrimaryPage) -> Unit,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
@@ -45,7 +45,7 @@ fun MirrorScreen(
     mirrorEnabled: Boolean = true,
 ) {
     val context = LocalContext.current
-    var url by remember { mutableStateOf(MirrorSettings.mirrorUrl(context)) }
+    var url by remember { mutableStateOf(HeadUnitDisplaySettings.mirrorUrl(context)) }
     var text by remember { mutableStateOf("") }
 
     PrimaryPageScaffold(
@@ -67,14 +67,14 @@ fun MirrorScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
-                .testTag(UiTags.MIRROR_SCREEN),
+                .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Spacer(Modifier.height(8.dp))
 
             SectionHeader("Head unit display remote")
             Text(
-                text = if (MirrorPresentation.current != null) {
+                text = if (HeadUnitDisplayPresentation.current != null) {
                     "Connected to the car page."
                 } else {
                     "No mirror page is running. Connect to the car with mirror mode on."
@@ -96,14 +96,14 @@ fun MirrorScreen(
                                 onValueChange = { url = it },
                                 placeholder = { Text("https://...") },
                                 singleLine = true,
-                                modifier = Modifier.testTag(UiTags.MIRROR_SCREEN + "_url"),
+                                modifier = Modifier.testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN + "_url"),
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
-                                    MirrorSettings.setMirrorUrl(context, url.trim())
-                                    MirrorPresentation.current?.loadUrl(url.trim())
+                                    HeadUnitDisplaySettings.setMirrorUrl(context, url.trim())
+                                    HeadUnitDisplayPresentation.current?.loadUrl(url.trim())
                                 }) { Text("Load") }
-                                OutlinedButton(onClick = { MirrorPresentation.current?.reload() }) {
+                                OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.reload() }) {
                                     Text("Reload")
                                 }
                             }
@@ -128,13 +128,13 @@ fun MirrorScreen(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
-                                    MirrorPresentation.current?.typeText(text)
+                                    HeadUnitDisplayPresentation.current?.typeText(text)
                                     text = ""
                                 }) { Text("Send") }
-                                OutlinedButton(onClick = { MirrorPresentation.current?.clearFocused() }) {
+                                OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.clearFocused() }) {
                                     Text("Clear")
                                 }
-                                OutlinedButton(onClick = { MirrorPresentation.current?.sendEnter() }) {
+                                OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.sendEnter() }) {
                                     Text("Enter")
                                 }
                             }
@@ -143,47 +143,52 @@ fun MirrorScreen(
                 )
             }
 
-            DashGroup {
-                ListItem(
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = {
-                        Text("Navigation", style = MaterialTheme.typography.bodyLarge)
-                    },
-                    supportingContent = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { MirrorPresentation.current?.goBack() }) {
-                                    Text("Back")
-                                }
-                                OutlinedButton(onClick = { MirrorPresentation.current?.goForward() }) {
-                                    Text("Forward")
-                                }
-                                OutlinedButton(onClick = { MirrorPresentation.current?.tab() }) {
-                                    Text("Tab")
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { MirrorPresentation.current?.arrowUp() }) {
-                                    Text("Up")
-                                }
-                                OutlinedButton(onClick = { MirrorPresentation.current?.arrowDown() }) {
-                                    Text("Down")
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { MirrorPresentation.current?.arrowLeft() }) {
-                                    Text("Left")
-                                }
-                                OutlinedButton(onClick = { MirrorPresentation.current?.arrowRight() }) {
-                                    Text("Right")
-                                }
-                            }
-                        }
-                    },
-                )
-            }
+            MirrorNavigationSection()
 
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+@Composable
+private fun MirrorNavigationSection() {
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Text("Navigation", style = MaterialTheme.typography.bodyLarge)
+            },
+            supportingContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.goBack() }) {
+                            Text("Back")
+                        }
+                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.goForward() }) {
+                            Text("Forward")
+                        }
+                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.tab() }) {
+                            Text("Tab")
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.arrowUp() }) {
+                            Text("Up")
+                        }
+                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.arrowDown() }) {
+                            Text("Down")
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() }) {
+                            Text("Left")
+                        }
+                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.arrowRight() }) {
+                            Text("Right")
+                        }
+                    }
+                }
+            },
+        )
     }
 }

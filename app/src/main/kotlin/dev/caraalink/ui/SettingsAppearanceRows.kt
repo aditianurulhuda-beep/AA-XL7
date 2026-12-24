@@ -27,9 +27,9 @@ import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.AppSettings.ThemeMode
-import dev.caraalink.settings.MirrorSettings
+import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
-import dev.caraalink.video.MirrorPresentation
+import dev.caraalink.video.HeadUnitDisplayPresentation
 
 /** Toggle app language between Indonesian and English. */
 @Composable
@@ -151,7 +151,7 @@ internal fun MockModeRow() {
 @Composable
 internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
-    var on by rememberPrefState { MirrorSettings.mirrorMode(context) }
+    var on by rememberPrefState { HeadUnitDisplaySettings.mirrorMode(context) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -164,7 +164,7 @@ internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
             trailingContent = {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v
-                    MirrorSettings.setMirrorMode(context, v)
+                    HeadUnitDisplaySettings.setMirrorMode(context, v)
                     onEnabledChange(v)
                 })
             },

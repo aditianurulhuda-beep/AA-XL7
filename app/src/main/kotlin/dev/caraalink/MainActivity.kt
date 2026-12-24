@@ -30,7 +30,7 @@ import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
-import dev.caraalink.settings.MirrorSettings
+import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.activityInfoOrientation
@@ -42,7 +42,7 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.ConnectCommand
 import dev.caraalink.ui.HomeConnectedPage
 import dev.caraalink.ui.HomeScreen
-import dev.caraalink.ui.MirrorScreen
+import dev.caraalink.ui.HeadUnitDisplayScreen
 import dev.caraalink.ui.PrimaryModeActions
 import dev.caraalink.ui.PrimaryPage
 import dev.caraalink.ui.QiblaScreen
@@ -219,7 +219,7 @@ class MainActivity : AppCompatActivity() {
             var fromSettings by rememberSaveable { mutableStateOf(false) }
             var settingsOrigin by rememberSaveable { mutableStateOf(Screen.HOME) }
             var qiblaEnabled by remember { mutableStateOf(QiblaSettings.enabled(activity)) }
-            var mirrorEnabled by remember { mutableStateOf(MirrorSettings.mirrorMode(activity)) }
+            var mirrorEnabled by remember { mutableStateOf(HeadUnitDisplaySettings.mirrorMode(activity)) }
             val onScreenChange: (Screen, Boolean) -> Unit = { destination, staysFromSettings ->
                 if (destination == Screen.SETTINGS) {
                     settingsOrigin = screen
@@ -376,7 +376,7 @@ class MainActivity : AppCompatActivity() {
                 qiblaEnabled = qiblaEnabled,
                 mirrorEnabled = mirrorEnabled,
             )
-            Screen.MIRROR -> MirrorScreen(
+            Screen.MIRROR -> HeadUnitDisplayScreen(
                 onSelectPage = { onScreenChange(primaryScreen(it), false) },
                 onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
                 onBack = { onScreenChange(Screen.HOME, false) },

@@ -126,7 +126,7 @@ class CarDisplay(
         presentation = try {
             when {
                 mode == Mode.AA && aaVideoSize != null -> aaPresentation(display)
-                mode == Mode.MIRROR -> MirrorPresentation(context, display, mirrorUrl)
+                mode == Mode.MIRROR -> HeadUnitDisplayPresentation(context, display, mirrorUrl)
                 else -> {
                     mode = Mode.STATUS
                     CarStatusPresentation(context, display, screen, onOpenAa)

@@ -57,7 +57,7 @@ internal fun PrimaryModeSwitcher(
         PrimaryPage.HOME -> stringResource(R.string.home_back_to_home)
         PrimaryPage.DASHBOARD -> stringResource(R.string.home_open_connected)
         PrimaryPage.QIBLA -> stringResource(R.string.switch_qibla)
-        PrimaryPage.MIRROR -> "Mirror remote"
+        PrimaryPage.MIRROR -> "Head unit display remote"
     }
     OutlinedIconButton(
         onClick = { onSelectPage(nextPage) },
