@@ -236,6 +236,7 @@ class MainActivity : AppCompatActivity() {
             }
             val onMirrorEnabledChange: (Boolean) -> Unit = { enabled ->
                 mirrorEnabled = enabled
+                HeadUnitDisplaySettings.setMirrorMode(activity, enabled)
                 if (!enabled && settingsOrigin == Screen.MIRROR) settingsOrigin = Screen.HOME
             }
             LaunchedEffect(qiblaEnabled, screen) {
@@ -336,6 +337,7 @@ class MainActivity : AppCompatActivity() {
                 onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
                 onPermissionsRevoked = { onScreenChange(Screen.SETUP, false) },
                 primaryModeActions = primaryActions,
+                onMirrorEnabledChange = onMirrorEnabledChange,
                 connectCommand = ConnectCommand(
                     requested = activity.connectCommandRequested.value,
                     atMs = activity.connectCommandRequestedAtMs.longValue,

@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -166,11 +167,13 @@ fun Byline(modifier: Modifier = Modifier) {
 /** "AA BRIDGE" wordmark with a 2- or 3-mode switcher and the settings gear
  *  on the right. Both right-side groups share the same Row so they stay
  *  perfectly aligned vertically. */
+@Suppress("LongParameterList")
 @Composable
 fun DashTopBar(
     activePage: PrimaryPage,
     qiblaEnabled: Boolean,
     mirrorEnabled: Boolean = false,
+    onMirrorToggle: ((Boolean) -> Unit)? = null,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {
@@ -198,6 +201,13 @@ fun DashTopBar(
                 mirrorEnabled = mirrorEnabled,
                 onSelectPage = onSelectPage,
             )
+            if (BuildConfig.DEBUG && onMirrorToggle != null) {
+                Switch(
+                    checked = mirrorEnabled,
+                    onCheckedChange = onMirrorToggle,
+                    modifier = Modifier.testTag(UiTags.HOME_MIRROR_TOGGLE),
+                )
+            }
             OutlinedIconButton(
                 onClick = onOpenSettings,
                 modifier = Modifier.testTag(UiTags.HOME_SETTINGS),

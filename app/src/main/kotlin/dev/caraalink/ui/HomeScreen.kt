@@ -55,11 +55,13 @@ private const val MOCK_CONNECT_DELAY_MS = 1_000L
 data class ConnectCommand(val requested: Boolean = false, val atMs: Long = 0L)
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("LongParameterList")
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onPermissionsRevoked: () -> Unit = {},
     primaryModeActions: PrimaryModeActions = PrimaryModeActions(),
+    onMirrorEnabledChange: (Boolean) -> Unit = {},
     connectCommand: ConnectCommand = ConnectCommand(),
     onConnectConsumed: () -> Unit = {},
 ) {
@@ -179,6 +181,7 @@ fun HomeScreen(
         connection = connection,
         onOpenSettings = onOpenSettings,
         primaryModeActions = primaryModeActions,
+        onMirrorEnabledChange = onMirrorEnabledChange,
     )
     HomeScreenContent(layout, isLandscape)
 }
@@ -199,6 +202,7 @@ private fun HomeScreenContent(
             activePage = PrimaryPage.HOME,
             qiblaEnabled = layout.primaryModeActions.qiblaEnabled,
             mirrorEnabled = layout.primaryModeActions.mirrorEnabled,
+            onMirrorToggle = layout.onMirrorEnabledChange,
             onOpenSettings = layout.onOpenSettings,
             onSelectPage = { page ->
                 when (page) {
@@ -228,6 +232,7 @@ internal data class HomeLayoutParams(
     val connection: ConnectionSnapshot,
     val onOpenSettings: () -> Unit,
     val primaryModeActions: PrimaryModeActions,
+    val onMirrorEnabledChange: (Boolean) -> Unit = {},
 )
 
 @Composable
