@@ -3,6 +3,7 @@ package dev.caraalink.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -41,6 +43,9 @@ import android.content.res.Configuration
 import androidx.compose.ui.unit.dp
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
+
+// Three 40.dp arrow buttons plus two 8.dp gaps, so Up centers over Down.
+private val ARROW_CLUSTER_WIDTH = 136.dp
 
 /**
  * Remote-control page for the head unit display WebView session. It is a
@@ -216,22 +221,24 @@ private fun MirrorNavigationSection() {
                             Icon(painterResource(R.drawable.ic_tab), contentDescription = "Tab")
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Spacer(Modifier.weight(1f))
+                    Column(
+                        modifier = Modifier.width(ARROW_CLUSTER_WIDTH),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowUp() }) {
                             Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Up")
                         }
-                        Spacer(Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() }) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Left")
-                        }
-                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowDown() }) {
-                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Down")
-                        }
-                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowRight() }) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Right")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() }) {
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Left")
+                            }
+                            OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowDown() }) {
+                                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Down")
+                            }
+                            OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowRight() }) {
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Right")
+                            }
                         }
                     }
                 }
