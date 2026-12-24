@@ -61,8 +61,6 @@ fun SettingsScreen(
                 SectionHeader(stringResource(R.string.settings_section_tools))
                 MockModeRow()
                 MirrorModeRow(onEnabledChange = onMirrorEnabledChange)
-                MirrorUrlRow()
-                MirrorTextSenderRow()
             }
             SectionHeader(stringResource(R.string.settings_section_about))
             DashGroup {
