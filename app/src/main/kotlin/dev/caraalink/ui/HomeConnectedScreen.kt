@@ -131,14 +131,20 @@ fun HomeConnectedScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .testTag(UiTags.HOME_CONNECTED_SCREEN)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .testTag(UiTags.HOME_CONNECTED_SCREEN),
         contentAlignment = Alignment.Center,
     ) {
-        if (isLandscape) {
-            LandscapeIndicators(indicators)
-        } else {
-            PortraitIndicators(indicators)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isLandscape) {
+                LandscapeIndicators(indicators)
+            } else {
+                PortraitIndicators(indicators)
+            }
         }
         // Tombol toggle dasbor <-> home dipindah ke DashTopBar (HomeConnectedPage)
         // agar selaras vertikal dengan tombol settings.
