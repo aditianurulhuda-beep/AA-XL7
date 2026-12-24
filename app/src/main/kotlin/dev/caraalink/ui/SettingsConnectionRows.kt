@@ -171,7 +171,7 @@ internal fun CarBluetoothAutoStartRow() {
             },
             supportingContent = { Text(stringResource(R.string.settings_auto_start_car_bluetooth_desc)) },
             trailingContent = {
-                Switch(checked = on, onCheckedChange = { v ->
+                ThemedSwitch(checked = on, onCheckedChange = { v ->
                     on = v
                     CarBluetoothSettings.setAutoStartOnCarBluetooth(context, v)
                 })

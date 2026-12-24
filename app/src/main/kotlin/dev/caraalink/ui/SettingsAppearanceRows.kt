@@ -138,7 +138,7 @@ internal fun MockModeRow() {
                 Text(stringResource(if (on) R.string.settings_mock_mode_on else R.string.settings_mock_mode_off))
             },
             trailingContent = {
-                Switch(checked = on, onCheckedChange = { v ->
+                ThemedSwitch(checked = on, onCheckedChange = { v ->
                     on = v
                     AppSettings.setMockMode(context, v)
                 })
@@ -173,7 +173,7 @@ internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
                 }
             },
             trailingContent = {
-                Switch(checked = on, onCheckedChange = { v ->
+                ThemedSwitch(checked = on, onCheckedChange = { v ->
                     on = v
                     HeadUnitDisplaySettings.setMirrorMode(context, v)
                     onEnabledChange(v)

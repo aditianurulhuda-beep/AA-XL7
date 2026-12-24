@@ -20,6 +20,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -158,7 +159,7 @@ internal fun AdvancedSwitchRow(titleRes: Int, checked: Boolean, onCheckedChange:
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(stringResource(titleRes), style = MaterialTheme.typography.bodyLarge) },
             trailingContent = {
-                Switch(checked = checked, onCheckedChange = onCheckedChange)
+                ThemedSwitch(checked = checked, onCheckedChange = onCheckedChange)
             },
         )
     }
@@ -186,4 +187,31 @@ internal fun AdvancedNumberRow(titleRes: Int, value: Int, onSave: (Int) -> Unit)
             )
         }
     }
+}
+
+
+/** Switch colors with clearer contrast in both light and dark themes. */
+@Composable
+internal fun settingsSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+    checkedTrackColor = MaterialTheme.colorScheme.primary,
+    checkedBorderColor = MaterialTheme.colorScheme.primary,
+    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+    uncheckedBorderColor = MaterialTheme.colorScheme.outline,
+)
+
+/** Settings switch that uses [settingsSwitchColors] for better visibility. */
+@Composable
+internal fun ThemedSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        colors = settingsSwitchColors(),
+    )
 }
