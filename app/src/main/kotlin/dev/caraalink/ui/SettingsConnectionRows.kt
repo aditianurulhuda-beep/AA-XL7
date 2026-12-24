@@ -330,7 +330,7 @@ private fun BluetoothPickerDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                     Spacer(Modifier.height(8.dp))
-                    TextButton(
+                    OutlinedButton(
                         onClick = { AppSettings.openBluetoothSettings(context) },
                     ) {
                         Text(stringResource(R.string.settings_turn_on_bluetooth))
