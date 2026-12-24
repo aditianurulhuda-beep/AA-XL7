@@ -10,7 +10,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -138,7 +137,7 @@ internal fun MockModeRow() {
                 Text(stringResource(if (on) R.string.settings_mock_mode_on else R.string.settings_mock_mode_off))
             },
             trailingContent = {
-                Switch(checked = on, onCheckedChange = { v ->
+                ThemedSwitch(checked = on, onCheckedChange = { v ->
                     on = v
                     AppSettings.setMockMode(context, v)
                 })
@@ -173,7 +172,7 @@ internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
                 }
             },
             trailingContent = {
-                Switch(checked = on, onCheckedChange = { v ->
+                ThemedSwitch(checked = on, onCheckedChange = { v ->
                     on = v
                     HeadUnitDisplaySettings.setMirrorMode(context, v)
                     onEnabledChange(v)

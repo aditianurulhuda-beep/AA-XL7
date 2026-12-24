@@ -29,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -171,7 +170,7 @@ internal fun CarBluetoothAutoStartRow() {
             },
             supportingContent = { Text(stringResource(R.string.settings_auto_start_car_bluetooth_desc)) },
             trailingContent = {
-                Switch(checked = on, onCheckedChange = { v ->
+                ThemedSwitch(checked = on, onCheckedChange = { v ->
                     on = v
                     CarBluetoothSettings.setAutoStartOnCarBluetooth(context, v)
                 })
