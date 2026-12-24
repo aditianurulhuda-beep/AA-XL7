@@ -40,7 +40,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,6 +61,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -201,12 +201,24 @@ fun DashTopBar(
                 mirrorEnabled = mirrorEnabled,
                 onSelectPage = onSelectPage,
             )
-            if (BuildConfig.DEBUG && onMirrorToggle != null) {
-                Switch(
-                    checked = mirrorEnabled,
-                    onCheckedChange = onMirrorToggle,
+            if (onMirrorToggle != null) {
+                OutlinedIconButton(
+                    onClick = { onMirrorToggle(!mirrorEnabled) },
                     modifier = Modifier.testTag(UiTags.HOME_MIRROR_TOGGLE),
-                )
+                    border = BorderStroke(1.dp, Dash.teal),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (mirrorEnabled) R.drawable.ic_head_unit else R.drawable.ic_car,
+                        ),
+                        contentDescription = if (mirrorEnabled) {
+                            stringResource(R.string.settings_mirror_mode)
+                        } else {
+                            stringResource(R.string.home_open_connected)
+                        },
+                        tint = Dash.teal,
+                    )
+                }
             }
             OutlinedIconButton(
                 onClick = onOpenSettings,

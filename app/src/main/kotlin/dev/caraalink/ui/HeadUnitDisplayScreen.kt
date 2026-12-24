@@ -23,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import android.content.res.Configuration
 import androidx.compose.ui.unit.dp
 import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
@@ -45,6 +47,7 @@ fun HeadUnitDisplayScreen(
     mirrorEnabled: Boolean = true,
 ) {
     val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var url by remember { mutableStateOf(HeadUnitDisplaySettings.mirrorUrl(context)) }
     var text by remember { mutableStateOf("") }
 
@@ -62,90 +65,176 @@ fun HeadUnitDisplayScreen(
             }
         },
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Spacer(Modifier.height(8.dp))
+        if (isLandscape) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SectionHeader("Head unit display remote")
+                    Text(
+                        text = if (HeadUnitDisplayPresentation.current != null) {
+                            "Connected to the car page."
+                        } else {
+                            "No mirror page is running. Connect to the car with mirror mode on."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Dash.muted,
+                    )
+                    DashGroup {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = { Text("URL", style = MaterialTheme.typography.bodyLarge) },
+                            supportingContent = {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextField(
+                                        value = url,
+                                        onValueChange = { url = it },
+                                        placeholder = { Text("https://...") },
+                                        singleLine = true,
+                                        modifier = Modifier.testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN + "_url"),
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = {
+                                            HeadUnitDisplaySettings.setMirrorUrl(context, url.trim())
+                                            HeadUnitDisplayPresentation.current?.loadUrl(url.trim())
+                                        }) { Text("Load") }
+                                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.reload() }) {
+                                            Text("Reload")
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    DashGroup {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = { Text("Send text to car", style = MaterialTheme.typography.bodyLarge) },
+                            supportingContent = {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextField(
+                                        value = text,
+                                        onValueChange = { text = it },
+                                        placeholder = { Text("Type here, then Send") },
+                                        singleLine = true,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = {
+                                            HeadUnitDisplayPresentation.current?.typeText(text)
+                                            text = ""
+                                        }) { Text("Send") }
+                                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.clearFocused() }) {
+                                            Text("Clear")
+                                        }
+                                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.sendEnter() }) {
+                                            Text("Enter")
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MirrorNavigationSection()
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp)
+                    .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Spacer(Modifier.height(8.dp))
 
-            SectionHeader("Head unit display remote")
-            Text(
-                text = if (HeadUnitDisplayPresentation.current != null) {
-                    "Connected to the car page."
-                } else {
-                    "No mirror page is running. Connect to the car with mirror mode on."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = Dash.muted,
-            )
-
-            DashGroup {
-                ListItem(
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = {
-                        Text("URL", style = MaterialTheme.typography.bodyLarge)
+                SectionHeader("Head unit display remote")
+                Text(
+                    text = if (HeadUnitDisplayPresentation.current != null) {
+                        "Connected to the car page."
+                    } else {
+                        "No mirror page is running. Connect to the car with mirror mode on."
                     },
-                    supportingContent = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextField(
-                                value = url,
-                                onValueChange = { url = it },
-                                placeholder = { Text("https://...") },
-                                singleLine = true,
-                                modifier = Modifier.testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN + "_url"),
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = {
-                                    HeadUnitDisplaySettings.setMirrorUrl(context, url.trim())
-                                    HeadUnitDisplayPresentation.current?.loadUrl(url.trim())
-                                }) { Text("Load") }
-                                OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.reload() }) {
-                                    Text("Reload")
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Dash.muted,
+                )
+
+                DashGroup {
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        headlineContent = {
+                            Text("URL", style = MaterialTheme.typography.bodyLarge)
+                        },
+                        supportingContent = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextField(
+                                    value = url,
+                                    onValueChange = { url = it },
+                                    placeholder = { Text("https://...") },
+                                    singleLine = true,
+                                    modifier = Modifier.testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN + "_url"),
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = {
+                                        HeadUnitDisplaySettings.setMirrorUrl(context, url.trim())
+                                        HeadUnitDisplayPresentation.current?.loadUrl(url.trim())
+                                    }) { Text("Load") }
+                                    OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.reload() }) {
+                                        Text("Reload")
+                                    }
                                 }
                             }
-                        }
-                    },
-                )
-            }
+                        },
+                    )
+                }
 
-            DashGroup {
-                ListItem(
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = {
-                        Text("Send text to car", style = MaterialTheme.typography.bodyLarge)
-                    },
-                    supportingContent = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextField(
-                                value = text,
-                                onValueChange = { text = it },
-                                placeholder = { Text("Type here, then Send") },
-                                singleLine = true,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = {
-                                    HeadUnitDisplayPresentation.current?.typeText(text)
-                                    text = ""
-                                }) { Text("Send") }
-                                OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.clearFocused() }) {
-                                    Text("Clear")
-                                }
-                                OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.sendEnter() }) {
-                                    Text("Enter")
+                DashGroup {
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        headlineContent = {
+                            Text("Send text to car", style = MaterialTheme.typography.bodyLarge)
+                        },
+                        supportingContent = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextField(
+                                    value = text,
+                                    onValueChange = { text = it },
+                                    placeholder = { Text("Type here, then Send") },
+                                    singleLine = true,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = {
+                                        HeadUnitDisplayPresentation.current?.typeText(text)
+                                        text = ""
+                                    }) { Text("Send") }
+                                    OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.clearFocused() }) {
+                                        Text("Clear")
+                                    }
+                                    OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.sendEnter() }) {
+                                        Text("Enter")
+                                    }
                                 }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
+
+                MirrorNavigationSection()
+
+                Spacer(Modifier.height(16.dp))
             }
-
-            MirrorNavigationSection()
-
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
