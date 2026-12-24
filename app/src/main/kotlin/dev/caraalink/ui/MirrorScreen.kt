@@ -150,12 +150,31 @@ fun MirrorScreen(
                         Text("Navigation", style = MaterialTheme.typography.bodyLarge)
                     },
                     supportingContent = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { MirrorPresentation.current?.goBack() }) {
-                                Text("Back")
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { MirrorPresentation.current?.goBack() }) {
+                                    Text("Back")
+                                }
+                                OutlinedButton(onClick = { MirrorPresentation.current?.goForward() }) {
+                                    Text("Forward")
+                                }
+                                OutlinedButton(onClick = { MirrorPresentation.current?.tab() }) {
+                                    Text("Tab")
+                                }
                             }
-                            OutlinedButton(onClick = { MirrorPresentation.current?.goForward() }) {
-                                Text("Forward")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { MirrorPresentation.current?.arrowUp() }) {
+                                    Text("Up")
+                                }
+                                OutlinedButton(onClick = { MirrorPresentation.current?.arrowDown() }) {
+                                    Text("Down")
+                                }
+                                OutlinedButton(onClick = { MirrorPresentation.current?.arrowLeft() }) {
+                                    Text("Left")
+                                }
+                                OutlinedButton(onClick = { MirrorPresentation.current?.arrowRight() }) {
+                                    Text("Right")
+                                }
                             }
                         }
                     },

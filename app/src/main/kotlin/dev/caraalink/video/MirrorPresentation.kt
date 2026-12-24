@@ -5,8 +5,10 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Display
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.os.SystemClock
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
@@ -162,6 +164,20 @@ class MirrorPresentation(
     fun reload() {
         webView?.reload()
     }
+
+    /** Dispatch a key event to the car WebView (used for arrow/tab navigation). */
+    fun sendKey(keyCode: Int) {
+        val wv = webView ?: return
+        val now = SystemClock.uptimeMillis()
+        wv.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+        wv.dispatchKeyEvent(KeyEvent(now, now + 1, KeyEvent.ACTION_UP, keyCode, 0))
+    }
+
+    fun arrowUp() = sendKey(KeyEvent.KEYCODE_DPAD_UP)
+    fun arrowDown() = sendKey(KeyEvent.KEYCODE_DPAD_DOWN)
+    fun arrowLeft() = sendKey(KeyEvent.KEYCODE_DPAD_LEFT)
+    fun arrowRight() = sendKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+    fun tab() = sendKey(KeyEvent.KEYCODE_TAB)
 
     /** Send an Enter key to the focused field. */
     fun sendEnter() {
