@@ -149,7 +149,7 @@ fun HomeConnectedScreen(
             OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(end = 12.dp, top = 4.dp, bottom = 4.dp)
                     .testTag(UiTags.HOME_CLINO_ZERO),
             ) {
                 Icon(
