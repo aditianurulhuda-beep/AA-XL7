@@ -54,11 +54,11 @@ class HeadUnitDisplayPresentation(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = FrameLayout(context).apply {
+        val root = FrameLayout(getContext()).apply {
             setBackgroundColor(Color.BLACK)
         }
-        // Presentation is not a Context, so the app context is used here.
-        val webView = WebView(context).apply {
+        // Presentation.getContext() is the display-themed context.
+        val webView = WebView(getContext()).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
