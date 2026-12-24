@@ -32,7 +32,7 @@ internal fun QiblaFeatureRows(onEnabledChange: (Boolean) -> Unit = {}) {
                 Text(stringResource(R.string.settings_qibla_supporting), color = Dash.muted)
             },
             trailingContent = {
-                Switch(
+                ThemedSwitch(
                     checked = enabled,
                     onCheckedChange = { on ->
                         enabled = on
