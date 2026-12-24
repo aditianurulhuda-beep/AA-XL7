@@ -3,6 +3,8 @@ package dev.caraalink.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Spacer
@@ -43,9 +45,6 @@ import android.content.res.Configuration
 import androidx.compose.ui.unit.dp
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
-
-// Three 40.dp arrow buttons plus two 8.dp gaps, so Up centers over Down.
-private val ARROW_CLUSTER_WIDTH = 136.dp
 
 /**
  * Remote-control page for the head unit display WebView session. It is a
@@ -211,32 +210,56 @@ private fun MirrorNavigationSection() {
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.goBack() }) {
+                        OutlinedIconButton(
+                            onClick = { HeadUnitDisplayPresentation.current?.goBack() },
+                            shape = CircleShape,
+                        ) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                         }
-                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.goForward() }) {
+                        OutlinedIconButton(
+                            onClick = { HeadUnitDisplayPresentation.current?.goForward() },
+                            shape = CircleShape,
+                        ) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Forward")
                         }
-                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.tab() }) {
+                        OutlinedIconButton(
+                            onClick = { HeadUnitDisplayPresentation.current?.tab() },
+                            shape = CircleShape,
+                        ) {
                             Icon(painterResource(R.drawable.ic_tab), contentDescription = "Tab")
                         }
                     }
                     Column(
-                        modifier = Modifier.width(ARROW_CLUSTER_WIDTH),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowUp() }) {
-                            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Up")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Spacer(Modifier.size(40.dp))
+                            OutlinedIconButton(
+                                onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
+                                shape = CircleShape,
+                            ) {
+                                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Up")
+                            }
+                            Spacer(Modifier.size(40.dp))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() }) {
+                            OutlinedIconButton(
+                                onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
+                                shape = CircleShape,
+                            ) {
                                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Left")
                             }
-                            OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowDown() }) {
+                            OutlinedIconButton(
+                                onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
+                                shape = CircleShape,
+                            ) {
                                 Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Down")
                             }
-                            OutlinedIconButton(onClick = { HeadUnitDisplayPresentation.current?.arrowRight() }) {
+                            OutlinedIconButton(
+                                onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
+                                shape = CircleShape,
+                            ) {
                                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Right")
                             }
                         }
