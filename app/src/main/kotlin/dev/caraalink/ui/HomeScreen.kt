@@ -2,7 +2,6 @@ package dev.caraalink.ui
 
 import android.content.Context
 import android.util.Log
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -208,6 +207,9 @@ private fun HomeScreenContent(
             activePage = PrimaryPage.HOME,
             qiblaEnabled = layout.primaryModeActions.qiblaEnabled,
             mirrorEnabled = layout.primaryModeActions.mirrorEnabled,
+            onMirrorToggle = { enabled ->
+                layout.onMirrorEnabledChange(enabled)
+            },
             onOpenSettings = layout.onOpenSettings,
             onSelectPage = { page ->
                 when (page) {
@@ -228,36 +230,6 @@ private fun HomeScreenContent(
                     HomeLandscapeLayout(layout)
                 } else {
                     HomePortraitLayout(layout)
-                }
-            }
-            Column(
-                Modifier.align(Alignment.TopEnd),
-                horizontalAlignment = Alignment.End,
-            ) {
-                OutlinedIconButton(
-                    onClick = {
-                        layout.onMirrorEnabledChange(!layout.primaryModeActions.mirrorEnabled)
-                    },
-                    modifier = Modifier
-                        .padding(4.dp)
-                        .testTag(UiTags.HOME_MIRROR_TOGGLE),
-                    border = BorderStroke(1.dp, Dash.teal),
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (layout.primaryModeActions.mirrorEnabled) {
-                                R.drawable.ic_head_unit
-                            } else {
-                                R.drawable.ic_car
-                            },
-                        ),
-                        contentDescription = if (layout.primaryModeActions.mirrorEnabled) {
-                            stringResource(R.string.settings_mirror_mode)
-                        } else {
-                            stringResource(R.string.home_open_connected)
-                        },
-                        tint = Dash.teal,
-                    )
                 }
             }
         }
