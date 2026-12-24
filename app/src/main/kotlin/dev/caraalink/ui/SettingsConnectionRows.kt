@@ -5,8 +5,8 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.IntentFilter
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,9 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +49,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+
 import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
@@ -203,6 +205,7 @@ internal fun CarBluetoothDeviceRow() {
 
     var showPicker by remember { mutableStateOf(false) }
     var pairedDevices by remember { mutableStateOf<List<CarBluetoothSettings.PairedDevice>>(emptyList()) }
+    var btEnabled by remember { mutableStateOf(false) }
 
     // Keep the picker's device list in sync with the system Bluetooth state:
     // when the user turns Bluetooth on in system settings and comes back,
@@ -212,7 +215,9 @@ internal fun CarBluetoothDeviceRow() {
         val manager = context.getSystemService(BluetoothManager::class.java)
         fun refresh() {
             val adapter = manager?.adapter
-            pairedDevices = if (adapter == null || !adapter.isEnabled) {
+            val enabled = adapter?.isEnabled == true
+            btEnabled = enabled
+            pairedDevices = if (!enabled) {
                 emptyList()
             } else {
                 CarBluetoothSettings.pairedDevices(context)
@@ -221,6 +226,7 @@ internal fun CarBluetoothDeviceRow() {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) refresh()
         }
+        refresh()
         lifecycle.addObserver(observer)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(receiverContext: Context, intent: Intent?) = refresh()
@@ -274,13 +280,14 @@ internal fun CarBluetoothDeviceRow() {
                     OutlinedButton(onClick = {
                         val manager = context.getSystemService(BluetoothManager::class.java)
                         val adapter = manager?.adapter
-                        if (adapter == null || !adapter.isEnabled) {
-                            pairedDevices = emptyList()
-                            showPicker = true
+                        val enabled = adapter?.isEnabled == true
+                        btEnabled = enabled
+                        pairedDevices = if (!enabled) {
+                            emptyList()
                         } else {
-                            pairedDevices = CarBluetoothSettings.pairedDevices(context)
-                            showPicker = true
+                            CarBluetoothSettings.pairedDevices(context)
                         }
+                        showPicker = true
                     }) { Text(stringResource(R.string.settings_choose)) }
                 }
             },
@@ -291,6 +298,7 @@ internal fun CarBluetoothDeviceRow() {
                 context = context,
                 onDismissRequest = { showPicker = false },
                 devices = pairedDevices,
+                btEnabled = btEnabled,
                 onDeviceSelected = { device ->
                     CarBluetoothSettings.rememberCarBluetoothDevice(context, device)
                     savedAddress = device.address
@@ -307,12 +315,9 @@ private fun BluetoothPickerDialog(
     context: Context,
     onDismissRequest: () -> Unit,
     devices: List<CarBluetoothSettings.PairedDevice>,
+    btEnabled: Boolean,
     onDeviceSelected: (CarBluetoothSettings.PairedDevice) -> Unit,
 ) {
-    val manager = context.getSystemService(BluetoothManager::class.java)
-    val adapter = manager?.adapter
-    val btEnabled = adapter?.isEnabled == true
-
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(stringResource(R.string.settings_car_bluetooth_choose_device)) },
@@ -324,7 +329,7 @@ private fun BluetoothPickerDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    Spacer(Modifier.padding(top = 8.dp))
+                    Spacer(Modifier.height(8.dp))
                     TextButton(
                         onClick = { AppSettings.openBluetoothSettings(context) },
                     ) {
