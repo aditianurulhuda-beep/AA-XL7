@@ -47,9 +47,9 @@ internal fun PrimaryModeSwitcher(
     // through them so disabled modes are skipped entirely.
     val enabledPages = buildList {
         add(PrimaryPage.HOME)
+        if (mirrorEnabled) add(PrimaryPage.MIRROR)
         add(PrimaryPage.DASHBOARD)
         if (qiblaEnabled) add(PrimaryPage.QIBLA)
-        if (mirrorEnabled) add(PrimaryPage.MIRROR)
     }
     val currentIndex = enabledPages.indexOf(activePage).coerceAtLeast(0)
     val nextPage = enabledPages[(currentIndex + 1) % enabledPages.size]
