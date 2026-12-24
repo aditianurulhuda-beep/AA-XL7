@@ -2,7 +2,9 @@ package dev.caraalink.ui
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -26,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,7 @@ import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.ui.theme.Dash
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.WifiGateway
 import dev.caraalink.wireless.LanNetworkModeDetector
@@ -46,6 +50,8 @@ import kotlinx.coroutines.delay
 import android.net.wifi.WifiManager
 import android.os.SystemClock
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedIconButton
 
 private const val MOCK_SEARCH_DELAY_MS = 2_000L
 private const val MOCK_CONNECT_DELAY_MS = 1_000L
@@ -202,7 +208,6 @@ private fun HomeScreenContent(
             activePage = PrimaryPage.HOME,
             qiblaEnabled = layout.primaryModeActions.qiblaEnabled,
             mirrorEnabled = layout.primaryModeActions.mirrorEnabled,
-            onMirrorToggle = layout.onMirrorEnabledChange,
             onOpenSettings = layout.onOpenSettings,
             onSelectPage = { page ->
                 when (page) {
@@ -213,10 +218,48 @@ private fun HomeScreenContent(
                 }
             },
         )
-        if (isLandscape) {
-            HomeLandscapeLayout(layout)
-        } else {
-            HomePortraitLayout(layout)
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                if (isLandscape) {
+                    HomeLandscapeLayout(layout)
+                } else {
+                    HomePortraitLayout(layout)
+                }
+            }
+            Column(
+                Modifier.align(Alignment.TopEnd),
+                horizontalAlignment = Alignment.End,
+            ) {
+                OutlinedIconButton(
+                    onClick = {
+                        layout.onMirrorEnabledChange(!layout.primaryModeActions.mirrorEnabled)
+                    },
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .testTag(UiTags.HOME_MIRROR_TOGGLE),
+                    border = BorderStroke(1.dp, Dash.teal),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (layout.primaryModeActions.mirrorEnabled) {
+                                R.drawable.ic_head_unit
+                            } else {
+                                R.drawable.ic_car
+                            },
+                        ),
+                        contentDescription = if (layout.primaryModeActions.mirrorEnabled) {
+                            stringResource(R.string.settings_mirror_mode)
+                        } else {
+                            stringResource(R.string.home_open_connected)
+                        },
+                        tint = Dash.teal,
+                    )
+                }
+            }
         }
     }
 }
