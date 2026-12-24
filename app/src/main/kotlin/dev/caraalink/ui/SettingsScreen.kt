@@ -45,6 +45,7 @@ fun SettingsScreen(
             ThemeModeRow()
             SectionHeader(stringResource(R.string.settings_section_features))
             QiblaFeatureRows(onEnabledChange = onQiblaEnabledChange)
+            MirrorModeRow(onEnabledChange = onMirrorEnabledChange)
             SectionHeader(stringResource(R.string.settings_section_connection))
             WirelessCarRow()
             ConnectionModeRow()
@@ -60,7 +61,6 @@ fun SettingsScreen(
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.settings_section_tools))
                 MockModeRow()
-                MirrorModeRow(onEnabledChange = onMirrorEnabledChange)
             }
             SectionHeader(stringResource(R.string.settings_section_about))
             DashGroup {
