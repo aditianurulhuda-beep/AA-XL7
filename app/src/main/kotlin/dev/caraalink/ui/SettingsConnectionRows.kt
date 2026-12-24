@@ -1,8 +1,11 @@
 package dev.caraalink.ui
 
 import android.app.Activity
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.IntentFilter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -29,6 +32,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -192,9 +199,40 @@ internal fun CarBluetoothDeviceRow() {
         stringResource(R.string.settings_car_bluetooth_not_set)
     }
     val hasBtConnect = hasBluetoothConnect(context)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     var showPicker by remember { mutableStateOf(false) }
     var pairedDevices by remember { mutableStateOf<List<CarBluetoothSettings.PairedDevice>>(emptyList()) }
+
+    // Keep the picker's device list in sync with the system Bluetooth state:
+    // when the user turns Bluetooth on in system settings and comes back,
+    // the paired devices are loaded without needing to reopen the picker.
+    DisposableEffect(showPicker) {
+        if (!showPicker) return@DisposableEffect onDispose { }
+        val manager = context.getSystemService(BluetoothManager::class.java)
+        fun refresh() {
+            val adapter = manager?.adapter
+            pairedDevices = if (adapter == null || !adapter.isEnabled) {
+                emptyList()
+            } else {
+                CarBluetoothSettings.pairedDevices(context)
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh()
+        }
+        lifecycle.addObserver(observer)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context, intent: Intent?) = refresh()
+        }
+        val registered = runCatching {
+            context.registerReceiver(receiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
+        }.isSuccess
+        onDispose {
+            lifecycle.removeObserver(observer)
+            if (registered) runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
 
     DashGroup {
         ListItem(
@@ -286,6 +324,12 @@ private fun BluetoothPickerDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
+                    Spacer(Modifier.padding(top = 8.dp))
+                    TextButton(
+                        onClick = { AppSettings.openBluetoothSettings(context) },
+                    ) {
+                        Text(stringResource(R.string.settings_turn_on_bluetooth))
+                    }
                 } else if (devices.isEmpty()) {
                     Text(
                         text = stringResource(R.string.settings_car_bluetooth_no_paired),
