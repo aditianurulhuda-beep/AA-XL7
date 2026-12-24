@@ -72,7 +72,7 @@ fun MirrorScreen(
         ) {
             Spacer(Modifier.height(8.dp))
 
-            SectionHeader("Mirror remote")
+            SectionHeader("Head unit display remote")
             Text(
                 text = if (MirrorPresentation.current != null) {
                     "Connected to the car page."
