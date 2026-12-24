@@ -189,8 +189,13 @@ internal fun AdvancedNumberRow(titleRes: Int, value: Int, onSave: (Int) -> Unit)
     }
 }
 
-
-/** Switch colors with clearer contrast in both light and dark themes. */
+/**
+ * Switch colors with clearer contrast in both light and dark themes.
+ *
+ * The unchecked Material 3 defaults (outline thumb on a surfaceContainerHighest
+ * track) looked too faint in the car, especially in dark mode, so the track,
+ * thumb and border use surfaceVariant / onSurfaceVariant / outline instead.
+ */
 @Composable
 internal fun settingsSwitchColors() = SwitchDefaults.colors(
     checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
