@@ -198,12 +198,14 @@ private fun HomeScreenContent(
         DashTopBar(
             activePage = PrimaryPage.HOME,
             qiblaEnabled = layout.primaryModeActions.qiblaEnabled,
+            mirrorEnabled = layout.primaryModeActions.mirrorEnabled,
             onOpenSettings = layout.onOpenSettings,
             onSelectPage = { page ->
                 when (page) {
                     PrimaryPage.HOME -> Unit
                     PrimaryPage.DASHBOARD -> layout.primaryModeActions.onOpenDashboard()
                     PrimaryPage.QIBLA -> layout.primaryModeActions.onOpenQibla()
+                    PrimaryPage.MIRROR -> layout.primaryModeActions.onOpenMirror()
                 }
             },
         )

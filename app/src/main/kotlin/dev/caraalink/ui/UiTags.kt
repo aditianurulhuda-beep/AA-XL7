@@ -29,6 +29,7 @@ object UiTags {
     const val SETTINGS_ABOUT = "settings_about"
     const val SETTINGS_QIBLA_TOGGLE = "settings_qibla_toggle"
     const val QIBLA_SCREEN = "qibla_screen"
+    const val MIRROR_SCREEN = "mirror_screen"
     const val QIBLA_COMPASS = "qibla_compass"
     const val QIBLA_MARKER = "qibla_marker"
     const val QIBLA_PRAYER_TIMES_WIP = "qibla_prayer_times_wip"

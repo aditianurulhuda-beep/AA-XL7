@@ -149,7 +149,7 @@ internal fun MockModeRow() {
 
 /** Debug-only experimental mirror mode toggle. */
 @Composable
-internal fun MirrorModeRow() {
+internal fun MirrorModeRow(onEnabledChange: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     var on by rememberPrefState { MirrorSettings.mirrorMode(context) }
     DashGroup {
@@ -165,6 +165,7 @@ internal fun MirrorModeRow() {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v
                     MirrorSettings.setMirrorMode(context, v)
+                    onEnabledChange(v)
                 })
             },
         )

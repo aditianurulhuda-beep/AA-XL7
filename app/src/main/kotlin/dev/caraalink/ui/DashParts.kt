@@ -170,6 +170,7 @@ fun Byline(modifier: Modifier = Modifier) {
 fun DashTopBar(
     activePage: PrimaryPage,
     qiblaEnabled: Boolean,
+    mirrorEnabled: Boolean = false,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {
@@ -194,6 +195,7 @@ fun DashTopBar(
             PrimaryModeSwitcher(
                 activePage = activePage,
                 qiblaEnabled = qiblaEnabled,
+                mirrorEnabled = mirrorEnabled,
                 onSelectPage = onSelectPage,
             )
             OutlinedIconButton(

@@ -30,6 +30,7 @@ import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.MirrorSettings
 import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.activityInfoOrientation
@@ -41,6 +42,7 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.ConnectCommand
 import dev.caraalink.ui.HomeConnectedPage
 import dev.caraalink.ui.HomeScreen
+import dev.caraalink.ui.MirrorScreen
 import dev.caraalink.ui.PrimaryModeActions
 import dev.caraalink.ui.PrimaryPage
 import dev.caraalink.ui.QiblaScreen
@@ -69,9 +71,9 @@ import android.graphics.Color
 import android.os.SystemClock
 import androidx.activity.SystemBarStyle
 
-enum class Screen { SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS, QIBLA }
+enum class Screen { SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS, QIBLA, MIRROR }
 
-private val PRIMARY_SCREENS = setOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA)
+private val PRIMARY_SCREENS = setOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA, Screen.MIRROR)
 private val SETTINGS_BACK_SCREENS = setOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS)
 
 /**
@@ -115,6 +117,8 @@ private data class MainNavigationArgs(
     val connection: ConnectionSnapshot,
     val qiblaEnabled: Boolean,
     val onQiblaEnabledChange: (Boolean) -> Unit,
+    val mirrorEnabled: Boolean,
+    val onMirrorEnabledChange: (Boolean) -> Unit,
     val onScreenChange: (Screen, Boolean) -> Unit,
 )
 
@@ -122,6 +126,7 @@ private fun primaryScreen(page: PrimaryPage): Screen = when (page) {
     PrimaryPage.HOME -> Screen.HOME
     PrimaryPage.DASHBOARD -> Screen.HOME_CONNECTED
     PrimaryPage.QIBLA -> Screen.QIBLA
+    PrimaryPage.MIRROR -> Screen.MIRROR
 }
 
 private fun settingsScreen(destination: SettingsDestination): Screen = when (destination) {
@@ -203,6 +208,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     @Composable
     private fun MainContent(activity: MainActivity, firstScreen: Screen) {
         val connection = rememberConnection()
@@ -213,6 +219,7 @@ class MainActivity : AppCompatActivity() {
             var fromSettings by rememberSaveable { mutableStateOf(false) }
             var settingsOrigin by rememberSaveable { mutableStateOf(Screen.HOME) }
             var qiblaEnabled by remember { mutableStateOf(QiblaSettings.enabled(activity)) }
+            var mirrorEnabled by remember { mutableStateOf(MirrorSettings.mirrorMode(activity)) }
             val onScreenChange: (Screen, Boolean) -> Unit = { destination, staysFromSettings ->
                 if (destination == Screen.SETTINGS) {
                     settingsOrigin = screen
@@ -227,8 +234,17 @@ class MainActivity : AppCompatActivity() {
                 qiblaEnabled = enabled
                 if (!enabled && settingsOrigin == Screen.QIBLA) settingsOrigin = Screen.HOME
             }
+            val onMirrorEnabledChange: (Boolean) -> Unit = { enabled ->
+                mirrorEnabled = enabled
+                if (!enabled && settingsOrigin == Screen.MIRROR) settingsOrigin = Screen.HOME
+            }
             LaunchedEffect(qiblaEnabled, screen) {
                 if (!qiblaEnabled && screen == Screen.QIBLA) {
+                    onScreenChange(Screen.HOME, false)
+                }
+            }
+            LaunchedEffect(mirrorEnabled, screen) {
+                if (!mirrorEnabled && screen == Screen.MIRROR) {
                     onScreenChange(Screen.HOME, false)
                 }
             }
@@ -266,6 +282,8 @@ class MainActivity : AppCompatActivity() {
                     connection = connection,
                     qiblaEnabled = qiblaEnabled,
                     onQiblaEnabledChange = onQiblaEnabledChange,
+                    mirrorEnabled = mirrorEnabled,
+                    onMirrorEnabledChange = onMirrorEnabledChange,
                     onScreenChange = onScreenChange,
                 ),
             )
@@ -294,6 +312,8 @@ class MainActivity : AppCompatActivity() {
         val connection = args.connection
         val qiblaEnabled = args.qiblaEnabled
         val onQiblaEnabledChange = args.onQiblaEnabledChange
+        val mirrorEnabled = args.mirrorEnabled
+        val onMirrorEnabledChange = args.onMirrorEnabledChange
         val onScreenChange = args.onScreenChange
         val back = {
             val (destination, staysFromSettings) = backDestination(
@@ -307,6 +327,8 @@ class MainActivity : AppCompatActivity() {
             onOpenDashboard = { onScreenChange(Screen.HOME_CONNECTED, false) },
             qiblaEnabled = qiblaEnabled,
             onOpenQibla = { onScreenChange(Screen.QIBLA, false) },
+            mirrorEnabled = mirrorEnabled,
+            onOpenMirror = { onScreenChange(Screen.MIRROR, false) },
         )
         when (screen) {
             Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME, false) }, activity = activity)
@@ -336,6 +358,7 @@ class MainActivity : AppCompatActivity() {
                     activity.recreate()
                 },
                 onQiblaEnabledChange = onQiblaEnabledChange,
+                onMirrorEnabledChange = onMirrorEnabledChange,
             )
             Screen.HELP -> HelpScreen(
                 onBack = back,
@@ -351,6 +374,14 @@ class MainActivity : AppCompatActivity() {
                 onSelectPage = { onScreenChange(primaryScreen(it), false) },
                 onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
                 qiblaEnabled = qiblaEnabled,
+                mirrorEnabled = mirrorEnabled,
+            )
+            Screen.MIRROR -> MirrorScreen(
+                onSelectPage = { onScreenChange(primaryScreen(it), false) },
+                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
+                onBack = { onScreenChange(Screen.HOME, false) },
+                qiblaEnabled = qiblaEnabled,
+                mirrorEnabled = mirrorEnabled,
             )
         }
     }

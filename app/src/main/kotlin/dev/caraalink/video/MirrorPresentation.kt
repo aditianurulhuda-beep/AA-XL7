@@ -141,6 +141,28 @@ class MirrorPresentation(
         wv.evaluateJavascript(js, null)
     }
 
+    /** Load [url] in the car WebView. */
+    fun loadUrl(url: String) {
+        webView?.loadUrl(url)
+    }
+
+    /** Go back in the WebView history. */
+    fun goBack() {
+        val wv = webView ?: return
+        if (wv.canGoBack()) wv.goBack()
+    }
+
+    /** Go forward in the WebView history. */
+    fun goForward() {
+        val wv = webView ?: return
+        if (wv.canGoForward()) wv.goForward()
+    }
+
+    /** Reload the current page. */
+    fun reload() {
+        webView?.reload()
+    }
+
     /** Send an Enter key to the focused field. */
     fun sendEnter() {
         val wv = webView ?: return

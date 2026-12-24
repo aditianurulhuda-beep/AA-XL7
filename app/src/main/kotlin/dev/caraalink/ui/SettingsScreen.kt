@@ -22,6 +22,7 @@ import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.update.UpdateChecker
 
+@Suppress("LongParameterList")
 @Composable
 fun SettingsScreen(
     activity: Activity,
@@ -29,6 +30,7 @@ fun SettingsScreen(
     onNavigateDestination: (SettingsDestination) -> Unit,
     onLanguageChange: (String) -> Unit,
     onQiblaEnabledChange: (Boolean) -> Unit = {},
+    onMirrorEnabledChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     // Bumped after a car profile loads: loading rewrites prefs underneath
@@ -58,7 +60,7 @@ fun SettingsScreen(
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.settings_section_tools))
                 MockModeRow()
-                MirrorModeRow()
+                MirrorModeRow(onEnabledChange = onMirrorEnabledChange)
                 MirrorUrlRow()
                 MirrorTextSenderRow()
             }
