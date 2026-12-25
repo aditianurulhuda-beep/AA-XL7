@@ -126,6 +126,7 @@ object PrayerTimesCalculator {
         return x
     }
 
+    // Fliegel-Van Flandern algorithm for Julian Day Number.
     private fun julianDay(date: LocalDate): Double {
         val y = date.year
         val m = date.monthValue
