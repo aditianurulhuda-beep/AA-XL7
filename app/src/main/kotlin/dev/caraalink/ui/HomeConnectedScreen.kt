@@ -84,8 +84,10 @@ fun HomeConnectedPage(
     ) {
         DashTopBar(
             activePage = PrimaryPage.DASHBOARD,
-            qiblaEnabled = primaryModeActions.qiblaEnabled,
-            mirrorEnabled = primaryModeActions.mirrorEnabled,
+            modes = TopBarModes(
+                qiblaEnabled = primaryModeActions.qiblaEnabled,
+                mirrorEnabled = primaryModeActions.mirrorEnabled,
+            ),
             onOpenSettings = onOpenSettings,
             onSelectPage = { page ->
                 when (page) {
@@ -218,7 +220,7 @@ private fun LandscapeIndicators(
             tiltFb = i.tiltFb,
             size = i.circleSize,
         )
-        CompassIndicator(i.heading, size = i.circleSize)
+        CompassIndicator(i.heading, options = CompassIndicatorOptions(size = i.circleSize))
         ConnectedSpeedometerColumn(i.speedKmhFlow, i.circleSize)
     }
 }
@@ -237,7 +239,7 @@ private fun PortraitIndicators(
             size = i.circleSize,
         )
         Spacer(Modifier.height(INDICATOR_GAP))
-        CompassIndicator(i.heading, size = i.circleSize)
+        CompassIndicator(i.heading, options = CompassIndicatorOptions(size = i.circleSize))
         Spacer(Modifier.height(INDICATOR_GAP))
         ConnectedSpeedometerColumn(i.speedKmhFlow, i.circleSize)
     }

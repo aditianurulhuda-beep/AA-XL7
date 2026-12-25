@@ -30,7 +30,8 @@ class SettingsVideoVisibilityTest : ComposeFlowTest() {
         setThemedContent {
             SettingsScreen(
                 activity = fakeActivity(),
-                onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
+                onBack = {},
+                actions = SettingsScreenActions(onNavigateDestination = {}, onLanguageChange = {}),
             )
         }
     }

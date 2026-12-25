@@ -50,17 +50,18 @@ private val COMPASS_POINTS_SIMPLE = listOf("N", "E", "S", "W")
 private data class CompassPoint(val label: String, val degrees: Float)
 
 /** Kompas: bezel lingkaran, lingkaran (tick + label) berputar sesuai heading, logo app statis di tengah. */
-@Suppress("MagicNumber", "LongParameterList")
 @Composable
+@Suppress("MagicNumber")
 fun CompassIndicator(
     headingDegrees: Float,
     modifier: Modifier = Modifier,
-    size: Dp = 200.dp,
-    qiblaBearingDegrees: Float? = null,
-    tag: String = UiTags.HOME_COMPASS,
-    simpleCompass: Boolean = false,
-    qiblaAligned: Boolean = false,
+    options: CompassIndicatorOptions = CompassIndicatorOptions(),
 ) {
+    val size = options.size
+    val qiblaBearingDegrees = options.qiblaBearingDegrees
+    val tag = options.tag
+    val simpleCompass = options.simpleCompass
+    val qiblaAligned = options.qiblaAligned
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,

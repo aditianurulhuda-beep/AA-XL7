@@ -98,18 +98,19 @@ fun HeadUnitDisplayScreen(
     val connected = presentation != null
 
     PrimaryPageScaffold(
-        activePage = PrimaryPage.MIRROR,
-        qiblaEnabled = qiblaEnabled,
-        mirrorEnabled = mirrorEnabled,
-        onOpenSettings = onOpenSettings,
-        onSelectPage = { page ->
-            when (page) {
-                PrimaryPage.HOME -> onBack()
-                PrimaryPage.DASHBOARD -> onSelectPage(PrimaryPage.DASHBOARD)
-                PrimaryPage.QIBLA -> onSelectPage(PrimaryPage.QIBLA)
-                PrimaryPage.MIRROR -> Unit
-            }
-        },
+        topBar = PrimaryPageTopBar(
+            activePage = PrimaryPage.MIRROR,
+            modes = TopBarModes(qiblaEnabled = qiblaEnabled, mirrorEnabled = mirrorEnabled),
+            onOpenSettings = onOpenSettings,
+            onSelectPage = { page ->
+                when (page) {
+                    PrimaryPage.HOME -> onBack()
+                    PrimaryPage.DASHBOARD -> onSelectPage(PrimaryPage.DASHBOARD)
+                    PrimaryPage.QIBLA -> onSelectPage(PrimaryPage.QIBLA)
+                    PrimaryPage.MIRROR -> Unit
+                }
+            },
+        ),
     ) {
         Column(
             Modifier
@@ -202,10 +203,12 @@ private fun VirtualKeyboard(connected: Boolean) {
                             }
                             row.forEach { key ->
                                 KeyButton(
-                                    label = displayKeyLabel(key, shift, numbersMode),
-                                    highlighted = key == "⇧" && shift,
+                                    visual = KeyButtonVisual(
+                                        label = displayKeyLabel(key, shift, numbersMode),
+                                        highlighted = key == "⇧" && shift,
+                                        minHeight = keyMinHeight,
+                                    ),
                                     enabled = connected,
-                                    minHeight = keyMinHeight,
                                     modifier = Modifier.weight(1f / maxColumns),
                                     onClick = {
                                         handleGridKey(key, shift) { shift = it }
@@ -281,20 +284,24 @@ private fun LandscapeBottomRow(
         modifier = Modifier.fillMaxWidth(),
     ) {
         KeyButton(
-            label = if (numbersMode) {
-                stringResource(R.string.hud_letters)
-            } else {
-                stringResource(R.string.hud_numbers)
-            },
+            visual = KeyButtonVisual(
+                label = if (numbersMode) {
+                    stringResource(R.string.hud_letters)
+                } else {
+                    stringResource(R.string.hud_numbers)
+                },
+                minHeight = minKeyHeight,
+            ),
             enabled = connected,
-            minHeight = minKeyHeight,
             modifier = Modifier.weight(1f),
             onClick = onToggleNumbers,
         )
         KeyButton(
-            label = stringResource(R.string.hud_space),
+            visual = KeyButtonVisual(
+                label = stringResource(R.string.hud_space),
+                minHeight = minKeyHeight,
+            ),
             enabled = connected,
-            minHeight = minKeyHeight,
             modifier = Modifier.weight(1f),
             onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
         )
@@ -307,9 +314,11 @@ private fun LandscapeBottomRow(
             )
         }
         KeyButton(
-            label = "↵",
+            visual = KeyButtonVisual(
+                label = "↵",
+                minHeight = minKeyHeight,
+            ),
             enabled = connected,
-            minHeight = minKeyHeight,
             modifier = Modifier.weight(1f),
             onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
         )
@@ -329,27 +338,33 @@ private fun PortraitSpaceRow(
         modifier = Modifier.fillMaxWidth(),
     ) {
         KeyButton(
-            label = if (numbersMode) {
-                stringResource(R.string.hud_letters)
-            } else {
-                stringResource(R.string.hud_numbers)
-            },
+            visual = KeyButtonVisual(
+                label = if (numbersMode) {
+                    stringResource(R.string.hud_letters)
+                } else {
+                    stringResource(R.string.hud_numbers)
+                },
+                minHeight = minKeyHeight,
+            ),
             enabled = connected,
-            minHeight = minKeyHeight,
             modifier = Modifier.weight(KEY_WEIGHT_WIDE),
             onClick = onToggleNumbers,
         )
         KeyButton(
-            label = stringResource(R.string.hud_space),
+            visual = KeyButtonVisual(
+                label = stringResource(R.string.hud_space),
+                minHeight = minKeyHeight,
+            ),
             enabled = connected,
-            minHeight = minKeyHeight,
             modifier = Modifier.weight(KEY_WEIGHT_SPACE),
             onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
         )
         KeyButton(
-            label = "↵",
+            visual = KeyButtonVisual(
+                label = "↵",
+                minHeight = minKeyHeight,
+            ),
             enabled = connected,
-            minHeight = minKeyHeight,
             modifier = Modifier.weight(KEY_WEIGHT_WIDE),
             onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
         )
@@ -414,14 +429,17 @@ private fun handleGridKey(
     }
 }
 
+private data class KeyButtonVisual(
+    val label: String,
+    val highlighted: Boolean = false,
+    val minHeight: Dp = 44.dp,
+)
+
 @Composable
-@Suppress("LongParameterList")
 private fun KeyButton(
-    label: String,
+    visual: KeyButtonVisual,
     enabled: Boolean,
     modifier: Modifier = Modifier,
-    highlighted: Boolean = false,
-    minHeight: Dp = 44.dp,
     onClick: () -> Unit,
 ) {
     Button(
@@ -429,10 +447,10 @@ private fun KeyButton(
         enabled = enabled,
         modifier = modifier.defaultMinSize(
             minWidth = 0.dp,
-            minHeight = minHeight,
+            minHeight = visual.minHeight,
         ),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-        colors = if (highlighted) {
+        colors = if (visual.highlighted) {
             ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -442,7 +460,7 @@ private fun KeyButton(
         },
     ) {
         Text(
-            text = label,
+            text = visual.label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,

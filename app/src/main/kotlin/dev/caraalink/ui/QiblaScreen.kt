@@ -139,7 +139,6 @@ private fun rememberCityName(location: GeoPoint?, context: Context): String? {
 private const val QIBLA_ALIGN_ENTER_DEGREES = 3f
 private const val QIBLA_ALIGN_EXIT_DEGREES = 5f
 
-@Suppress("CyclomaticComplexMethod")
 @Composable
 fun QiblaScreen(
     onSelectPage: (PrimaryPage) -> Unit,
@@ -198,12 +197,7 @@ fun QiblaScreen(
     val alignmentDelta = bearing?.let { qiblaAlignmentDeltaDegrees(trueHeading, it) }
     var alignedState by remember { mutableStateOf(false) }
     LaunchedEffect(alignmentDelta) {
-        if (alignmentDelta == null) alignedState = false
-        else alignedState = if (alignedState) {
-            alignmentDelta <= QIBLA_ALIGN_EXIT_DEGREES
-        } else {
-            alignmentDelta <= QIBLA_ALIGN_ENTER_DEGREES
-        }
+        alignedState = nextAlignedState(alignedState, alignmentDelta)
     }
     val state = QiblaViewState(
         trueHeadingDegrees = trueHeading,
@@ -217,9 +211,7 @@ fun QiblaScreen(
     )
 
     val activity = context as? android.app.Activity
-    val permanentlyDenied = !hasLocationPermission && permissionRequested && activity != null &&
-        !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_FINE_LOCATION) &&
-        !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_COARSE_LOCATION)
+    val permanentlyDenied = isPermanentlyDenied(activity, hasLocationPermission, permissionRequested)
     val onOpenAppSettings: () -> Unit = {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", context.packageName, null)
@@ -229,11 +221,12 @@ fun QiblaScreen(
     }
 
     PrimaryPageScaffold(
-        activePage = PrimaryPage.QIBLA,
-        qiblaEnabled = qiblaEnabled,
-        mirrorEnabled = mirrorEnabled,
-        onOpenSettings = onOpenSettings,
-        onSelectPage = onSelectPage,
+        topBar = PrimaryPageTopBar(
+            activePage = PrimaryPage.QIBLA,
+            modes = TopBarModes(qiblaEnabled = qiblaEnabled, mirrorEnabled = mirrorEnabled),
+            onOpenSettings = onOpenSettings,
+            onSelectPage = onSelectPage,
+        ),
     ) {
         QiblaContent(
             state = state,
@@ -252,6 +245,30 @@ fun QiblaScreen(
             onOpenAppSettings = onOpenAppSettings,
         )
     }
+}
+
+private fun nextAlignedState(current: Boolean, delta: Float?): Boolean {
+    if (delta == null) return false
+    return if (current) {
+        delta <= QIBLA_ALIGN_EXIT_DEGREES
+    } else {
+        delta <= QIBLA_ALIGN_ENTER_DEGREES
+    }
+}
+
+private fun isPermanentlyDenied(
+    activity: android.app.Activity?,
+    hasLocationPermission: Boolean,
+    permissionRequested: Boolean,
+): Boolean {
+    if (hasLocationPermission || !permissionRequested || activity == null) return false
+    return !ActivityCompat.shouldShowRequestPermissionRationale(
+        activity,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) && !ActivityCompat.shouldShowRequestPermissionRationale(
+        activity,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
 }
 
 @Composable
@@ -324,11 +341,13 @@ private fun QiblaContent(
             ) {
                 CompassIndicator(
                     headingDegrees = state.trueHeadingDegrees,
-                    size = compassSize,
-                    qiblaBearingDegrees = state.bearingDegrees,
-                    tag = UiTags.QIBLA_COMPASS,
-                    simpleCompass = true,
-                    qiblaAligned = state.aligned,
+                    options = CompassIndicatorOptions(
+                        size = compassSize,
+                        qiblaBearingDegrees = state.bearingDegrees,
+                        tag = UiTags.QIBLA_COMPASS,
+                        simpleCompass = true,
+                        qiblaAligned = state.aligned,
+                    ),
                 )
             }
         }
@@ -343,11 +362,13 @@ private fun QiblaContent(
             Spacer(Modifier.height(16.dp))
             CompassIndicator(
                 headingDegrees = state.trueHeadingDegrees,
-                size = compassSize,
-                qiblaBearingDegrees = state.bearingDegrees,
-                tag = UiTags.QIBLA_COMPASS,
-                simpleCompass = true,
-                qiblaAligned = state.aligned,
+                options = CompassIndicatorOptions(
+                    size = compassSize,
+                    qiblaBearingDegrees = state.bearingDegrees,
+                    tag = UiTags.QIBLA_COMPASS,
+                    simpleCompass = true,
+                    qiblaAligned = state.aligned,
+                ),
             )
             if (state.lowAccuracy) {
                 Spacer(Modifier.height(8.dp))

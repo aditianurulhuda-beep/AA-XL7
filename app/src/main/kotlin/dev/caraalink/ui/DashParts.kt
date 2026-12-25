@@ -167,15 +167,15 @@ fun Byline(modifier: Modifier = Modifier) {
 /** "AA BRIDGE" wordmark with a 2- or 3-mode switcher and the settings gear
  *  on the right. Both right-side groups share the same Row so they stay
  *  perfectly aligned vertically. */
-@Suppress("LongParameterList")
 @Composable
 fun DashTopBar(
     activePage: PrimaryPage,
-    qiblaEnabled: Boolean,
-    mirrorEnabled: Boolean = false,
+    modes: TopBarModes,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {
+    val qiblaEnabled = modes.qiblaEnabled
+    val mirrorEnabled = modes.mirrorEnabled
     Row(
         Modifier.fillMaxWidth().padding(
             start = 24.dp,

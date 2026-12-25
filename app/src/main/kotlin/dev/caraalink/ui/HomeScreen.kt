@@ -61,16 +61,16 @@ private const val MOCK_CONNECT_DELAY_MS = 1_000L
 data class ConnectCommand(val requested: Boolean = false, val atMs: Long = 0L)
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Suppress("LongParameterList")
 @Composable
 fun HomeScreen(
-    onOpenSettings: () -> Unit,
-    onPermissionsRevoked: () -> Unit = {},
-    primaryModeActions: PrimaryModeActions = PrimaryModeActions(),
-    onMirrorEnabledChange: (Boolean) -> Unit = {},
-    connectCommand: ConnectCommand = ConnectCommand(),
-    onConnectConsumed: () -> Unit = {},
+    args: HomeScreenArgs,
 ) {
+    val onOpenSettings = args.onOpenSettings
+    val onPermissionsRevoked = args.onPermissionsRevoked
+    val primaryModeActions = args.primaryModeActions
+    val onMirrorEnabledChange = args.onMirrorEnabledChange
+    val connectCommand = args.connectCommand
+    val onConnectConsumed = args.onConnectConsumed
     val context = LocalContext.current
     val connectRequested = connectCommand.requested
     val connectRequestedAtMs = connectCommand.atMs
@@ -206,8 +206,10 @@ private fun HomeScreenContent(
     ) {
         DashTopBar(
             activePage = PrimaryPage.HOME,
-            qiblaEnabled = layout.primaryModeActions.qiblaEnabled,
-            mirrorEnabled = layout.primaryModeActions.mirrorEnabled,
+            modes = TopBarModes(
+                qiblaEnabled = layout.primaryModeActions.qiblaEnabled,
+                mirrorEnabled = layout.primaryModeActions.mirrorEnabled,
+            ),
             onOpenSettings = layout.onOpenSettings,
             onSelectPage = { page ->
                 when (page) {

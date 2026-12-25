@@ -31,7 +31,7 @@ class HomeModeTilesTest : ComposeFlowTest() {
 
     private fun setContent() {
         setThemedContent {
-            HomeScreen(onOpenSettings = {}, onPermissionsRevoked = {})
+            HomeScreen(HomeScreenArgs(onOpenSettings = {}, onPermissionsRevoked = {}))
         }
     }
 

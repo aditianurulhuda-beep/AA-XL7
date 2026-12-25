@@ -40,9 +40,11 @@ class QiblaScreenTest : ComposeFlowTest() {
             SettingsScreen(
                 activity = fakeActivity(),
                 onBack = {},
-                onNavigateDestination = {},
-                onLanguageChange = {},
-                onQiblaEnabledChange = { lastEnabled = it },
+                actions = SettingsScreenActions(
+                    onNavigateDestination = {},
+                    onLanguageChange = {},
+                    onQiblaEnabledChange = { lastEnabled = it },
+                ),
             )
         }
 
@@ -64,11 +66,13 @@ class QiblaScreenTest : ComposeFlowTest() {
         var qiblaEnabled by mutableStateOf(false)
         setThemedContent {
             HomeScreen(
-                onOpenSettings = {},
-                primaryModeActions = PrimaryModeActions(
-                    onOpenDashboard = {},
-                    qiblaEnabled = qiblaEnabled,
-                    onOpenQibla = {},
+                args = HomeScreenArgs(
+                    onOpenSettings = {},
+                    primaryModeActions = PrimaryModeActions(
+                        onOpenDashboard = {},
+                        qiblaEnabled = qiblaEnabled,
+                        onOpenQibla = {},
+                    ),
                 ),
             )
         }

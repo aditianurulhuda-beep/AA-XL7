@@ -96,7 +96,7 @@ class HomeMockModeTest {
     private fun setHome() {
         composeRule.setContent {
             AaBridgeTheme {
-                HomeScreen(onOpenSettings = {}, onPermissionsRevoked = {})
+                HomeScreen(HomeScreenArgs(onOpenSettings = {}, onPermissionsRevoked = {}))
             }
         }
         composeRule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()

@@ -22,16 +22,16 @@ import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.update.UpdateChecker
 
-@Suppress("LongParameterList")
 @Composable
 fun SettingsScreen(
     activity: Activity,
     onBack: () -> Unit,
-    onNavigateDestination: (SettingsDestination) -> Unit,
-    onLanguageChange: (String) -> Unit,
-    onQiblaEnabledChange: (Boolean) -> Unit = {},
-    onMirrorEnabledChange: (Boolean) -> Unit = {},
+    actions: SettingsScreenActions,
 ) {
+    val onNavigateDestination = actions.onNavigateDestination
+    val onLanguageChange = actions.onLanguageChange
+    val onQiblaEnabledChange = actions.onQiblaEnabledChange
+    val onMirrorEnabledChange = actions.onMirrorEnabledChange
     val context = LocalContext.current
     // Bumped after a car profile loads: loading rewrites prefs underneath
     // these rows, so keying the content remounts them with fresh values

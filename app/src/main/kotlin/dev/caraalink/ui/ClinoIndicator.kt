@@ -290,43 +290,46 @@ private fun ClinoCanvas(
 }
 
 /** Readout angka derajat roll dan pitch, masing-masing berwarna sesuai zonanya. */
+private data class ClinoReadoutValues(
+    val tiltLr: Float,
+    val tiltFb: Float,
+    val rollColor: Color,
+    val pitchColor: Color,
+    val scale: Float = 1f,
+)
+
 @Composable
-@Suppress("LongParameterList")
 private fun ClinoReadout(
+    values: ClinoReadoutValues,
     modifier: Modifier = Modifier,
-    tiltLr: Float,
-    tiltFb: Float,
-    rollColor: Color,
-    pitchColor: Color,
-    scale: Float = 1f,
 ) {
     Row(
         modifier = modifier
-            .background(CLINO_READOUT_SCRIM, RoundedCornerShape((CLINO_READOUT_CORNER_BASE_DP * scale).dp))
+            .background(CLINO_READOUT_SCRIM, RoundedCornerShape((CLINO_READOUT_CORNER_BASE_DP * values.scale).dp))
             .padding(
-                horizontal = (CLINO_READOUT_PADDING_H_BASE_DP * scale).dp,
-                vertical = (CLINO_READOUT_PADDING_V_BASE_DP * scale).dp,
+                horizontal = (CLINO_READOUT_PADDING_H_BASE_DP * values.scale).dp,
+                vertical = (CLINO_READOUT_PADDING_V_BASE_DP * values.scale).dp,
             ),
-        horizontalArrangement = Arrangement.spacedBy((CLINO_READOUT_SPACING_BASE_DP * scale).dp),
+        horizontalArrangement = Arrangement.spacedBy((CLINO_READOUT_SPACING_BASE_DP * values.scale).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = "${stringResource(R.string.clino_roll_label)} " +
-                "${round(tiltLr).toInt()}${stringResource(R.string.clino_unit)}",
+                "${round(values.tiltLr).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = (CLINO_READOUT_FONT_BASE_SP * scale).sp,
+                fontSize = (CLINO_READOUT_FONT_BASE_SP * values.scale).sp,
             ),
-            color = rollColor,
+            color = values.rollColor,
         )
         Text(
             text = "${stringResource(R.string.clino_pitch_label)} " +
-                "${round(tiltFb).toInt()}${stringResource(R.string.clino_unit)}",
+                "${round(values.tiltFb).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = (CLINO_READOUT_FONT_BASE_SP * scale).sp,
+                fontSize = (CLINO_READOUT_FONT_BASE_SP * values.scale).sp,
             ),
-            color = pitchColor,
+            color = values.pitchColor,
         )
     }
 }
@@ -375,12 +378,14 @@ fun ClinoIndicator(
             )
         }
         ClinoReadout(
+            values = ClinoReadoutValues(
+                tiltLr = safeTiltLr,
+                tiltFb = safeTiltFb,
+                rollColor = rollZoneColor,
+                pitchColor = pitchZoneColor,
+                scale = scale,
+            ),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (2f * scale).dp),
-            tiltLr = safeTiltLr,
-            tiltFb = safeTiltFb,
-            rollColor = rollZoneColor,
-            pitchColor = pitchZoneColor,
-            scale = scale,
         )
     }
 }
