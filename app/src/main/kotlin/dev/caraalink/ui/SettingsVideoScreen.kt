@@ -1,7 +1,6 @@
 package dev.caraalink.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.aditixl7.R
 
