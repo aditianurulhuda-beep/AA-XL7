@@ -1,7 +1,5 @@
-// Literal heksadesimal di file ini adalah nilai domain (warna), bukan magic number.
-@file:Suppress("MagicNumber")
-
 package dev.caraalink.ui.theme
+
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -27,37 +25,55 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.prefs
 
+private const val COLOR_FF001F1E = 0xFF001F1EL
+private const val COLOR_FF001F24 = 0xFF001F24L
+private const val COLOR_FF121518 = 0xFF121518L
+private const val COLOR_FF1A1D21 = 0xFF1A1D21L
+private const val COLOR_FF2C3038 = 0xFF2C3038L
+private const val COLOR_FF2E1A00 = 0xFF2E1A00L
+private const val COLOR_FF3A2408 = 0xFF3A2408L
+private const val COLOR_FF3A2F1F = 0xFF3A2F1FL
+private const val COLOR_FF3A3F47 = 0xFF3A3F47L
+private const val COLOR_FF690005 = 0xFF690005L
+private const val COLOR_FFA7F3EE = 0xFFA7F3EEL
+private const val COLOR_FFE0D6BC = 0xFFE0D6BCL
+private const val COLOR_FFE8DFC8 = 0xFFE8DFC8L
+private const val COLOR_FFF5EDD8 = 0xFFF5EDD8L
+private const val COLOR_FFF8F2E4 = 0xFFF8F2E4L
+private const val COLOR_FFFFDFAA = 0xFFFFDFAAL
+private const val COLOR_FFFFFFFF = 0xFFFFFFFFL
+
 private val LightScheme = lightColorScheme(
-    primary = SavannaIvory.teal, onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = SavannaIvory.glowTeal, onPrimaryContainer = Color(0xFF3A2F1F),
-    secondary = SavannaIvory.cyan, onSecondary = Color(0xFFFFFFFF),
-    tertiary = SavannaIvory.amber, onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = SavannaIvory.glowAmber, onTertiaryContainer = Color(0xFF3A2408),
-    error = SavannaIvory.amber, onError = Color(0xFFFFFFFF),
+    primary = SavannaIvory.teal, onPrimary = Color(COLOR_FFFFFFFF),
+    primaryContainer = SavannaIvory.glowTeal, onPrimaryContainer = Color(COLOR_FF3A2F1F),
+    secondary = SavannaIvory.cyan, onSecondary = Color(COLOR_FFFFFFFF),
+    tertiary = SavannaIvory.amber, onTertiary = Color(COLOR_FFFFFFFF),
+    tertiaryContainer = SavannaIvory.glowAmber, onTertiaryContainer = Color(COLOR_FF3A2408),
+    error = SavannaIvory.amber, onError = Color(COLOR_FFFFFFFF),
     background = SavannaIvory.background, onBackground = SavannaIvory.text,
     surface = SavannaIvory.background, onSurface = SavannaIvory.text,
     surfaceVariant = SavannaIvory.track, onSurfaceVariant = SavannaIvory.muted,
-    surfaceContainerLowest = Color(0xFFF8F2E4), surfaceContainerLow = Color(0xFFF5EDD8),
+    surfaceContainerLowest = Color(COLOR_FFF8F2E4), surfaceContainerLow = Color(COLOR_FFF5EDD8),
     surfaceContainer = SavannaIvory.tile,
-    surfaceContainerHigh = Color(0xFFE8DFC8), surfaceContainerHighest = Color(0xFFE0D6BC),
+    surfaceContainerHigh = Color(COLOR_FFE8DFC8), surfaceContainerHighest = Color(COLOR_FFE0D6BC),
     outline = SavannaIvory.tileBorder, outlineVariant = SavannaIvory.track,
 )
 
 private val DarkScheme = darkColorScheme(
-    primary = GoogleMapsNight.teal, onPrimary = Color(0xFF001F1E),
-    primaryContainer = GoogleMapsNight.glowTeal, onPrimaryContainer = Color(0xFFA7F3EE),
-    secondary = GoogleMapsNight.cyan, onSecondary = Color(0xFF001F24),
-    tertiary = GoogleMapsNight.amber, onTertiary = Color(0xFF2E1A00),
-    tertiaryContainer = GoogleMapsNight.glowAmber, onTertiaryContainer = Color(0xFFFFDFAA),
-    error = GoogleMapsNight.amber, onError = Color(0xFF690005),
+    primary = GoogleMapsNight.teal, onPrimary = Color(COLOR_FF001F1E),
+    primaryContainer = GoogleMapsNight.glowTeal, onPrimaryContainer = Color(COLOR_FFA7F3EE),
+    secondary = GoogleMapsNight.cyan, onSecondary = Color(COLOR_FF001F24),
+    tertiary = GoogleMapsNight.amber, onTertiary = Color(COLOR_FF2E1A00),
+    tertiaryContainer = GoogleMapsNight.glowAmber, onTertiaryContainer = Color(COLOR_FFFFDFAA),
+    error = GoogleMapsNight.amber, onError = Color(COLOR_FF690005),
     background = GoogleMapsNight.background, onBackground = GoogleMapsNight.text,
     surface = GoogleMapsNight.background, onSurface = GoogleMapsNight.text,
     surfaceVariant = GoogleMapsNight.track, onSurfaceVariant = GoogleMapsNight.muted,
-    surfaceContainerLowest = Color(0xFF121518),
-    surfaceContainerLow = Color(0xFF1A1D21),
+    surfaceContainerLowest = Color(COLOR_FF121518),
+    surfaceContainerLow = Color(COLOR_FF1A1D21),
     surfaceContainer = GoogleMapsNight.tile,
-    surfaceContainerHigh = Color(0xFF2C3038),
-    surfaceContainerHighest = Color(0xFF3A3F47),
+    surfaceContainerHigh = Color(COLOR_FF2C3038),
+    surfaceContainerHighest = Color(COLOR_FF3A3F47),
     outline = GoogleMapsNight.tileBorder, outlineVariant = GoogleMapsNight.track,
 )
 
