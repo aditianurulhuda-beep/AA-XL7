@@ -13,7 +13,10 @@ with open('app/src/main/assets/changelog.json') as f:
 if not isinstance(data, list) or not data:
     print('changelog.json must be a non-empty array.', file=sys.stderr)
     sys.exit(1)
-versions = [str(e.get('version')) for e in data if isinstance(e, dict)]
+if not all(isinstance(e, dict) for e in data):
+    print('changelog.json entries must be objects.', file=sys.stderr)
+    sys.exit(1)
+versions = [str(e.get('version')) for e in data]
 if len(versions) != len(set(versions)):
     print('changelog.json contains duplicate version entries.', file=sys.stderr)
     sys.exit(1)
