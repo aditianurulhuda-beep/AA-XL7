@@ -17,10 +17,13 @@
 #   worktree path                  Cetak path canonical AGENTS.md
 #   push <branch> [--build|--no-build|--verified|--rebase|--no-rebase]
 #                                  [--title <judul>|--body-file <path>]
+#                                  [--force-with-lease]
 #                                  Alur push gate: auto-rebase bila tertinggal dari
 #                                  remote main (default), resolusi konflik memakai AI
 #                                  bila ada, build gate otomatis -> push -> PR.
 #                                  PR title/body otomatis dari commit (bisa di-override).
+#                                  --force-with-lease: opt-in owner untuk refresh branch
+#                                  feature yang sudah di-push setelah rebase (bukan main).
 #   pr list                        Lihat PR di GitHub
 #   issue list                     Lihat issue di GitHub
 #   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
@@ -925,12 +928,13 @@ auto_rebase_branch() {
     local ai_rc=0
     resolve_conflicts_with_ai "$branch" "$base" "${unmerged[@]}" || ai_rc=$?
     case "$ai_rc" in
+      0) : ;;
       2)
         err "AI resolver tidak tersedia (set AI_CONFLICT_RESOLVER atau pasang opencode). Konflik dibiarkan agar bisa diselesaikan manual; setelah itu jalankan 'git rebase --continue' dan ulangi push."
         ;;
-      1)
+      *)
         git rebase --abort 2>/dev/null || true
-        err "AI gagal menyelesaikan konflik; rebase dibatalkan. Selesaikan manual lalu jalankan ulang push."
+        err "AI gagal menyelesaikan konflik (exit $ai_rc); rebase dibatalkan. Selesaikan manual lalu jalankan ulang push."
         ;;
     esac
 
@@ -1022,6 +1026,7 @@ cmd_push() {
   local auto_rebase="yes"
   local pr_title=""
   local pr_body_file=""
+  local force_with_lease="no"
   local arg
 
   while [ $# -gt 0 ]; do
@@ -1044,6 +1049,7 @@ cmd_push() {
         shift 2
         continue
         ;;
+      --force-with-lease) force_with_lease="yes" ;;
       --force|--force-*|-f|+*) require_owner_confirmation "git push $*" ;;
       -*)
         err "Argumen '$arg' tidak diperbolehkan sebagai nama branch (mencegah destructive flags seperti --mirror, --delete, --all)."
@@ -1064,6 +1070,13 @@ cmd_push() {
   # G-01: tolak push langsung ke main
   if is_main_branch "$branch"; then
     err "Tidak boleh push langsung ke main (G-01). Gunakan branch task, lalu buka PR."
+  fi
+
+  # Guard: auto_rebase men-rebase HEAD, bukan $branch. Pastikan branch aktif = branch target.
+  local current_branch
+  current_branch="$(git branch --show-current 2>/dev/null || true)"
+  if [ "$current_branch" != "$branch" ]; then
+    err "Branch aktif '$current_branch' bukan '$branch'. Checkout ke branch '$branch' dulu (atau jalankan dari worktree branch itu), lalu ulangi push."
   fi
 
   info "=== Alur Push Gate (V-01) ==="
@@ -1097,10 +1110,24 @@ cmd_push() {
     if [ "$verified" = "yes" ] || [ "$run_build" = "no" ]; then
       err "Rebase otomatis mengubah tip branch, sehingga marker verifikasi lama tidak berlaku. Jalankan ulang tanpa --verified/--no-build (build gate otomatis) atau pakai --no-rebase."
     fi
-    if git rev-parse --verify --quiet "refs/remotes/$REMOTE_NAME/$branch" >/dev/null; then
-      if ! git merge-base --is-ancestor "$REMOTE_NAME/$branch" "$branch" 2>/dev/null; then
-        err "Rebase mengubah histori branch yang sudah ada di $REMOTE_NAME/$branch. Push normal akan ditolak (non-fast-forward). Script tidak melakukan force-push (G-02); jika memang perlu, konfirmasi owner dan lakukan force-push manual (mis. --force-with-lease)."
+  fi
+
+  # Non-fast-forward guard for already-pushed branches.
+  if git rev-parse --verify --quiet "refs/remotes/$REMOTE_NAME/$branch" >/dev/null; then
+    if ! git merge-base --is-ancestor "$REMOTE_NAME/$branch" "$branch" 2>/dev/null; then
+      if [ "$force_with_lease" = "yes" ]; then
+        ok "Force-with-lease diizinkan oleh owner: menimpa histori branch feature (bukan main)."
+      else
+        err "Rebase mengubah histori branch yang sudah ada di $REMOTE_NAME/$branch. Push normal akan ditolak (non-fast-forward). Jalankan ulang dengan --force-with-lease (opt-in owner) untuk refresh branch feature."
       fi
+    else
+      if [ "$force_with_lease" = "yes" ]; then
+        err "force-with-lease tidak perlu: push normal sudah cukup (remote adalah ancestor)."
+      fi
+    fi
+  else
+    if [ "$force_with_lease" = "yes" ]; then
+      err "force-with-lease tidak perlu: branch belum ada di remote."
     fi
   fi
 
@@ -1151,8 +1178,13 @@ cmd_push() {
   fi
 
   # Langkah 3: push (batch, G-03)
-  info "Langkah 3: git push $REMOTE_NAME $branch (batch)..."
-  run "git" "push" "$REMOTE_NAME" "$branch"
+  if [ "$force_with_lease" = "yes" ]; then
+    info "Langkah 3: git push --force-with-lease $REMOTE_NAME $branch (batch, opt-in owner)..."
+    run "git" "push" "--force-with-lease" "$REMOTE_NAME" "$branch"
+  else
+    info "Langkah 3: git push $REMOTE_NAME $branch (batch)..."
+    run "git" "push" "$REMOTE_NAME" "$branch"
+  fi
   ok "Push selesai."
 
   # Langkah 4: siapkan/buka PR (atau reuse PR yang sudah ada)
@@ -1207,9 +1239,12 @@ Perintah yang tersedia:
   worktree path                  Cetak path canonical AGENTS.md
   push <branch> [--build|--no-build|--verified|--rebase|--no-rebase]
                                   [--title <judul>|--body-file <path>]
+                                  [--force-with-lease]
                                   Alur push gate: auto-rebase bila tertinggal (default),
                                   resolusi konflik memakai AI bila tersedia, build gate
                                   otomatis -> push -> PR (PR title/body otomatis)
+                                  --force-with-lease: opt-in owner untuk refresh branch
+                                  feature yang sudah di-push setelah rebase (bukan main)
   pr list                        Lihat PR di GitHub
   issue list                     Lihat issue di GitHub
   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
