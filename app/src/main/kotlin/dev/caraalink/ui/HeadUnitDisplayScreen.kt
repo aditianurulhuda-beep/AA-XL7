@@ -56,6 +56,7 @@ import dev.caraalink.video.HeadUnitDisplayPresentation
 private const val KEY_WEIGHT_SPACE = 4f
 private const val KEYBOARD_MAX_COLUMNS = 10
 private const val KEY_WEIGHT_WIDE = 1.6f
+private const val PORTRAIT_NAV_FIRST_ROW_COUNT = 4
 
 /** On-screen virtual keyboard that types directly into the car WebView. */
 @Composable
@@ -201,6 +202,42 @@ private fun VirtualKeyboard(connected: Boolean) {
 
 
 
+private data class NavSpec(
+    val onClick: () -> Unit,
+    val icon: @Composable () -> Unit,
+)
+
+@Composable
+private fun navSpecs(): List<NavSpec> = listOf(
+    NavSpec({ HeadUnitDisplayPresentation.current?.arrowUp() }) {
+        Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.hud_up))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.arrowLeft() }) {
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.hud_left))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.arrowDown() }) {
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.hud_down))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.arrowRight() }) {
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.hud_right))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.tab() }) {
+        Icon(painterResource(R.drawable.ic_tab), contentDescription = stringResource(R.string.hud_tab))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.goBack() }) {
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.hud_back))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.goForward() }) {
+        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = stringResource(R.string.hud_forward))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.reload() }) {
+        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.hud_reload))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.clearFocused() }) {
+        Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.hud_clear_car))
+    },
+)
+
 @Composable
 private fun LandscapeBottomRow(
     connected: Boolean,
@@ -227,100 +264,14 @@ private fun LandscapeBottomRow(
             modifier = Modifier.weight(1f),
             onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
         )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = {
-                Icon(
-                    Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = stringResource(R.string.hud_up),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.hud_left),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = {
-                Icon(
-                    Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.hud_down),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.hud_right),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.tab() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = {
-                Icon(
-                    painterResource(R.drawable.ic_tab),
-                    contentDescription = stringResource(R.string.hud_tab),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.goBack() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.hud_back),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.goForward() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = stringResource(R.string.hud_forward),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.reload() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = {
-                Icon(
-                    Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.hud_reload),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
-            enabled = connected,
-            modifier = Modifier.size(40.dp),
-            icon = { Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.hud_clear_car)) },
-        )
+        navSpecs().forEach { spec ->
+            NavButton(
+                onClick = spec.onClick,
+                enabled = connected,
+                modifier = Modifier.size(40.dp),
+                icon = spec.icon,
+            )
+        }
         KeyButton(
             label = "↵",
             enabled = connected,
@@ -368,96 +319,35 @@ private fun PortraitSpaceRow(
 
 @Composable
 private fun PortraitNavRows(connected: Boolean) {
+    val specs = navSpecs()
     Row(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.hud_up)) },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.hud_left),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.hud_down)) },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.hud_right),
-                )
-            },
-        )
+        specs.take(PORTRAIT_NAV_FIRST_ROW_COUNT).forEach { spec ->
+            NavButton(
+                onClick = spec.onClick,
+                enabled = connected,
+                modifier = Modifier.size(44.dp),
+                icon = spec.icon,
+            )
+        }
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.tab() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    painterResource(R.drawable.ic_tab),
-                    contentDescription = stringResource(R.string.hud_tab),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.goBack() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.hud_back),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.goForward() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = stringResource(R.string.hud_forward),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.reload() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = { Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.hud_reload)) },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = { Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.hud_clear_car)) },
-        )
+        specs.drop(PORTRAIT_NAV_FIRST_ROW_COUNT).forEach { spec ->
+            NavButton(
+                onClick = spec.onClick,
+                enabled = connected,
+                modifier = Modifier.size(44.dp),
+                icon = spec.icon,
+            )
+        }
     }
 }
+
 
 private fun handleGridKey(
     key: String,
