@@ -137,8 +137,9 @@ private fun settingsScreen(destination: SettingsDestination): Screen = when (des
 }
 
 @Composable
-private fun rememberWhatsNewNote(activity: MainActivity, launchedByCarFlag: Boolean): ReleaseNote? {
+private fun rememberWhatsNewNote(activity: MainActivity, launchedByCar: () -> Boolean): ReleaseNote? {
     return remember {
+        val launchedByCarFlag = launchedByCar()
         val seenVersion = AppSettings.changelogLastSeenVersion(activity)
         if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
             ChangelogRepository.current(activity)
@@ -271,7 +272,7 @@ class MainActivity : AppCompatActivity() {
                 if (!enabled && settingsOrigin == Screen.MIRROR) settingsOrigin = Screen.HOME
             }
             MainContentEffects(qiblaEnabled, mirrorEnabled, screen, onScreenChange)
-            val whatsNewNote = rememberWhatsNewNote(activity, launchedByCar(activity.intent))
+            val whatsNewNote = rememberWhatsNewNote(activity) { launchedByCar(activity.intent) }
             var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewNote != null) }
             val markChangelogSeen = {
                 AppSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
