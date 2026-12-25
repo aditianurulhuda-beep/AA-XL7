@@ -394,8 +394,6 @@ EOF
 
   local primary
   primary="$(primary_root)"
-  # Prune orphan folders even if gh/fetch fails later.
-  trap 'prune_orphan_worktree_folders "$primary" "$apply"' EXIT INT TERM
   require_tool "gh"
 
   if [ "$scope" = "path" ]; then
@@ -548,6 +546,9 @@ EOF
     info "Jalankan ulang dengan --apply untuk menghapus kandidat di atas."
   fi
 
+  # Prune orphan folders while locals are still in scope (success path).
+  prune_orphan_worktree_folders "$primary" "$apply"
+  trap - EXIT INT TERM
   if [ "$failures" -ne 0 ]; then
     return 1
   fi
