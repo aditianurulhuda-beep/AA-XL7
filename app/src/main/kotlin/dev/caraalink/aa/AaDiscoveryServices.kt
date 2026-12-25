@@ -1,54 +1,61 @@
-
 package dev.caraalink.aa
 
 /** Per-service builders for [AaServiceDiscovery.build]; one function per advertised service. */
 internal object AaDiscoveryServices {
 
     // Protobuf field numbers reused across service builders.
-    const val FIELD_SERVICE_ID = 1
-    const val FIELD_CODEC_RESOLUTION = 1
-    const val FIELD_FRAME_RATE = 2
-    const val FIELD_WIDTH_MARGIN = 3
-    const val FIELD_HEIGHT_MARGIN = 4
-    const val FIELD_DENSITY = 5
-    const val FIELD_VIDEO_CODEC_TYPE = 10
-    const val FIELD_AVAILABLE_TYPE = 1
-    const val FIELD_AVAILABLE_WHILE_IN_CALL = 5
-    const val FIELD_VIDEO_CONFIGS = 4
-    const val FIELD_MEDIA_SINK_SERVICE = 3
-    const val FIELD_AUDIO_CONFIG_SAMPLING_RATE = 1
-    const val FIELD_AUDIO_CONFIG_NUMBER_OF_BITS = 2
-    const val FIELD_AUDIO_CONFIG_NUMBER_OF_CHANNELS = 3
-    const val FIELD_AUDIO_TYPE = 2
-    const val FIELD_AUDIO_CONFIGS = 3
-    const val FIELD_TOUCHSCREEN_WIDTH = 1
-    const val FIELD_TOUCHSCREEN_HEIGHT = 2
-    const val FIELD_INPUT_SOURCE_TOUCHSCREEN = 2
-    const val FIELD_INPUT_SOURCE_SERVICE = 4
-    const val FIELD_SENSOR_SERVICE = 2
-    const val FIELD_SENSOR_TYPE = 1
-    const val FIELD_MICROPHONE_AUDIO_CONFIG = 2
-    const val FIELD_MICROPHONE_MEDIA_SOURCE_SERVICE = 5
-    const val FIELD_VENDOR_EXTENSION_NAME = 1
-    const val FIELD_VENDOR_EXTENSION_SERVICE = 12
-    const val FIELD_PING_CONFIGURATION = 1
-    const val FIELD_PING_TIMEOUT_MS = 1
-    const val FIELD_PING_INTERVAL_MS = 2
-    const val FIELD_PING_HIGH_LATENCY_THRESHOLD_MS = 3
-    const val FIELD_PING_TRACKED_COUNT = 4
-    const val FIELD_HEAD_UNIT_INFO_MAKE = 1
+    private const val FIELD_SERVICE_ID = 1
+    private const val FIELD_CODEC_RESOLUTION = 1
+    private const val FIELD_FRAME_RATE = 2
+    private const val FIELD_WIDTH_MARGIN = 3
+    private const val FIELD_HEIGHT_MARGIN = 4
+    private const val FIELD_DENSITY = 5
+    private const val FIELD_VIDEO_CODEC_TYPE = 10
+    private const val FIELD_AVAILABLE_TYPE = 1
+    private const val FIELD_AVAILABLE_WHILE_IN_CALL = 5
+    private const val FIELD_VIDEO_CONFIGS = 4
+    private const val FIELD_MEDIA_SINK_SERVICE = 3
+    private const val FIELD_AUDIO_CONFIG_SAMPLING_RATE = 1
+    private const val FIELD_AUDIO_CONFIG_NUMBER_OF_BITS = 2
+    private const val FIELD_AUDIO_CONFIG_NUMBER_OF_CHANNELS = 3
+    private const val FIELD_AUDIO_TYPE = 2
+    private const val FIELD_AUDIO_CONFIGS = 3
+    private const val FIELD_TOUCHSCREEN_WIDTH = 1
+    private const val FIELD_TOUCHSCREEN_HEIGHT = 2
+    private const val FIELD_INPUT_SOURCE_TOUCHSCREEN = 2
+    private const val FIELD_INPUT_SOURCE_SERVICE = 4
+    private const val FIELD_SENSOR_SERVICE = 2
+    private const val FIELD_SENSOR_TYPE = 1
+    private const val FIELD_SENSORS = 1
+    private const val FIELD_MICROPHONE_AUDIO_CONFIG = 2
+    private const val FIELD_MICROPHONE_MEDIA_SOURCE_SERVICE = 5
+    private const val FIELD_VENDOR_EXTENSION_NAME = 1
+    private const val FIELD_VENDOR_EXTENSION_SERVICE = 12
+    private const val FIELD_PING_CONFIGURATION = 1
+    private const val FIELD_PING_TIMEOUT_MS = 1
+    private const val FIELD_PING_INTERVAL_MS = 2
+    private const val FIELD_PING_HIGH_LATENCY_THRESHOLD_MS = 3
+    private const val FIELD_PING_TRACKED_COUNT = 4
+    private const val FIELD_HEAD_UNIT_INFO_MAKE = 1
+    private const val FIELD_HEAD_UNIT_INFO_MODEL = 2
+    private const val FIELD_HEAD_UNIT_INFO_YEAR = 3
+    private const val FIELD_HEAD_UNIT_INFO_VEHICLE_ID = 4
+    private const val FIELD_HEAD_UNIT_INFO_HEAD_UNIT_MAKE = 5
+    private const val FIELD_HEAD_UNIT_INFO_HEAD_UNIT_MODEL = 6
+    private const val FIELD_HEAD_UNIT_INFO_SOFTWARE_BUILD = 7
+    private const val FIELD_HEAD_UNIT_INFO_SOFTWARE_VERSION = 8
     // Audio values.
-    const val SAMPLING_RATE_PHONE_AUDIO = 16_000
-    const val SAMPLING_RATE_CAR_AUDIO = 48_000
-    const val AUDIO_BITS = 16
-    const val AUDIO_CHANNELS_MONO = 1
-    const val AUDIO_CHANNELS_STEREO = 2
-    const val MIC_CHANNELS = 1
+    private const val SAMPLING_RATE_PHONE_AUDIO = 16_000
+    private const val SAMPLING_RATE_CAR_AUDIO = 48_000
+    private const val AUDIO_BITS = 16
+    private const val AUDIO_CHANNELS_MONO = 1
+    private const val AUDIO_CHANNELS_STEREO = 2
+    private const val MIC_CHANNELS = 1
     // Ping values.
-    const val PING_TIMEOUT_MS_VALUE = 3000
-    const val PING_INTERVAL_MS_VALUE = 1000
-    const val PING_HIGH_LATENCY_THRESHOLD_MS_VALUE = 200
-    const val PING_TRACKED_COUNT_VALUE = 5
+    private const val PING_TIMEOUT_MS_VALUE = 3000
+    private const val PING_INTERVAL_MS_VALUE = 1000
+    private const val PING_HIGH_LATENCY_THRESHOLD_MS_VALUE = 200
+    private const val PING_TRACKED_COUNT_VALUE = 5
     fun buildVideoService(config: AaServiceDiscovery.Config): ByteArray {
         val videoConfig = AaProtobuf.Writer()
             .int(FIELD_CODEC_RESOLUTION, config.resolution.protocolValue) // codec_resolution
@@ -149,17 +156,17 @@ internal object AaDiscoveryServices {
                 FIELD_SENSOR_SERVICE,
                 AaProtobuf.Writer()
                     .message(
-                        FIELD_SENSOR_TYPE,
+                        FIELD_SENSORS,
                         AaProtobuf.Writer()
                             .int(FIELD_SENSOR_TYPE, AaServiceDiscovery.SENSOR_DRIVING_STATUS_DATA)
                             .build(),
                     )
                     .message(
-                        FIELD_SENSOR_TYPE,
+                        FIELD_SENSORS,
                         AaProtobuf.Writer().int(FIELD_SENSOR_TYPE, AaServiceDiscovery.SENSOR_LOCATION).build(),
                     )
                     .message(
-                        FIELD_SENSOR_TYPE,
+                        FIELD_SENSORS,
                         AaProtobuf.Writer().int(FIELD_SENSOR_TYPE, AaServiceDiscovery.SENSOR_NIGHT_MODE).build(),
                     )
                     .build(),
@@ -247,15 +254,14 @@ internal object AaDiscoveryServices {
             .build()
     }
 
-    @Suppress("MagicNumber")
     fun buildHeadUnitInfo(): ByteArray = AaProtobuf.Writer()
-        .string(1, AaServiceDiscovery.HEAD_UNIT_NAME)   // make
-        .string(2, "Universal")   // model
-        .string(3, "2026")        // year
-        .string(4, "caraalink")   // vehicle_id
-        .string(5, AaServiceDiscovery.HEAD_UNIT_NAME)   // head_unit_make
-        .string(6, AaServiceDiscovery.HEAD_UNIT_MODEL)   // head_unit_model
-        .string(7, "1")           // head_unit_software_build
-        .string(8, "0.1.0")       // head_unit_software_version
+        .string(FIELD_HEAD_UNIT_INFO_MAKE, AaServiceDiscovery.HEAD_UNIT_NAME)   // make
+        .string(FIELD_HEAD_UNIT_INFO_MODEL, "Universal")   // model
+        .string(FIELD_HEAD_UNIT_INFO_YEAR, "2026")        // year
+        .string(FIELD_HEAD_UNIT_INFO_VEHICLE_ID, "caraalink")   // vehicle_id
+        .string(FIELD_HEAD_UNIT_INFO_HEAD_UNIT_MAKE, AaServiceDiscovery.HEAD_UNIT_NAME)   // head_unit_make
+        .string(FIELD_HEAD_UNIT_INFO_HEAD_UNIT_MODEL, AaServiceDiscovery.HEAD_UNIT_MODEL)   // head_unit_model
+        .string(FIELD_HEAD_UNIT_INFO_SOFTWARE_BUILD, "1")           // head_unit_software_build
+        .string(FIELD_HEAD_UNIT_INFO_SOFTWARE_VERSION, "0.1.0")       // head_unit_software_version
         .build()
 }
