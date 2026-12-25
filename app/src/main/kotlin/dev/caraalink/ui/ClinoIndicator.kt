@@ -290,16 +290,24 @@ private fun ClinoCanvas(
 }
 
 /** Readout angka derajat roll dan pitch, masing-masing berwarna sesuai zonanya. */
+private data class ClinoReadoutValues(
+    val tiltLr: Float,
+    val tiltFb: Float,
+    val rollColor: Color,
+    val pitchColor: Color,
+    val scale: Float = 1f,
+)
+
 @Composable
-@Suppress("LongParameterList")
 private fun ClinoReadout(
+    values: ClinoReadoutValues,
     modifier: Modifier = Modifier,
-    tiltLr: Float,
-    tiltFb: Float,
-    rollColor: Color,
-    pitchColor: Color,
-    scale: Float = 1f,
 ) {
+    val tiltLr = values.tiltLr
+    val tiltFb = values.tiltFb
+    val rollColor = values.rollColor
+    val pitchColor = values.pitchColor
+    val scale = values.scale
     Row(
         modifier = modifier
             .background(CLINO_READOUT_SCRIM, RoundedCornerShape((CLINO_READOUT_CORNER_BASE_DP * scale).dp))
@@ -375,12 +383,14 @@ fun ClinoIndicator(
             )
         }
         ClinoReadout(
+            values = ClinoReadoutValues(
+                tiltLr = safeTiltLr,
+                tiltFb = safeTiltFb,
+                rollColor = rollZoneColor,
+                pitchColor = pitchZoneColor,
+                scale = scale,
+            ),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (2f * scale).dp),
-            tiltLr = safeTiltLr,
-            tiltFb = safeTiltFb,
-            rollColor = rollZoneColor,
-            pitchColor = pitchZoneColor,
-            scale = scale,
         )
     }
 }

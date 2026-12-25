@@ -80,24 +80,18 @@ internal fun nextPrimaryPage(
 }
 
 /** Scaffold untuk halaman utama yang tidak punya shell sendiri (Qibla). */
-@Suppress("LongParameterList")
 @Composable
 internal fun PrimaryPageScaffold(
-    activePage: PrimaryPage,
-    qiblaEnabled: Boolean,
-    mirrorEnabled: Boolean = false,
-    onOpenSettings: () -> Unit,
-    onSelectPage: (PrimaryPage) -> Unit,
+    topBar: PrimaryPageTopBar,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(Modifier.fillMaxSize().dashGlow(), color = Color.Transparent, contentColor = Dash.text) {
         Column(Modifier.fillMaxSize().systemBarsPadding().testTag(UiTags.QIBLA_SCREEN)) {
             DashTopBar(
-                activePage = activePage,
-                qiblaEnabled = qiblaEnabled,
-                mirrorEnabled = mirrorEnabled,
-                onOpenSettings = onOpenSettings,
-                onSelectPage = onSelectPage,
+                activePage = topBar.activePage,
+                modes = topBar.modes,
+                onOpenSettings = topBar.onOpenSettings,
+                onSelectPage = topBar.onSelectPage,
             )
             Column(
                 Modifier.weight(1f),

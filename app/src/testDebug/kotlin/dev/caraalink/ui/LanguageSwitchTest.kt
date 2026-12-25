@@ -24,7 +24,8 @@ class LanguageSwitchTest : ComposeFlowTest() {
         setThemedContent {
             SettingsScreen(
                 activity = fakeActivity(),
-                onBack = {}, onNavigateDestination = {}, onLanguageChange = { changed += it }
+                onBack = {},
+                actions = SettingsScreenActions(onNavigateDestination = {}, onLanguageChange = { changed += it }),
             )
         }
 

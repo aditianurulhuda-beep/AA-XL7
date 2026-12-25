@@ -35,7 +35,7 @@ class SmokeUITest : ComposeFlowTest() {
     @Test
     fun homeScreenRendersWithoutCrashing() {
         setThemedContent {
-            HomeScreen(onOpenSettings = {})
+            HomeScreen(HomeScreenArgs(onOpenSettings = {}))
         }
         composeRule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
         composeRule.onNodeWithTag(UiTags.HOME_RING).assertExists()
@@ -47,7 +47,8 @@ class SmokeUITest : ComposeFlowTest() {
         setThemedContent {
             SettingsScreen(
                 activity = fakeActivity(),
-                onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
+                onBack = {},
+                actions = SettingsScreenActions(onNavigateDestination = {}, onLanguageChange = {}),
             )
         }
         composeRule.onNodeWithTag(UiTags.SETTINGS_SCREEN).assertExists()

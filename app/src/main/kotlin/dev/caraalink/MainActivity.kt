@@ -42,8 +42,10 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.ConnectCommand
 import dev.caraalink.ui.HomeConnectedPage
 import dev.caraalink.ui.HomeScreen
+import dev.caraalink.ui.HomeScreenArgs
 import dev.caraalink.ui.HeadUnitDisplayScreen
 import dev.caraalink.ui.PrimaryModeActions
+import dev.caraalink.ui.SettingsScreenActions
 import dev.caraalink.ui.PrimaryPage
 import dev.caraalink.ui.QiblaScreen
 import dev.caraalink.ui.LaunchSourceHolder
@@ -349,15 +351,17 @@ class MainActivity : AppCompatActivity() {
         when (screen) {
             Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME, false) }, activity = activity)
             Screen.HOME -> HomeScreen(
-                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
-                onPermissionsRevoked = { onScreenChange(Screen.SETUP, false) },
-                primaryModeActions = primaryActions,
-                onMirrorEnabledChange = onMirrorEnabledChange,
-                connectCommand = ConnectCommand(
-                    requested = activity.connectCommandRequested.value,
-                    atMs = activity.connectCommandRequestedAtMs.longValue,
+                args = HomeScreenArgs(
+                    onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
+                    onPermissionsRevoked = { onScreenChange(Screen.SETUP, false) },
+                    primaryModeActions = primaryActions,
+                    onMirrorEnabledChange = onMirrorEnabledChange,
+                    connectCommand = ConnectCommand(
+                        requested = activity.connectCommandRequested.value,
+                        atMs = activity.connectCommandRequestedAtMs.longValue,
+                    ),
+                    onConnectConsumed = { activity.connectCommandRequested.value = false },
                 ),
-                onConnectConsumed = { activity.connectCommandRequested.value = false },
             )
             Screen.HOME_CONNECTED -> HomeConnectedPage(
                 connection = connection,
@@ -368,14 +372,16 @@ class MainActivity : AppCompatActivity() {
             Screen.SETTINGS -> SettingsScreen(
                 activity = activity,
                 onBack = back,
-                onNavigateDestination = { onScreenChange(settingsScreen(it), true) },
-                onLanguageChange = { lang ->
-                    activity.uiLog.log("language changed to $lang")
-                    AppSettings.setAppLanguage(activity, lang)
-                    activity.recreate()
-                },
-                onQiblaEnabledChange = onQiblaEnabledChange,
-                onMirrorEnabledChange = onMirrorEnabledChange,
+                actions = SettingsScreenActions(
+                    onNavigateDestination = { onScreenChange(settingsScreen(it), true) },
+                    onLanguageChange = { lang ->
+                        activity.uiLog.log("language changed to $lang")
+                        AppSettings.setAppLanguage(activity, lang)
+                        activity.recreate()
+                    },
+                    onQiblaEnabledChange = onQiblaEnabledChange,
+                    onMirrorEnabledChange = onMirrorEnabledChange,
+                ),
             )
             Screen.HELP -> HelpScreen(
                 onBack = back,

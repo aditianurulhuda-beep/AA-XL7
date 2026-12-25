@@ -100,8 +100,10 @@ class DeveloperToolsScreenTest : ComposeFlowTest() {
             SettingsScreen(
                 activity = fakeActivity(),
                 onBack = {},
-                onNavigateDestination = { destinations += it },
-                onLanguageChange = {},
+                actions = SettingsScreenActions(
+                    onNavigateDestination = { destinations += it },
+                    onLanguageChange = {},
+                ),
             )
         }
 

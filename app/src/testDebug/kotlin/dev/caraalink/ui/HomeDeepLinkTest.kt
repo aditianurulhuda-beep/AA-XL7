@@ -54,9 +54,11 @@ class HomeDeepLinkTest {
         composeRule.setContent {
             AaBridgeTheme {
                 HomeScreen(
-                    onOpenSettings = {},
-                    connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
-                    onConnectConsumed = { consumed++ },
+                    args = HomeScreenArgs(
+                        onOpenSettings = {},
+                        connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
+                        onConnectConsumed = { consumed++ },
+                    ),
                 )
             }
         }
@@ -85,9 +87,11 @@ class HomeDeepLinkTest {
         composeRule.setContent {
             AaBridgeTheme {
                 HomeScreen(
-                    onOpenSettings = {},
-                    connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
-                    onConnectConsumed = { consumed++ },
+                    args = HomeScreenArgs(
+                        onOpenSettings = {},
+                        connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
+                        onConnectConsumed = { consumed++ },
+                    ),
                 )
             }
         }
@@ -129,9 +133,11 @@ class HomeDeepLinkTest {
         composeRule.setContent {
             AaBridgeTheme {
                 HomeScreen(
-                    onOpenSettings = {},
-                    connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
-                    onConnectConsumed = { consumed++ },
+                    args = HomeScreenArgs(
+                        onOpenSettings = {},
+                        connectCommand = ConnectCommand(true, SystemClock.elapsedRealtime()),
+                        onConnectConsumed = { consumed++ },
+                    ),
                 )
             }
         }
@@ -148,9 +154,11 @@ class HomeDeepLinkTest {
         composeRule.setContent {
             AaBridgeTheme {
                 HomeScreen(
-                    onOpenSettings = {},
-                    connectCommand = ConnectCommand(false),
-                    onConnectConsumed = { consumed++ },
+                    args = HomeScreenArgs(
+                        onOpenSettings = {},
+                        connectCommand = ConnectCommand(false),
+                        onConnectConsumed = { consumed++ },
+                    ),
                 )
             }
         }
