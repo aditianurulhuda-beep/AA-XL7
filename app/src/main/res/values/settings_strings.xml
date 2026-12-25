@@ -45,9 +45,6 @@
     <string name="head_unit_display_remote">Head unit display remote</string>
     <string name="hud_connected">Connected to the car page.</string>
     <string name="hud_not_running">No head unit display page is running. Connect to the car with head unit display mode on.</string>
-    <string name="hud_send_text">Send text to car</string>
-    <string name="hud_type_here">Type here, then Send</string>
-    <string name="hud_send">Send</string>
     <string name="hud_clear">Clear</string>
     <string name="hud_enter">Enter</string>
     <string name="hud_navigation">Navigation</string>
@@ -59,7 +56,6 @@
     <string name="hud_down">Down</string>
     <string name="hud_left">Left</string>
     <string name="hud_right">Right</string>
-    <string name="hud_clear_local">Clear text</string>
     <string name="hud_clear_car">Clear field on car</string>
     <string name="hud_keyboard">Keyboard</string>
     <string name="hud_space">Space</string>

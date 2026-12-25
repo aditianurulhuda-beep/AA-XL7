@@ -1,15 +1,14 @@
 package dev.caraalink.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -31,7 +30,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.aditixl7.R
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,9 +53,8 @@ import androidx.compose.ui.unit.sp
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
 
-private const val KEY_WEIGHT_NORMAL = 1f
-private const val KEY_WEIGHT_BACKSPACE = 1.3f
 private const val KEY_WEIGHT_SPACE = 4f
+private const val KEYBOARD_MAX_COLUMNS = 10
 private const val KEY_WEIGHT_WIDE = 1.6f
 
 @Composable
@@ -160,21 +157,29 @@ private fun VirtualKeyboard(connected: Boolean) {
                             listOf("⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"),
                         )
                     }
+                    val maxColumns = KEYBOARD_MAX_COLUMNS
                     rows.forEach { row ->
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
+                            val missing = maxColumns - row.size
+                            val sideWeight = (missing / 2f) / maxColumns
+                            if (sideWeight > 0f) {
+                                Spacer(Modifier.weight(sideWeight))
+                            }
                             row.forEach { key ->
-                                val weight = if (key == "⌫") KEY_WEIGHT_BACKSPACE else KEY_WEIGHT_NORMAL
                                 KeyButton(
                                     label = key,
                                     enabled = connected,
-                                    modifier = Modifier.weight(weight),
+                                    modifier = Modifier.weight(1f / maxColumns),
                                     onClick = {
                                         handleGridKey(key, connected, shift) { shift = it }
                                     },
                                 )
+                            }
+                            if (sideWeight > 0f) {
+                                Spacer(Modifier.weight(sideWeight))
                             }
                         }
                     }
