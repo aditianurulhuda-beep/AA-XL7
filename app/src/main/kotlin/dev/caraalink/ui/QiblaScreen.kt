@@ -51,6 +51,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -97,16 +98,19 @@ private data class QiblaViewState(
     val cityName: String?,
 )
 
-@Suppress("InjectDispatcher")
 @Composable
-private fun rememberCityName(location: GeoPoint?, context: Context): String? {
+private fun rememberCityName(
+    location: GeoPoint?,
+    context: Context,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+): String? {
     var cityName by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(location) {
         val point = location
         cityName = if (point == null) {
             null
         } else {
-            withContext(Dispatchers.IO) {
+            withContext(dispatcher) {
                 runCatching {
                     if (!Geocoder.isPresent()) null else {
                         val geocoder = Geocoder(context, Locale.getDefault())
