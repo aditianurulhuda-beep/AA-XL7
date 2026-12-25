@@ -1,6 +1,5 @@
 package dev.caraalink.ui
 
-import android.app.Activity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
@@ -24,7 +23,6 @@ import dev.caraalink.update.UpdateChecker
 
 @Composable
 fun SettingsScreen(
-    activity: Activity,
     onBack: () -> Unit,
     actions: SettingsScreenActions,
 ) {
@@ -47,17 +45,21 @@ fun SettingsScreen(
             QiblaFeatureRows(onEnabledChange = onQiblaEnabledChange)
             MirrorModeRow(onEnabledChange = onMirrorEnabledChange)
             SectionHeader(stringResource(R.string.settings_section_connection))
-            WirelessCarRow()
-            ConnectionModeRow()
-            CarBluetoothAutoStartRow()
-            CarBluetoothDeviceRow()
-            AudioRouteRow()
-            MicGainRow()
-            UiOrientationRow(activity)
-            CarNameRow()
+            DashGroup {
+                SettingsRow(
+                    painterResource(R.drawable.ic_car),
+                    stringResource(R.string.settings_section_connection),
+                    onClick = { onNavigateDestination(SettingsDestination.CONNECTION) },
+                )
+            }
             SectionHeader(stringResource(R.string.settings_section_video))
-            CarOrientationRow()
-            VideoAdvancedSection()
+            DashGroup {
+                SettingsRow(
+                    painterResource(R.drawable.ic_car),
+                    stringResource(R.string.settings_section_video),
+                    onClick = { onNavigateDestination(SettingsDestination.VIDEO) },
+                )
+            }
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.settings_section_tools))
                 MockModeRow()
