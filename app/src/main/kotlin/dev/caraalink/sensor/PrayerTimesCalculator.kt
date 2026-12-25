@@ -37,7 +37,7 @@ object PrayerTimesCalculator {
     private const val SECONDS_PER_HOUR = 3600.0
     private const val MINUTES_PER_HOUR = 60.0
     private const val DEGREES_PER_HOUR = 15.0
-    private const val HOURS_PER_DAY = 24
+    private const val HOURS_PER_DAY = 24.0
 
     private const val JULIAN_DAY_REFERENCE = 2451545.0
     private const val MEAN_ANOMALY_OFFSET = 357.529
@@ -140,10 +140,10 @@ object PrayerTimesCalculator {
     }
 
     private fun hoursToLocalTime(hours: Double): LocalTime {
-        var h = hours % HOURS_PER_DAY.toDouble()
-        if (h < 0.0) h += HOURS_PER_DAY.toDouble()
+        var h = hours % HOURS_PER_DAY
+        if (h < 0.0) h += HOURS_PER_DAY
         val totalMinutes = (h * MINUTES_PER_HOUR).roundToInt()
-        val hh = (totalMinutes / MINUTES_PER_HOUR.toInt()) % HOURS_PER_DAY
+        val hh = (totalMinutes / MINUTES_PER_HOUR.toInt()) % HOURS_PER_DAY.toInt()
         val mm = totalMinutes % MINUTES_PER_HOUR.toInt()
         return LocalTime.of(hh, mm)
     }
@@ -154,6 +154,7 @@ object PrayerTimesCalculator {
         return x
     }
 
+    // Fliegel-Van Flandern algorithm for Julian Day Number.
     private fun julianDay(date: LocalDate): Double {
         val y = date.year
         val m = date.monthValue
