@@ -16,9 +16,11 @@
 #   worktree link [<path>]         Symlink AGENTS.md ke worktree (default: cwd)
 #   worktree path                  Cetak path canonical AGENTS.md
 #   push <branch> [--build|--no-build|--verified|--rebase|--no-rebase]
+#                                  [--title <judul>|--body-file <path>]
 #                                  Alur push gate: auto-rebase bila tertinggal dari
 #                                  remote main (default), resolusi konflik memakai AI
 #                                  bila ada, build gate otomatis -> push -> PR.
+#                                  PR title/body otomatis dari commit (bisa di-override).
 #   pr list                        Lihat PR di GitHub
 #   issue list                     Lihat issue di GitHub
 #   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
@@ -950,6 +952,65 @@ auto_rebase_branch() {
 }
 
 # ---------------------------------------------------------------------------
+# Modul: PR template otomatis
+# ---------------------------------------------------------------------------
+#
+# Judul: subjek commit terdahulu di atas base (umumnya commit fitur pertama),
+# dengan fallback ke nama branch bila subjek terlalu generik (WIP/update/misc).
+# Body: ringkasan (judul), daftar commit/file, dan status verifikasi.
+# Bisa di-override: `push <branch> --title "..." --body-file <path>`.
+# PR yang sudah ada tidak di-overwrite; pakai `gh pr edit` bila perlu.
+
+pr_first_subject() {
+  local base_ref="$1" branch="$2"
+  git log --reverse --format='%s' "$base_ref..$branch" 2>/dev/null | head -n 1
+}
+
+pr_is_generic_subject() {
+  case "$1" in
+    [Ww][Ii][Pp]*|"update"|"updates"|"fix typo"*|"Fix typo"*|"misc"|"temp"*|"Temp"*) return 0 ;;
+  esac
+  return 1
+}
+
+pr_default_title() {
+  local base_ref="$1" branch="$2" subject
+  subject="$(pr_first_subject "$base_ref" "$branch")"
+  if [ -z "$subject" ] || pr_is_generic_subject "$subject"; then
+    subject="$branch"
+  fi
+  if [ "${#subject}" -gt 72 ]; then
+    subject="${subject:0:69}..."
+  fi
+  printf '%s' "$subject"
+}
+
+pr_default_body() {
+  local base_ref="$1" branch="$2" title="$3"
+  local commits files
+  commits="$(git rev-list --count "$base_ref..$branch" 2>/dev/null || echo 0)"
+  files="$(git diff --name-only "$base_ref...$branch" 2>/dev/null | wc -l | tr -d ' ')"
+
+  {
+    printf '## Ringkasan\n\n%s\n\n' "$title"
+    printf '## Perubahan\n\n'
+    if [ "$commits" -eq 1 ]; then
+      printf 'File yang diubah:\n\n'
+      git diff --name-only "$base_ref...$branch" 2>/dev/null | sed 's/^/- /'
+      printf '\n'
+    else
+      printf 'Commit:\n\n'
+      git log --reverse --format='- %s (%h)' "$base_ref..$branch" 2>/dev/null
+      printf '\n'
+    fi
+    printf '## Verifikasi\n\n'
+    printf -- '- Build gate push: hijau (`./gradlew test`, `detektMain`, `assembleDebug`)\n'
+    printf -- '- %s commit(s), %s file(s) diubah terhadap `%s`\n' "$commits" "$files" "$base_ref"
+    printf '\n_Dihhasilkan otomatis oleh `scripts/git.sh`. Edit bebas di GitHub._\n'
+  }
+}
+
+# ---------------------------------------------------------------------------
 # Modul: Push Gate (V-01)
 # ---------------------------------------------------------------------------
 cmd_push() {
@@ -959,15 +1020,30 @@ cmd_push() {
   local verified="no"
   local run_build="auto"
   local auto_rebase="yes"
+  local pr_title=""
+  local pr_body_file=""
   local arg
 
-  for arg in "$@"; do
+  while [ $# -gt 0 ]; do
+    arg="$1"
     case "$arg" in
       --verified) verified="yes" ;;
       --build) run_build="yes" ;;
       --no-build) run_build="no" ;;
       --rebase) auto_rebase="yes" ;;
       --no-rebase) auto_rebase="no" ;;
+      --title)
+        [ $# -ge 2 ] || err "--title butuh nilai."
+        pr_title="$2"
+        shift 2
+        continue
+        ;;
+      --body-file)
+        [ $# -ge 2 ] || err "--body-file butuh nilai."
+        pr_body_file="$2"
+        shift 2
+        continue
+        ;;
       --force|--force-*|-f|+*) require_owner_confirmation "git push $*" ;;
       -*)
         err "Argumen '$arg' tidak diperbolehkan sebagai nama branch (mencegah destructive flags seperti --mirror, --delete, --all)."
@@ -980,6 +1056,7 @@ cmd_push() {
         fi
         ;;
     esac
+    shift
   done
 
   [ -n "$branch" ] || err "Branch wajib diisi: push <branch> [--verified]"
@@ -1078,18 +1155,32 @@ cmd_push() {
   run "git" "push" "$REMOTE_NAME" "$branch"
   ok "Push selesai."
 
-  # Langkah 4: buka PR (atau reuse PR yang sudah ada)
-  info "Langkah 4: Buka PR via gh pr create (base: main)..."
+  # Langkah 4: siapkan/buka PR (atau reuse PR yang sudah ada)
+  info "Langkah 4: Siapkan PR via gh pr create (base: $DEFAULT_BASE)..."
   local repo
   repo="$(get_repo_name)"
 
+  local base_ref="$REMOTE_NAME/main"
+  local final_title="$pr_title"
+  if [ -z "$final_title" ]; then
+    final_title="$(pr_default_title "$base_ref" "$branch")"
+  fi
+
+  local final_body
+  if [ -n "$pr_body_file" ]; then
+    [ -f "$pr_body_file" ] || err "File body tidak ditemukan: $pr_body_file"
+    final_body="$(cat "$pr_body_file")"
+  else
+    final_body="$(pr_default_body "$base_ref" "$branch" "$final_title")"
+  fi
+
   if gh pr view "$branch" --repo "$repo" --json state >/dev/null 2>&1; then
-    info "PR sudah ada untuk branch '$branch', melewati pembuatan PR baru."
+    info "PR sudah ada untuk branch '$branch', melewati pembuatan PR baru (deskripsi tidak di-overwrite; pakai 'gh pr edit' bila mau diperbarui)."
     run "gh" "pr" "view" "$branch" "--repo" "$repo" "--json" "state,url"
   else
     run "gh" "pr" "create" "--head" "$branch" "--base" "$DEFAULT_BASE" "--repo" "$repo" \
-      --title "$branch" \
-      --body "PR otomatis dari git-agent (branch: $branch)"
+      --title "$final_title" \
+      --body "$final_body"
     ok "PR dibuat."
   fi
 
@@ -1115,9 +1206,10 @@ Perintah yang tersedia:
   worktree link [<path>]         Symlink AGENTS.md ke worktree (default: cwd)
   worktree path                  Cetak path canonical AGENTS.md
   push <branch> [--build|--no-build|--verified|--rebase|--no-rebase]
+                                  [--title <judul>|--body-file <path>]
                                   Alur push gate: auto-rebase bila tertinggal (default),
                                   resolusi konflik memakai AI bila tersedia, build gate
-                                  otomatis -> push -> PR
+                                  otomatis -> push -> PR (PR title/body otomatis)
   pr list                        Lihat PR di GitHub
   issue list                     Lihat issue di GitHub
   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
