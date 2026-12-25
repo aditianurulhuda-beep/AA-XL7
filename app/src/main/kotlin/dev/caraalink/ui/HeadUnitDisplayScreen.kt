@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,14 +47,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import android.content.res.Configuration
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
+import dev.aditixl7.BuildConfig
 
 private const val KEY_WEIGHT_SPACE = 4f
 private const val KEYBOARD_MAX_COLUMNS = 10
@@ -67,6 +74,26 @@ fun HeadUnitDisplayScreen(
     qiblaEnabled: Boolean,
     mirrorEnabled: Boolean = false,
 ) {
+    val context = LocalContext.current
+    val mockMode = BuildConfig.DEBUG && AppSettings.mockMode(context)
+    LaunchedEffect(mockMode) {
+        if (mockMode && HeadUnitDisplayPresentation.current == null) {
+            HeadUnitDisplayPresentation.mock(context, HeadUnitDisplaySettings.mirrorUrl(context))
+        } else if (!mockMode) {
+            if (HeadUnitDisplayPresentation.current === HeadUnitDisplayPresentation.mockInstance) {
+                HeadUnitDisplayPresentation.mockInstance = null
+                HeadUnitDisplayPresentation.current = null
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (HeadUnitDisplayPresentation.current === HeadUnitDisplayPresentation.mockInstance) {
+                HeadUnitDisplayPresentation.mockInstance = null
+                HeadUnitDisplayPresentation.current = null
+            }
+        }
+    }
     val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
     val connected = presentation != null
 
@@ -133,6 +160,7 @@ private fun VirtualKeyboard(connected: Boolean) {
     var shift by rememberSaveable { mutableStateOf(false) }
     val isLandscape =
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val keyMinHeight = if (isLandscape) 36.dp else 44.dp
 
     DashGroup {
         ListItem(
@@ -146,12 +174,13 @@ private fun VirtualKeyboard(connected: Boolean) {
             supportingContent = {
                 // Deliberately disable the 48dp minimum touch target so 10 keys fit per row on a phone.
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(if (isLandscape) 1.dp else 2.dp)) {
                     val rows: List<List<String>> = if (numbersMode) {
                         listOf(
                             listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
                             listOf("-", "/", ":", ";", "(", ")", "$", "&", "@", "\""),
                             listOf("#", "+", "=", ".", ",", "?", "!", "'", "⌫"),
+                            listOf("%", "^", "*", "[", "]", "{", "}", "\\", "|", "~"),
                         )
                     } else {
                         listOf(
@@ -173,8 +202,10 @@ private fun VirtualKeyboard(connected: Boolean) {
                             }
                             row.forEach { key ->
                                 KeyButton(
-                                    label = key,
+                                    label = displayKeyLabel(key, shift, numbersMode),
+                                    highlighted = key == "⇧" && shift,
                                     enabled = connected,
+                                    minHeight = keyMinHeight,
                                     modifier = Modifier.weight(1f / maxColumns),
                                     onClick = {
                                         handleGridKey(key, shift) { shift = it }
@@ -187,9 +218,9 @@ private fun VirtualKeyboard(connected: Boolean) {
                         }
                     }
                     if (isLandscape) {
-                        LandscapeBottomRow(connected, numbersMode) { numbersMode = !numbersMode }
+                        LandscapeBottomRow(connected, numbersMode, keyMinHeight) { numbersMode = !numbersMode }
                     } else {
-                        PortraitSpaceRow(connected, numbersMode) { numbersMode = !numbersMode }
+                        PortraitSpaceRow(connected, numbersMode, keyMinHeight) { numbersMode = !numbersMode }
                         PortraitNavRows(connected)
                     }
 
@@ -242,6 +273,7 @@ private fun navSpecs(): List<NavSpec> = listOf(
 private fun LandscapeBottomRow(
     connected: Boolean,
     numbersMode: Boolean,
+    minKeyHeight: Dp = 44.dp,
     onToggleNumbers: () -> Unit,
 ) {
     Row(
@@ -255,12 +287,14 @@ private fun LandscapeBottomRow(
                 stringResource(R.string.hud_numbers)
             },
             enabled = connected,
+            minHeight = minKeyHeight,
             modifier = Modifier.weight(1f),
             onClick = onToggleNumbers,
         )
         KeyButton(
             label = stringResource(R.string.hud_space),
             enabled = connected,
+            minHeight = minKeyHeight,
             modifier = Modifier.weight(1f),
             onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
         )
@@ -275,6 +309,7 @@ private fun LandscapeBottomRow(
         KeyButton(
             label = "↵",
             enabled = connected,
+            minHeight = minKeyHeight,
             modifier = Modifier.weight(1f),
             onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
         )
@@ -286,6 +321,7 @@ private fun LandscapeBottomRow(
 private fun PortraitSpaceRow(
     connected: Boolean,
     numbersMode: Boolean,
+    minKeyHeight: Dp = 44.dp,
     onToggleNumbers: () -> Unit,
 ) {
     Row(
@@ -299,18 +335,21 @@ private fun PortraitSpaceRow(
                 stringResource(R.string.hud_numbers)
             },
             enabled = connected,
+            minHeight = minKeyHeight,
             modifier = Modifier.weight(KEY_WEIGHT_WIDE),
             onClick = onToggleNumbers,
         )
         KeyButton(
             label = stringResource(R.string.hud_space),
             enabled = connected,
+            minHeight = minKeyHeight,
             modifier = Modifier.weight(KEY_WEIGHT_SPACE),
             onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
         )
         KeyButton(
             label = "↵",
             enabled = connected,
+            minHeight = minKeyHeight,
             modifier = Modifier.weight(KEY_WEIGHT_WIDE),
             onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
         )
@@ -349,6 +388,13 @@ private fun PortraitNavRows(connected: Boolean) {
 }
 
 
+private fun displayKeyLabel(key: String, shift: Boolean, numbersMode: Boolean): String =
+    if (numbersMode || !shift || key.length != 1) key
+    else {
+        val c = key[0]
+        if (c.isLowerCase()) c.uppercaseChar().toString() else key
+    }
+
 private fun handleGridKey(
     key: String,
     shift: Boolean,
@@ -369,17 +415,31 @@ private fun handleGridKey(
 }
 
 @Composable
+@Suppress("LongParameterList")
 private fun KeyButton(
     label: String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    minHeight: Dp = 44.dp,
     onClick: () -> Unit,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.defaultMinSize(minWidth = 0.dp, minHeight = 44.dp),
+        modifier = modifier.defaultMinSize(
+            minWidth = 0.dp,
+            minHeight = minHeight,
+        ),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+        colors = if (highlighted) {
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        } else {
+            ButtonDefaults.buttonColors()
+        },
     ) {
         Text(
             text = label,
