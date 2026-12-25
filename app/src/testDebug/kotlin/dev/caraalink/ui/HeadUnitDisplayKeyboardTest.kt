@@ -33,6 +33,7 @@ class HeadUnitDisplayKeyboardTest {
 
     @After
     fun clearPresentation() {
+        HeadUnitDisplayPresentation.current?.dismiss()
         HeadUnitDisplayPresentation.current = null
     }
 
@@ -74,5 +75,16 @@ class HeadUnitDisplayKeyboardTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(".").assertExists()
         composeRule.onNodeWithText("%").assertExists()
+    }
+
+    @Test
+    fun `shift clears after typing a letter`() {
+        setContent()
+        composeRule.onNodeWithText("⇧").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Q").assertExists()
+        composeRule.onNodeWithText("Q").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("q").assertExists()
     }
 }
