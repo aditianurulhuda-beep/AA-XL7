@@ -2,6 +2,10 @@ package dev.caraalink.sensor
 
 import java.time.LocalTime
 
+private const val SECONDS_PER_MINUTE = 60
+private const val SECONDS_PER_HOUR = 3600
+private const val HOURS_PER_DAY = 24
+
 /** Returns the first prayer time strictly after [now], or null if none remains today. */
 fun nextPrayerTime(prayerTimes: PrayerTimes, now: LocalTime): LocalTime? {
     val candidates = listOfNotNull(
@@ -18,7 +22,6 @@ fun nextPrayerTime(prayerTimes: PrayerTimes, now: LocalTime): LocalTime? {
  * Formats the remaining time between [now] and [next] as a short string.
  * Suffixes are parameters so callers can pass translated units from resources.
  */
-@Suppress("MagicNumber")
 fun formatPrayerCountdown(
     now: LocalTime,
     next: LocalTime,
@@ -27,10 +30,10 @@ fun formatPrayerCountdown(
     lessThanMinute: String = "<1m",
 ): String {
     var diffSeconds = next.toSecondOfDay() - now.toSecondOfDay()
-    if (diffSeconds < 0) diffSeconds += 24 * 3600
-    val hours = diffSeconds / 3600
-    val minutes = (diffSeconds % 3600) / 60
-    return if (diffSeconds < 60) {
+    if (diffSeconds < 0) diffSeconds += HOURS_PER_DAY * SECONDS_PER_HOUR
+    val hours = diffSeconds / SECONDS_PER_HOUR
+    val minutes = (diffSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+    return if (diffSeconds < SECONDS_PER_MINUTE) {
         lessThanMinute
     } else if (hours > 0) {
         "${hours}${hourSuffix} ${minutes}${minuteSuffix}"

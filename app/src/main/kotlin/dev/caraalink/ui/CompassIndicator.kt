@@ -38,20 +38,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** 8 mata angin; derajat dihitung dari indeks (45° per penjuru). */
-@Suppress("MagicNumber")
 private val COMPASS_POINTS_FULL = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-    .mapIndexed { index, name -> CompassPoint(name, index * 45f) }
+    .mapIndexed { index, name -> CompassPoint(name, index * COMPASS_POINT_STEP_FULL_DEGREES) }
 
 /** 4 mata angin; derajat dihitung dari indeks (90° per penjuru). */
-@Suppress("MagicNumber")
 private val COMPASS_POINTS_SIMPLE = listOf("N", "E", "S", "W")
-    .mapIndexed { index, name -> CompassPoint(name, index * 90f) }
+    .mapIndexed { index, name -> CompassPoint(name, index * COMPASS_POINT_STEP_SIMPLE_DEGREES) }
 
 private data class CompassPoint(val label: String, val degrees: Float)
 
 /** Kompas: bezel lingkaran, lingkaran (tick + label) berputar sesuai heading, logo app statis di tengah. */
 @Composable
-@Suppress("MagicNumber")
 fun CompassIndicator(
     headingDegrees: Float,
     modifier: Modifier = Modifier,
@@ -133,10 +130,10 @@ fun CompassIndicator(
                     ) {
                         Dash.success
                     } else {
-                        Color(0xFFFFD54F)
+                        QIBLA_MARKER_COLOR
                     },
                     modifier = Modifier
-                        .size((size.value * 0.16f).dp)
+                        .size((size.value * QIBLA_MARKER_SIZE_RATIO).dp)
                         .testTag(UiTags.QIBLA_MARKER),
                 )
             }
@@ -145,7 +142,6 @@ fun CompassIndicator(
 }
 
 /** Label 8 mata angin berputar mengikuti lingkaran. */
-@Suppress("MagicNumber")
 @Composable
 private fun CompassLabels(
     size: Dp,
@@ -164,8 +160,10 @@ private fun CompassLabels(
     val points = if (simpleCompass) COMPASS_POINTS_SIMPLE else COMPASS_POINTS_FULL
     for (point in points) {
         if (markerAngle != null && markerAngle.isFinite()) {
-            val diff = kotlin.math.abs(((point.degrees - markerAngle + 180f) % 360f) - 180f)
-            if (diff < 45f) continue
+            val diff = kotlin.math.abs(
+                ((point.degrees - markerAngle + HALF_TURN_DEGREES) % FULL_TURN_DEGREES) - HALF_TURN_DEGREES,
+            )
+            if (diff < COMPASS_LABEL_SKIP_THRESHOLD_DEGREES) continue
         }
         val radians = Math.toRadians((point.degrees - NORTH_OFFSET_DEGREES - headingDegrees).toDouble())
         val x = labelRadius * cos(radians).toFloat() + labelShiftX
@@ -195,4 +193,13 @@ private val LABEL_SHIFT_Y = 9.dp
 
 private const val LOGO_SIZE_RATIO = 0.38f
 private const val COMPASS_BACKDROP_SIZE_RATIO = 0.65f
+
+private const val COMPASS_POINT_STEP_FULL_DEGREES = 45f
+private const val COMPASS_POINT_STEP_SIMPLE_DEGREES = 90f
+private const val HALF_TURN_DEGREES = 180f
+private const val FULL_TURN_DEGREES = 360f
+private const val COMPASS_LABEL_SKIP_THRESHOLD_DEGREES = 45f
+private const val QIBLA_MARKER_SIZE_RATIO = 0.16f
+private const val QIBLA_MARKER_COLOR_VALUE = 0xFFFFD54FL
+private val QIBLA_MARKER_COLOR = Color(QIBLA_MARKER_COLOR_VALUE)
 
