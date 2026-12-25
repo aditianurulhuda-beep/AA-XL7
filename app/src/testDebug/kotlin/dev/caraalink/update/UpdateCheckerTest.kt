@@ -21,11 +21,11 @@ import org.robolectric.annotation.Config
 class UpdateCheckerTest {
 
     @Test
-    fun picksTheFirstApkAsset() {
+    fun singleApkAssetResolves() {
         val release = JSONObject(
             """{"assets":[
                 {"name":"notes.zip","browser_download_url":"https://example/notes.zip"},
-                {"name":"AA-XL7.apk","browser_download_url":"https://example/app.apk"}
+                {"name":"app.apk","browser_download_url":"https://example/app.apk"}
             ]}""",
         )
         assertEquals("https://example/app.apk", UpdateChecker.apkAssetUrl(release))
@@ -43,13 +43,13 @@ class UpdateCheckerTest {
     }
 
     @Test
-    fun legacyOnlyStillResolves() {
+    fun anyApkAssetResolves() {
         val release = JSONObject(
             """{"assets":[
-                {"name":"AA-XL7.apk","browser_download_url":"https://example/legacy.apk"}
+                {"name":"app.apk","browser_download_url":"https://example/app.apk"}
             ]}""",
         )
-        assertEquals("https://example/legacy.apk", UpdateChecker.apkAssetUrl(release))
+        assertEquals("https://example/app.apk", UpdateChecker.apkAssetUrl(release))
     }
 
     @Test

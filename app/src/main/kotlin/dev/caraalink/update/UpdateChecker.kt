@@ -134,15 +134,14 @@ object UpdateChecker {
         }
     }
 
-    /** Preferred (rebranded) APK asset name, then the legacy name, then any `.apk`. */
-    internal val PREFERRED_APK_NAMES = listOf("XL7-Assistant.apk", "AA-XL7.apk")
+    /** Preferred (rebranded) APK asset name, then any `.apk`. */
+    internal val PREFERRED_APK_NAMES = listOf("XL7-Assistant.apk")
 
     /** Download URL for the best available APK asset, or null if none attached. */
     internal fun apkAssetUrl(release: JSONObject): String? {
         val assets = release.optJSONArray("assets") ?: return null
         val list = (0 until assets.length()).map { assets.getJSONObject(it) }
-        // Prefer the rebranded name, then the legacy name, so old and new
-        // installs both receive a working APK during the transition.
+        // Prefer the rebranded name; fall back to any `.apk` asset.
         val preferredMatch = PREFERRED_APK_NAMES.firstNotNullOfOrNull { preferred ->
             list.firstOrNull { it.optString("name") == preferred }
         }
