@@ -2,6 +2,8 @@ package dev.caraalink.video
 
 import android.app.Presentation
 import android.content.Context
+import android.media.AudioManager
+import dev.caraalink.diagnostics.DiagnosticLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import android.graphics.Color
@@ -31,6 +33,7 @@ class HeadUnitDisplayPresentation(
 ) : Presentation(context, display) {
 
     private var webView: WebView? = null
+    private val audioLogger = DiagnosticLogger(context, "head-unit-display")
 
     /** Global hook so the phone UI can push text into the car WebView. */
     companion object {
@@ -54,6 +57,12 @@ class HeadUnitDisplayPresentation(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val am = getContext().getSystemService(AudioManager::class.java)
+        val outputs = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        audioLogger.log(
+            "audio output devices at create: " +
+                "${outputs?.joinToString { "${it.type}:${it.productName}" } ?: "none"}",
+        )
         val root = FrameLayout(getContext()).apply {
             setBackgroundColor(Color.BLACK)
         }
