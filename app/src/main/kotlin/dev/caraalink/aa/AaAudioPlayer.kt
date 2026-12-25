@@ -142,6 +142,9 @@ class AaAudioPlayer(
             val am = context.getSystemService(AudioManager::class.java)
             val speaker = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
                 ?.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            val previewOutputs = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                ?.joinToString { "${it.type}:${it.productName}" } ?: "none"
+            logger.log("AA audio (preview): output devices = $previewOutputs")
             if (speaker != null) {
                 runCatching { track.preferredDevice = speaker }
                 logger.log("AA audio (preview) -> built-in speaker (forced)")
@@ -162,6 +165,11 @@ class AaAudioPlayer(
             // routing and going silent, even with the car paired over BT).
             val am = context.getSystemService(AudioManager::class.java)
             val devices = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            val realOutputs = devices?.joinToString { "${it.type}:${it.productName}" } ?: "none"
+            logger.log(
+                "AA audio (real): route setting = ${AppSettings.aaAudioRoute(context)}; " +
+                    "output devices = $realOutputs",
+            )
             val a2dp = if (AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.BT_PREFERRED) {
                 devices?.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
             } else null
