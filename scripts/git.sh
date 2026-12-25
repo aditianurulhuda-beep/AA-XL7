@@ -1010,7 +1010,7 @@ pr_default_body() {
     printf '## Verifikasi\n\n'
     printf -- '- Build gate push: hijau (`./gradlew test`, `detektMain`, `assembleDebug`)\n'
     printf -- '- %s commit(s), %s file(s) diubah terhadap `%s`\n' "$commits" "$files" "$base_ref"
-    printf '\n_Dihhasilkan otomatis oleh `scripts/git.sh`. Edit bebas di GitHub._\n'
+    printf '\n_Dihasilkan otomatis oleh `scripts/git.sh`. Edit bebas di GitHub._\n'
   }
 }
 
