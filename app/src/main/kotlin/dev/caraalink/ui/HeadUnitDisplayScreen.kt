@@ -199,7 +199,7 @@ private fun VirtualKeyboard(connected: Boolean) {
                             onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
                         )
                     }
-                    HeadUnitDisplayNavigationBlock(connected)
+                    CompactNavigationRow(connected)
                 }
                 }
             },
@@ -207,17 +207,28 @@ private fun VirtualKeyboard(connected: Boolean) {
     }
 }
 
+
 @Composable
-private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
-    Text(
-        text = stringResource(R.string.hud_navigation),
-        style = MaterialTheme.typography.bodyMedium,
-        color = Dash.muted,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun CompactNavigationRow(connected: Boolean) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.tab() },
+            enabled = connected,
+            modifier = Modifier.size(36.dp),
+            icon = {
+                Icon(
+                    painterResource(R.drawable.ic_tab),
+                    contentDescription = stringResource(R.string.hud_tab),
+                )
+            },
+        )
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.goBack() },
             enabled = connected,
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowBack,
@@ -228,6 +239,7 @@ private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.goForward() },
             enabled = connected,
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowForward,
@@ -236,18 +248,9 @@ private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
             },
         )
         NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.tab() },
-            enabled = connected,
-            icon = {
-                Icon(
-                    painterResource(R.drawable.ic_tab),
-                    contentDescription = stringResource(R.string.hud_tab),
-                )
-            },
-        )
-        NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.reload() },
             enabled = connected,
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.Rounded.Refresh,
@@ -258,20 +261,18 @@ private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
             enabled = connected,
+            modifier = Modifier.size(36.dp),
             icon = {
                 Text(
                     stringResource(R.string.hud_clear_car),
-                    fontSize = 10.sp,
+                    fontSize = 8.sp,
                 )
             },
         )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Spacer(Modifier.size(48.dp))
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
             enabled = connected,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.Rounded.KeyboardArrowUp,
@@ -279,13 +280,10 @@ private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
                 )
             },
         )
-        Spacer(Modifier.size(48.dp))
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
             enabled = connected,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
@@ -296,7 +294,7 @@ private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
             enabled = connected,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.Rounded.KeyboardArrowDown,
@@ -307,7 +305,7 @@ private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
             enabled = connected,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -317,6 +315,7 @@ private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
         )
     }
 }
+
 
 private fun handleGridKey(
     key: String,
