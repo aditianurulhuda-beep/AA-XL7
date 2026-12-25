@@ -34,7 +34,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 | `git worktree cleanup [--all] [<path>] [--apply]` | Bersihkan worktree setelah merge (default dry-run). `--all` juga menghapus branch lokal yang PR-nya sudah MERGED meski tidak punya worktree |
 | `git worktree link [<path>]` | Symlink `AGENTS.md` ke worktree (default: direktori saat ini) |
 | `git worktree path` | Cetak path canonical `AGENTS.md` |
-| `git push <branch> [--build\|--no-build\|--verified\|--rebase]` | Alur push gate: fetch → rebase check → build gate otomatis → push → buka/reuse PR |
+| `git push <branch> [--build\|--no-build\|--verified\|--rebase\|--no-rebase]` | Alur push gate: fetch → auto-rebase bila tertinggal (default) + resolusi konflik AI bila ada → build gate otomatis → push → buka/reuse PR |
 | `gh pr list` / `gh issue list` | Lihat PR / issue di GitHub |
 | `gh pr detail <branch\|nomor>` | Cek apakah PR sudah `MERGED` |
 | `build-verifier` | Info delegasi ke subagent build-verifier |
@@ -44,15 +44,23 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 
 ```
 1. git fetch origin
-2. Cek apakah branch tertinggal dari origin/main (potensi rebase). Jika tertinggal, rebase (manual atau --rebase) sebelum lanjut.
+2. Cek apakah branch tertinggal dari origin/main. Default: rebase otomatis (`--no-rebase` untuk mematikan). Jika rebase berhenti karena konflik, AI resolver dipanggil (`AI_CONFLICT_RESOLVER`, atau `opencode run --auto` bila tersedia) untuk menyelesaikan konflik dan `git add` file; rebase dilanjutkan. AI tidak tersedia → konflik dibiarkan untuk manual; AI gagal → rebase dibatalkan.
 3. Cek commit belum di-push (origin/<branch>..HEAD); jika tidak ada, berhenti.
-4. Build gate otomatis bila marker tidak valid (seamless): ./gradlew test, detektMain, assembleDebug; lalu tulis marker. Flag --build memaksa; --no-build/--verified mewajibkan marker valid.
-5. git push origin <branch> (batch)
+4. Build gate otomatis bila marker tidak valid (seamless): ./gradlew test, detektMain, assembleDebug; lalu tulis marker. Flag --build memaksa; --no-build/--verified mewajibkan marker valid. Jika rebase berhasil mengubah tip, marker lama otomatis tidak berlaku dan flag tersebut ditolak (harus jalankan ulang tanpa flag agar build gate jalan).
+5. git push origin <branch> (batch; tanpa force)
 6. Buka PR via gh pr create (base: main), atau reuse PR yang sudah ada
 7. Kembalikan URL PR + status
 ```
 
-Flag `--verified`/`--no-build` mewajibkan marker valid (perilaku lama). Default menjalankan build gate otomatis bila marker tidak valid. `--rebase` menjalankan rebase otomatis bila tertinggal dari origin/main.
+Flag `--verified`/`--no-build` mewajibkan marker valid (perilaku lama). Default menjalankan build gate otomatis bila marker tidak valid. Auto-rebase aktif secara default (`--rebase` eksplisit juga diterima); `--no-rebase` menonaktifkan dan error bila branch tertinggal. Jika rebase berjalan dan dipakai `--verified`/`--no-build`, script menolak karena tip berubah sehingga marker tidak valid.
+
+## Auto-rebase & resolusi konflik AI
+
+- Default: branch tertinggal dari `origin/main` di-rebase otomatis. Rebase bisa berulang per commit (`AI_REBASE_MAX_ROUNDS`, default 20).
+- Guard: working tree harus bersih; branch dengan merge commit ditolak (flattening bisa menghilangkan keputusan merge); remote `origin/main` harus ada.
+- AI resolver: `AI_CONFLICT_RESOLVER` (command + argumen, prompt sebagai argumen terakhir) atau `opencode run --auto` bila tersedia. Resolver wajib menutup marker konflik dan `git add` file; tidak boleh commit/`--continue`/`--abort`/push. Prompt menyebut branch, base, dan file konflik.
+- Hasil: AI sukses dan tidak ada file unmerged → `git rebase --continue`; AI gagal → rebase dibatalkan; AI tidak tersedia → rebase dibiarkan agar owner menyelesaikan manual (lalu `git rebase --continue` dan ulangi push).
+- Keamanan: tidak ada force-push otomatis (G-02). Jika branch sudah ada di remote dan rebase membuat history non-fast-forward, script berhenti dengan instruksi konfirmasi owner manual.
 
 ## Alur Cleanup Worktree (V-03)
 
