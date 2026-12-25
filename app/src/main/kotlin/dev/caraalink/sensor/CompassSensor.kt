@@ -23,14 +23,24 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * Pemanggil memegang start/stop (sama seperti SpeedProvider dan GyroSensor).
  */
-class CompassSensor(private val context: Context) {
+/**
+ * @param smoothingFactor low-pass factor in 0..1 (1 = no smoothing); default 0.3.
+ * @param deadbandDegrees deadband in degrees; the displayed heading is held until
+ *   the smoothed change exceeds this threshold, so small magnetometer jitter does
+ *   not move the needle. default 1.0.
+ */
+class CompassSensor(
+    private val context: Context,
+    smoothingFactor: Float = CompassFilter.DEFAULT_SMOOTHING_FACTOR,
+    deadbandDegrees: Float = CompassFilter.DEFAULT_DEADBAND_DEGREES,
+) {
 
     private val _heading = MutableStateFlow(0f)
     val heading: StateFlow<Float> = _heading.asStateFlow()
     private val _accuracy = MutableStateFlow<Int?>(null)
     /** Status akurasi sensor (konstanta `SensorManager.SENSOR_STATUS_*`), null sebelum dilaporkan. */
     val accuracy: StateFlow<Int?> = _accuracy.asStateFlow()
-    private val filter = CompassFilter()
+    private val filter = CompassFilter(smoothingFactor, deadbandDegrees)
 
     private val sensorManager: SensorManager by lazy {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager

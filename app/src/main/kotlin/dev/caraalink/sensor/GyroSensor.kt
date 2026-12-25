@@ -26,8 +26,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * Reads the phone rotation vector and exposes screen tilt in degrees.
  *
  * @param smoothingFactor low-pass factor in 0..1 (1 = no smoothing).
- * @param deadbandDegrees reserved for future noise suppression; currently unused
- *   to avoid stepping on slow tilts (see PR review).
+ * @param deadbandDegrees per-axis deadband in degrees; the displayed tilt is held
+ *   until the change in either roll or pitch exceeds this threshold, so small
+ *   jitter does not move the indicator. 0 = no deadband (every sample updates).
  */
 class GyroSensor(
     private val context: Context,
@@ -62,6 +63,10 @@ class GyroSensor(
     @Volatile
     private var smoothedTilt: Tilt? = null
 
+    /** Nilai tampilan terakhir setelah diterapkan deadband; null sebelum ada sampel. */
+    @Volatile
+    private var displayedTilt: Tilt? = null
+
     fun start() {
         if (registered) return
         val sensor = rotationVectorSensor ?: return
@@ -82,6 +87,7 @@ class GyroSensor(
     fun zero() {
         // Baseline akan diisi pada pembacaan sensor berikutnya.
         pendingZero = true
+        displayedTilt = null
     }
 
     @Volatile
@@ -98,6 +104,7 @@ class GyroSensor(
             pendingZero = false
             baselineTilt = current
             smoothedTilt = null
+            displayedTilt = null
         }
 
         val base = baselineTilt
@@ -139,15 +146,25 @@ class GyroSensor(
         val filtered = if (previous == null || smoothingFactor >= 1f) {
             tilt
         } else {
-            // Low-pass only: no per-sample deadband, so slow tilts still move.
+            // Low-pass filter: pergerakan kecil dihaluskan agar tidak gojek.
             Tilt(
                 roll = previous.roll + (tilt.roll - previous.roll) * smoothingFactor,
                 pitch = previous.pitch + (tilt.pitch - previous.pitch) * smoothingFactor,
             )
         }
         smoothedTilt = filtered
-        _tiltLr.value = filtered.roll.coerceIn(-MAX_TILT, MAX_TILT)
-        _tiltFb.value = filtered.pitch.coerceIn(-MAX_TILT, MAX_TILT)
+
+        // Deadband: tahan nilai tampilan sampai perubahan melampaui ambang,
+        // sehingga jitter kecil tidak menggerakkan indikator.
+        val prevDisplayed = displayedTilt
+        val exceedsDeadband = prevDisplayed == null || deadbandDegrees <= 0f ||
+            kotlin.math.abs(filtered.roll - prevDisplayed.roll) >= deadbandDegrees ||
+            kotlin.math.abs(filtered.pitch - prevDisplayed.pitch) >= deadbandDegrees
+        if (exceedsDeadband) {
+            displayedTilt = filtered
+            _tiltLr.value = filtered.roll.coerceIn(-MAX_TILT, MAX_TILT)
+            _tiltFb.value = filtered.pitch.coerceIn(-MAX_TILT, MAX_TILT)
+        }
     }
 
     private fun wrapDegrees(degrees: Float): Float {
@@ -167,6 +184,7 @@ class GyroSensor(
         registered = false
         pendingZero = false
         smoothedTilt = null
+        displayedTilt = null
         _tiltLr.value = 0f
         _tiltFb.value = 0f
     }
