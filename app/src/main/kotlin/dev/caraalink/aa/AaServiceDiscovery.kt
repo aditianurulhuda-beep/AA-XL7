@@ -47,6 +47,9 @@ import dev.caraalink.settings.AppSettings
  */
 object AaServiceDiscovery {
 
+    /** Brand name reported to Android Auto as make/model/display name. */
+    const val HEAD_UNIT_NAME = "AA Bridge"
+
     /** aap_protobuf/service/Service.proto field numbers. */
     fun serviceName(field: Int): String =
         SERVICE_NAMES[field] ?: "field$field"
@@ -138,7 +141,7 @@ object AaServiceDiscovery {
          */
         val widthMargin: Int = 0,
         val heightMargin: Int = 0,
-        val displayName: String = "AA Bridge",
+        val displayName: String = HEAD_UNIT_NAME,
         val driverPosition: Int = DRIVER_POSITION_LEFT,
         /** Declare only the required system sink, so AA plays media and guidance on the phone itself. */
         val phoneMediaAudio: Boolean = false,

@@ -178,12 +178,12 @@ internal object AaDiscoveryServices {
     }
 
     fun buildHeadUnitInfo(): ByteArray = AaProtobuf.Writer()
-        .string(1, "AA Bridge")   // make
+        .string(1, AaServiceDiscovery.HEAD_UNIT_NAME)   // make
         .string(2, "Universal")   // model
         .string(3, "2026")        // year
         .string(4, "caraalink")   // vehicle_id
-        .string(5, "AA Bridge")   // head_unit_make
-        .string(6, "AA Bridge")   // head_unit_model
+        .string(5, AaServiceDiscovery.HEAD_UNIT_NAME)   // head_unit_make
+        .string(6, AaServiceDiscovery.HEAD_UNIT_NAME)   // head_unit_model
         .string(7, "1")           // head_unit_software_build
         .string(8, "0.1.0")       // head_unit_software_version
         .build()
