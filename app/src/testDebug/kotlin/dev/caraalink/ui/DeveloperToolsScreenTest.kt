@@ -98,7 +98,6 @@ class DeveloperToolsScreenTest : ComposeFlowTest() {
         val destinations = mutableListOf<SettingsDestination>()
         setThemedContent {
             SettingsScreen(
-                activity = fakeActivity(),
                 onBack = {},
                 actions = SettingsScreenActions(
                     onNavigateDestination = { destinations += it },

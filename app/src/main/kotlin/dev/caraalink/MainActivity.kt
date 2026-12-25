@@ -49,7 +49,9 @@ import dev.caraalink.ui.SettingsScreenActions
 import dev.caraalink.ui.PrimaryPage
 import dev.caraalink.ui.QiblaScreen
 import dev.caraalink.ui.LaunchSourceHolder
+import dev.caraalink.ui.SettingsConnectionScreen
 import dev.caraalink.ui.SettingsScreen
+import dev.caraalink.ui.SettingsVideoScreen
 import dev.caraalink.ui.AutoCloseOnConnect
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.rememberConnection
@@ -74,10 +76,17 @@ import android.graphics.Color
 import android.os.SystemClock
 import androidx.activity.SystemBarStyle
 
-enum class Screen { SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS, QIBLA, MIRROR }
+enum class Screen {
+    SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT,
+    CHANGELOG, DEV_TOOLS, QIBLA, MIRROR,
+    SETTINGS_CONNECTION, SETTINGS_VIDEO
+}
 
 private val PRIMARY_SCREENS = setOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA, Screen.MIRROR)
-private val SETTINGS_BACK_SCREENS = setOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS)
+private val SETTINGS_BACK_SCREENS = setOf(
+    Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS,
+    Screen.SETTINGS_CONNECTION, Screen.SETTINGS_VIDEO,
+)
 
 /**
  * Where Back from [screen] lands and whether the "came from Settings"
@@ -95,9 +104,9 @@ internal data class BackContext(
 
 /**
  * Where Back from [screen] lands. [fromSettings] is true while inside a
- * Settings sub-page (Help/About/DeveloperTools) so Back returns to Settings.
- * [settingsOrigin] is the primary screen Settings was opened from, so Back
- * from Settings returns to Home, Dashboard or Qibla.
+ * Settings sub-page (Help/About/DeveloperTools/Connection/Video) so Back
+ * returns to Settings. [settingsOrigin] is the primary screen Settings was
+ * opened from, so Back from Settings returns to Home, Dashboard or Qibla.
  */
 internal fun backDestination(
     fromSettings: Boolean,
@@ -136,6 +145,8 @@ private fun settingsScreen(destination: SettingsDestination): Screen = when (des
     SettingsDestination.HELP -> Screen.HELP
     SettingsDestination.ABOUT -> Screen.ABOUT
     SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
+    SettingsDestination.CONNECTION -> Screen.SETTINGS_CONNECTION
+    SettingsDestination.VIDEO -> Screen.SETTINGS_VIDEO
 }
 
 @Composable
@@ -370,7 +381,6 @@ class MainActivity : AppCompatActivity() {
                 primaryModeActions = primaryActions,
             )
             Screen.SETTINGS -> SettingsScreen(
-                activity = activity,
                 onBack = back,
                 actions = SettingsScreenActions(
                     onNavigateDestination = { onScreenChange(settingsScreen(it), true) },
@@ -393,6 +403,11 @@ class MainActivity : AppCompatActivity() {
             )
             Screen.CHANGELOG -> ChangelogScreen(onBack = back)
             Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
+            Screen.SETTINGS_CONNECTION -> SettingsConnectionScreen(
+                activity = activity,
+                onBack = back,
+            )
+            Screen.SETTINGS_VIDEO -> SettingsVideoScreen(onBack = back)
             Screen.QIBLA -> QiblaScreen(
                 onSelectPage = { onScreenChange(primaryScreen(it), false) },
                 onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },

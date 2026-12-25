@@ -46,7 +46,6 @@ class SmokeUITest : ComposeFlowTest() {
     fun settingsScreenRendersWithoutCrashing() {
         setThemedContent {
             SettingsScreen(
-                activity = fakeActivity(),
                 onBack = {},
                 actions = SettingsScreenActions(onNavigateDestination = {}, onLanguageChange = {}),
             )

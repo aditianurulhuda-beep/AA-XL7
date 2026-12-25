@@ -28,6 +28,8 @@ object UiTags {
     const val DEV_TOOLS_SCREEN = "dev_tools_screen"
     const val SETTINGS_HELP = "settings_help"
     const val SETTINGS_ABOUT = "settings_about"
+    const val SETTINGS_CONNECTION = "settings_connection"
+    const val SETTINGS_VIDEO = "settings_video"
     const val SETTINGS_QIBLA_TOGGLE = "settings_qibla_toggle"
     const val QIBLA_SCREEN = "qibla_screen"
     const val HEAD_UNIT_DISPLAY_SCREEN = "head_unit_display_screen"
