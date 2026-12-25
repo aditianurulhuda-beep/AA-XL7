@@ -44,5 +44,15 @@
     <string name="hud_clear">Hapus</string>
     <string name="hud_enter">Enter</string>
     <string name="hud_navigation">Navigasi</string>
+    <string name="hud_reload">Muat ulang</string>
+    <string name="hud_back">Kembali</string>
+    <string name="hud_forward">Maju</string>
+    <string name="hud_tab">Tab</string>
+    <string name="hud_up">Atas</string>
+    <string name="hud_down">Bawah</string>
+    <string name="hud_left">Kiri</string>
+    <string name="hud_right">Kanan</string>
+    <string name="hud_clear_local">Hapus teks</string>
+    <string name="hud_clear_car">Bersihkan field di mobil</string>
     <string name="settings_mirror_mode_note">Berlaku setelah koneksi berikutnya.</string>
 </resources>

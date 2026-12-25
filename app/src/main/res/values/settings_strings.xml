@@ -51,5 +51,15 @@
     <string name="hud_clear">Clear</string>
     <string name="hud_enter">Enter</string>
     <string name="hud_navigation">Navigation</string>
+    <string name="hud_reload">Reload</string>
+    <string name="hud_back">Back</string>
+    <string name="hud_forward">Forward</string>
+    <string name="hud_tab">Tab</string>
+    <string name="hud_up">Up</string>
+    <string name="hud_down">Down</string>
+    <string name="hud_left">Left</string>
+    <string name="hud_right">Right</string>
+    <string name="hud_clear_local">Clear text</string>
+    <string name="hud_clear_car">Clear field on car</string>
     <string name="settings_mirror_mode_note">Applies after the next connect.</string>
 </resources>
