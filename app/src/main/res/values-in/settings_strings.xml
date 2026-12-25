@@ -38,9 +38,6 @@
     <string name="head_unit_display_remote">Tampilan head unit jarak jauh</string>
     <string name="hud_connected">Terhubung ke halaman mobil.</string>
     <string name="hud_not_running">Tidak ada halaman tampilan head unit yang berjalan. Hubungkan ke mobil dengan mode tampilan head unit aktif.</string>
-    <string name="hud_clear">Hapus</string>
-    <string name="hud_enter">Enter</string>
-    <string name="hud_navigation">Navigasi</string>
     <string name="hud_reload">Muat ulang</string>
     <string name="hud_back">Kembali</string>
     <string name="hud_forward">Maju</string>

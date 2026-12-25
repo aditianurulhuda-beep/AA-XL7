@@ -43,9 +43,6 @@
     <string name="head_unit_display_remote">Head unit display remote</string>
     <string name="hud_connected">Connected to the car page.</string>
     <string name="hud_not_running">No head unit display page is running. Connect to the car with head unit display mode on.</string>
-    <string name="hud_clear">Clear</string>
-    <string name="hud_enter">Enter</string>
-    <string name="hud_navigation">Navigation</string>
     <string name="hud_reload">Reload</string>
     <string name="hud_back">Back</string>
     <string name="hud_forward">Forward</string>
