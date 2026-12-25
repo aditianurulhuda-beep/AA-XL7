@@ -392,9 +392,11 @@ EOF
     scope="path"
   fi
 
-  require_tool "gh"
   local primary
   primary="$(primary_root)"
+  # Prune orphan folders even if gh/fetch fails later.
+  trap 'prune_orphan_worktree_folders "$primary" "$apply"' EXIT INT TERM
+  require_tool "gh"
 
   if [ "$scope" = "path" ]; then
     # Resolve path relatif ke primary, dan batasi ke primary/worktrees (G-10).
@@ -419,7 +421,7 @@ EOF
 
   local tmpdir
   tmpdir="$(mktemp -d)"
-  trap "rm -rf '$tmpdir'" EXIT INT TERM
+  trap "rm -rf '$tmpdir'; prune_orphan_worktree_folders '$primary' '$apply'" EXIT INT TERM
 
   info "Fetch $REMOTE_NAME --prune..."
   git -C "$primary" fetch "$REMOTE_NAME" --prune || err "Fetch gagal."
@@ -539,7 +541,6 @@ EOF
   if [ "$apply" = "yes" ]; then
     git -C "$primary" worktree prune
   fi
-  prune_orphan_worktree_folders "$primary" "$apply"
 
   info "=== Cleanup selesai ==="
   info "Kandidat: $candidates, dilewati: $skipped, gagal: $failures"
@@ -547,7 +548,6 @@ EOF
     info "Jalankan ulang dengan --apply untuk menghapus kandidat di atas."
   fi
 
-  trap - EXIT INT TERM
   if [ "$failures" -ne 0 ]; then
     return 1
   fi
