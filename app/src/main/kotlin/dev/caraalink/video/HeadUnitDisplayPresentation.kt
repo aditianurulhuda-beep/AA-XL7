@@ -51,6 +51,24 @@ class HeadUnitDisplayPresentation(
             "www.youtube.com",
             "youtube.com",
         )
+
+        /**
+         * Debug-only mock: builds a presentation-like object with a hidden
+         * WebView so the head unit display keyboard can be exercised without a
+         * car. Never shown on a display.
+         */
+        fun mock(context: Context, url: String): HeadUnitDisplayPresentation {
+            val wm = context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
+            val display = wm.defaultDisplay
+            val instance = HeadUnitDisplayPresentation(context, display, url)
+            instance.webView = WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                loadUrl(url)
+            }
+            current = instance
+            return instance
+        }
     }
 
     private var customView: View? = null

@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,14 +46,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import android.content.res.Configuration
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
+import dev.aditixl7.BuildConfig
 
 private const val KEY_WEIGHT_SPACE = 4f
 private const val KEYBOARD_MAX_COLUMNS = 10
@@ -68,8 +73,15 @@ fun HeadUnitDisplayScreen(
     qiblaEnabled: Boolean,
     mirrorEnabled: Boolean = false,
 ) {
+    val context = LocalContext.current
+    val mockMode = BuildConfig.DEBUG && AppSettings.mockMode(context)
+    LaunchedEffect(mockMode) {
+        if (mockMode && HeadUnitDisplayPresentation.current == null) {
+            HeadUnitDisplayPresentation.mock(context, HeadUnitDisplaySettings.mirrorUrl(context))
+        }
+    }
     val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
-    val connected = presentation != null
+    val connected = presentation != null || mockMode
 
     PrimaryPageScaffold(
         activePage = PrimaryPage.MIRROR,
