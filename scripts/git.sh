@@ -312,7 +312,7 @@ cmd_worktree_add() {
 
   local primary wt_dir
   primary="$(primary_root)"
-  wt_dir="$primary/worktrees/aa-xl7-$name"
+  wt_dir="$primary/worktrees/$name"
 
   # G-09: branch sudah dipakai di worktree lain
   if git -C "$primary" worktree list --porcelain | awk -v b="refs/heads/$branch" '
