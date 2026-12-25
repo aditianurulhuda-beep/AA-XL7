@@ -292,6 +292,17 @@ class HeadUnitDisplayPresentation(
         wv.evaluateJavascript(js, null)
     }
 
+    /** Delete the last character (or selection) in the focused field. */
+    fun backspace() {
+        val wv = webView ?: return
+        val js = "(function(){var el=document.activeElement; if(!el||el.value===undefined) return; " +
+            "var s=el.selectionStart, e=el.selectionEnd, v=el.value; " +
+            "if(s!==e){el.value=v.slice(0,s)+v.slice(e); el.selectionStart=el.selectionEnd=s;} " +
+            "else if(s>0){el.value=v.slice(0,s-1)+v.slice(s); el.selectionStart=el.selectionEnd=s-1;} " +
+            "el.dispatchEvent(new Event('input',{bubbles:true}));})();"
+        wv.evaluateJavascript(js, null)
+    }
+
     /** Send an Enter key to the focused field. */
     fun sendEnter() {
         val wv = webView ?: return

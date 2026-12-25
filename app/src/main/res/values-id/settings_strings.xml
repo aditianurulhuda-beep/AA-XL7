@@ -54,5 +54,9 @@
     <string name="hud_right">Kanan</string>
     <string name="hud_clear_local">Hapus teks</string>
     <string name="hud_clear_car">Bersihkan field di mobil</string>
+    <string name="hud_keyboard">Keyboard</string>
+    <string name="hud_space">Spasi</string>
+    <string name="hud_numbers">123</string>
+    <string name="hud_letters">ABC</string>
     <string name="settings_mirror_mode_note">Berlaku setelah koneksi berikutnya.</string>
 </resources>

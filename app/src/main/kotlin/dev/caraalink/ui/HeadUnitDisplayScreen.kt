@@ -1,7 +1,5 @@
 package dev.caraalink.ui
 
-import android.app.Activity
-import android.content.pm.ActivityInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,10 +7,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
@@ -33,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,12 +39,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
+
+private const val KEY_WEIGHT_NORMAL = 1f
+private const val KEY_WEIGHT_BACKSPACE = 1.3f
+private const val KEY_WEIGHT_WIDE = 1.6f
+private const val KEY_WEIGHT_SPACE = 4f
 
 @Composable
 fun HeadUnitDisplayScreen(
@@ -58,18 +59,6 @@ fun HeadUnitDisplayScreen(
     qiblaEnabled: Boolean,
     mirrorEnabled: Boolean = false,
 ) {
-    val context = LocalContext.current
-    val activity = context as? Activity
-    androidx.compose.runtime.DisposableEffect(activity) {
-        val previous =
-            activity?.requestedOrientation
-                ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        activity?.requestedOrientation =
-            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        onDispose { activity?.requestedOrientation = previous }
-    }
-
-    var text by rememberSaveable { mutableStateOf("") }
     val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
     val connected = presentation != null
 
@@ -96,11 +85,7 @@ fun HeadUnitDisplayScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             HeadUnitDisplayStatusRow(connected = connected)
-            HeadUnitDisplayTextBlock(
-                text = text,
-                onTextChange = { text = it },
-                connected = connected,
-            )
+            VirtualKeyboard(connected = connected)
             HeadUnitDisplayNavigation(connected = connected)
         }
     }
@@ -135,64 +120,122 @@ private fun HeadUnitDisplayStatusRow(connected: Boolean) {
 }
 
 @Composable
-private fun HeadUnitDisplayTextBlock(
-    text: String,
-    onTextChange: (String) -> Unit,
-    connected: Boolean,
-) {
+private fun VirtualKeyboard(connected: Boolean) {
+    var numbersMode by rememberSaveable { mutableStateOf(false) }
+    var shift by rememberSaveable { mutableStateOf(false) }
+
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = {
                 Text(
-                    stringResource(R.string.hud_send_text),
+                    stringResource(R.string.hud_keyboard),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             },
             supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextField(
-                        value = text,
-                        onValueChange = onTextChange,
-                        placeholder = { Text(stringResource(R.string.hud_type_here)) },
-                        singleLine = true,
-                        enabled = connected,
-                        keyboardActions = KeyboardActions(
-                            onSend = {
-                                if (text.isNotBlank()) {
-                                    HeadUnitDisplayPresentation.current?.typeText(text)
-                                    onTextChange("")
-                                }
-                            },
-                        ),
-                        keyboardOptions = KeyboardOptions(
-                            imeAction = ImeAction.Send,
-                        ),
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val rows: List<List<String>> = if (numbersMode) {
+                        listOf(
+                            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
+                            listOf("-", "/", ":", ";", "(", ")", "$", "&", "@", "\""),
+                            listOf("#", "+", "=", ".", ",", "?", "!", "'", "⌫"),
+                        )
+                    } else {
+                        listOf(
+                            listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
+                            listOf("a", "s", "d", "f", "g", "h", "j", "k", "l"),
+                            listOf("⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"),
+                        )
+                    }
+                    rows.forEach { row ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            row.forEach { key ->
+                                val weight = if (key == "⌫") KEY_WEIGHT_BACKSPACE else KEY_WEIGHT_NORMAL
+                                KeyButton(
+                                    label = key,
+                                    enabled = connected,
+                                    modifier = Modifier.weight(weight),
+                                    onClick = {
+                                        handleGridKey(key, connected, shift) { shift = it }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                HeadUnitDisplayPresentation.current?.typeText(text)
-                                onTextChange("")
+                    ) {
+                        KeyButton(
+                            label = if (numbersMode) {
+                                stringResource(R.string.hud_letters)
+                            } else {
+                                stringResource(R.string.hud_numbers)
                             },
-                            enabled = connected && text.isNotBlank(),
-                        ) { Text(stringResource(R.string.hud_send)) }
-                        OutlinedButton(
+                            enabled = connected,
+                            modifier = Modifier.weight(KEY_WEIGHT_WIDE),
+                            onClick = { numbersMode = !numbersMode },
+                        )
+                        KeyButton(
+                            label = stringResource(R.string.hud_space),
+                            enabled = connected,
+                            modifier = Modifier.weight(KEY_WEIGHT_SPACE),
+                            onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
+                        )
+                        KeyButton(
+                            label = "↵",
+                            enabled = connected,
+                            modifier = Modifier.weight(KEY_WEIGHT_WIDE),
                             onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
-                            enabled = connected,
-                        ) { Text(stringResource(R.string.hud_enter)) }
-                        OutlinedButton(
-                            onClick = { onTextChange("") },
-                            enabled = text.isNotBlank(),
-                        ) { Text(stringResource(R.string.hud_clear_local)) }
-                        OutlinedButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
-                            enabled = connected,
-                        ) { Text(stringResource(R.string.hud_clear_car)) }
+                        )
                     }
                 }
             },
+        )
+    }
+}
+
+private fun handleGridKey(
+    key: String,
+    connected: Boolean,
+    shift: Boolean,
+    setShift: (Boolean) -> Unit,
+) {
+    if (!connected) return
+    when (key) {
+        "⇧" -> setShift(!shift)
+        "⌫" -> HeadUnitDisplayPresentation.current?.backspace()
+        else -> {
+            if (key.length == 1) {
+                val c = key[0]
+                val ch = if (shift && c.isLetter()) c.uppercaseChar() else c
+                HeadUnitDisplayPresentation.current?.typeText(ch.toString())
+                if (shift && c.isLetter()) setShift(false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyButton(
+    label: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+    ) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }
@@ -251,6 +294,16 @@ private fun HeadUnitDisplayNavigation(connected: Boolean) {
                                 Icon(
                                     Icons.Rounded.Refresh,
                                     contentDescription = stringResource(R.string.hud_reload),
+                                )
+                            },
+                        )
+                        NavButton(
+                            onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
+                            enabled = connected,
+                            icon = {
+                                Text(
+                                    stringResource(R.string.hud_clear_car),
+                                    fontSize = 10.sp,
                                 )
                             },
                         )
