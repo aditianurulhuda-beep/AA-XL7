@@ -126,7 +126,7 @@ fun CompassIndicator(
                     contentDescription = stringResource(R.string.qibla_marker),
                     tint = if (
                         qiblaAligned ||
-                        (qiblaBearingDegrees != null && isQiblaAligned(headingDegrees, qiblaBearingDegrees))
+                        isQiblaAligned(headingDegrees, qiblaBearingDegrees)
                     ) {
                         Dash.success
                     } else {
