@@ -46,7 +46,7 @@ import dev.caraalink.settings.AppSettings
  */
 object AaServiceDiscovery {
 
-    /** Brand name reported to Android Auto as make/model/display name. */
+    /** Brand name reported to Android Auto as make/display name. */
     const val HEAD_UNIT_NAME = "AA Bridge"
 
     // Protobuf field numbers for the Service message (Service.proto).
@@ -76,6 +76,9 @@ object AaServiceDiscovery {
     const val DEFAULT_DENSITY = 160
     const val DEFAULT_TOUCH_WIDTH = 1920
     const val DEFAULT_TOUCH_HEIGHT = 720
+
+    /** Model name reported to Android Auto as head unit model. Separate from brand so make/model can diverge later. */
+    const val HEAD_UNIT_MODEL = "AA Bridge"
     /** aap_protobuf/service/Service.proto field numbers. */
     fun serviceName(field: Int): String =
         SERVICE_NAMES[field] ?: "field$field"
