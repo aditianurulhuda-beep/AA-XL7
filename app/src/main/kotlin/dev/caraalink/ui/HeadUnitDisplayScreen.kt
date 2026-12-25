@@ -1,57 +1,64 @@
 package dev.caraalink.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.aditixl7.R
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
 
-/**
- * Remote-control page for the head unit display WebView session. It is a
- * primary page (same level as Home, Dashboard and Qibla) so the phone can
- * drive the page running on the car's virtual display: send text, press
- * Enter, reload, and go back/forward.
- */
+private const val KEY_WEIGHT_SPACE = 4f
+private const val KEYBOARD_MAX_COLUMNS = 10
+private const val KEY_WEIGHT_WIDE = 1.6f
+private const val PORTRAIT_NAV_FIRST_ROW_COUNT = 4
+
+/** On-screen virtual keyboard that types directly into the car WebView. */
 @Composable
 fun HeadUnitDisplayScreen(
     onSelectPage: (PrimaryPage) -> Unit,
@@ -60,8 +67,8 @@ fun HeadUnitDisplayScreen(
     qiblaEnabled: Boolean,
     mirrorEnabled: Boolean = false,
 ) {
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    var text by remember { mutableStateOf("") }
+    val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
+    val connected = presentation != null
 
     PrimaryPageScaffold(
         activePage = PrimaryPage.MIRROR,
@@ -77,199 +84,324 @@ fun HeadUnitDisplayScreen(
             }
         },
     ) {
-        if (isLandscape) {
-            HeadUnitDisplayLandscape(
-                text = text,
-                onTextChange = { text = it },
-            )
-        } else {
-            HeadUnitDisplayPortrait(
-                text = text,
-                onTextChange = { text = it },
-            )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            HeadUnitDisplayStatusRow(connected = connected)
+            VirtualKeyboard(connected = connected)
         }
     }
 }
 
 @Composable
-private fun HeadUnitDisplayLandscape(
-    text: String,
-    onTextChange: (String) -> Unit,
-) {
+private fun HeadUnitDisplayStatusRow(connected: Boolean) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SectionHeader(stringResource(R.string.head_unit_display_remote))
-            val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
-            Text(
-                text = if (presentation != null) {
-                    stringResource(R.string.hud_connected)
-                } else {
-                    stringResource(R.string.hud_not_running)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = Dash.muted,
-            )
-            HeadUnitDisplayTextBlock(text, onTextChange)
-        }
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            MirrorNavigationSection()
-        }
-    }
-}
-
-@Composable
-private fun HeadUnitDisplayPortrait(
-    text: String,
-    onTextChange: (String) -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Spacer(Modifier.height(8.dp))
-
-        SectionHeader(stringResource(R.string.head_unit_display_remote))
-        val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
         Text(
-            text = if (presentation != null) {
+            text = if (connected) {
                 stringResource(R.string.hud_connected)
             } else {
                 stringResource(R.string.hud_not_running)
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = Dash.muted,
+            color = if (connected) Dash.teal else Dash.muted,
         )
-
-        HeadUnitDisplayTextBlock(text, onTextChange)
-
-        MirrorNavigationSection()
-
-        Spacer(Modifier.height(16.dp))
+        OutlinedIconButton(
+            onClick = { HeadUnitDisplayPresentation.current?.reload() },
+            enabled = connected,
+        ) {
+            Icon(
+                Icons.Rounded.Refresh,
+                contentDescription = stringResource(R.string.hud_reload),
+            )
+        }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HeadUnitDisplayTextBlock(
-    text: String,
-    onTextChange: (String) -> Unit,
+private fun VirtualKeyboard(connected: Boolean) {
+    var numbersMode by rememberSaveable { mutableStateOf(false) }
+    var shift by rememberSaveable { mutableStateOf(false) }
+    val isLandscape =
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Text(
+                    stringResource(R.string.hud_keyboard),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            supportingContent = {
+                // Deliberately disable the 48dp minimum touch target so 10 keys fit per row on a phone.
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val rows: List<List<String>> = if (numbersMode) {
+                        listOf(
+                            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
+                            listOf("-", "/", ":", ";", "(", ")", "$", "&", "@", "\""),
+                            listOf("#", "+", "=", ".", ",", "?", "!", "'", "⌫"),
+                        )
+                    } else {
+                        listOf(
+                            listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
+                            listOf("a", "s", "d", "f", "g", "h", "j", "k", "l"),
+                            listOf("⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"),
+                        )
+                    }
+                    val maxColumns = KEYBOARD_MAX_COLUMNS
+                    rows.forEach { row ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            val missing = maxColumns - row.size
+                            val sideWeight = (missing / 2f) / maxColumns
+                            if (sideWeight > 0f) {
+                                Spacer(Modifier.weight(sideWeight))
+                            }
+                            row.forEach { key ->
+                                KeyButton(
+                                    label = key,
+                                    enabled = connected,
+                                    modifier = Modifier.weight(1f / maxColumns),
+                                    onClick = {
+                                        handleGridKey(key, shift) { shift = it }
+                                    },
+                                )
+                            }
+                            if (sideWeight > 0f) {
+                                Spacer(Modifier.weight(sideWeight))
+                            }
+                        }
+                    }
+                    if (isLandscape) {
+                        LandscapeBottomRow(connected, numbersMode) { numbersMode = !numbersMode }
+                    } else {
+                        PortraitSpaceRow(connected, numbersMode) { numbersMode = !numbersMode }
+                        PortraitNavRows(connected)
+                    }
+
+                }
+                }
+            },
+        )
+    }
+}
+
+
+
+private data class NavSpec(
+    val onClick: () -> Unit,
+    val icon: @Composable () -> Unit,
+)
+
+@Composable
+private fun navSpecs(): List<NavSpec> = listOf(
+    NavSpec({ HeadUnitDisplayPresentation.current?.arrowUp() }) {
+        Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.hud_up))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.arrowLeft() }) {
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.hud_left))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.arrowDown() }) {
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.hud_down))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.arrowRight() }) {
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.hud_right))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.tab() }) {
+        Icon(painterResource(R.drawable.ic_tab), contentDescription = stringResource(R.string.hud_tab))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.goBack() }) {
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.hud_back))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.goForward() }) {
+        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = stringResource(R.string.hud_forward))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.reload() }) {
+        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.hud_reload))
+    },
+    NavSpec({ HeadUnitDisplayPresentation.current?.clearFocused() }) {
+        Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.hud_clear_car))
+    },
+)
+
+@Composable
+private fun LandscapeBottomRow(
+    connected: Boolean,
+    numbersMode: Boolean,
+    onToggleNumbers: () -> Unit,
 ) {
-    DashGroup {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = {
-                Text(stringResource(R.string.hud_send_text), style = MaterialTheme.typography.bodyLarge)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        KeyButton(
+            label = if (numbersMode) {
+                stringResource(R.string.hud_letters)
+            } else {
+                stringResource(R.string.hud_numbers)
             },
-            supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextField(
-                        value = text,
-                        onValueChange = onTextChange,
-                        placeholder = { Text(stringResource(R.string.hud_type_here)) },
-                        singleLine = true,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            HeadUnitDisplayPresentation.current?.typeText(text)
-                            onTextChange("")
-                        }) { Text(stringResource(R.string.hud_send)) }
-                        OutlinedButton(onClick = {
-                            HeadUnitDisplayPresentation.current?.clearFocused()
-                        }) {
-                            Text(stringResource(R.string.hud_clear))
-                        }
-                        OutlinedButton(onClick = { HeadUnitDisplayPresentation.current?.sendEnter() }) {
-                            Text(stringResource(R.string.hud_enter))
-                        }
-                    }
-                }
+            enabled = connected,
+            modifier = Modifier.weight(1f),
+            onClick = onToggleNumbers,
+        )
+        KeyButton(
+            label = stringResource(R.string.hud_space),
+            enabled = connected,
+            modifier = Modifier.weight(1f),
+            onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
+        )
+        navSpecs().forEach { spec ->
+            NavButton(
+                onClick = spec.onClick,
+                enabled = connected,
+                modifier = Modifier.size(40.dp),
+                icon = spec.icon,
+            )
+        }
+        KeyButton(
+            label = "↵",
+            enabled = connected,
+            modifier = Modifier.weight(1f),
+            onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
+        )
+    }
+}
+
+
+@Composable
+private fun PortraitSpaceRow(
+    connected: Boolean,
+    numbersMode: Boolean,
+    onToggleNumbers: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        KeyButton(
+            label = if (numbersMode) {
+                stringResource(R.string.hud_letters)
+            } else {
+                stringResource(R.string.hud_numbers)
             },
+            enabled = connected,
+            modifier = Modifier.weight(KEY_WEIGHT_WIDE),
+            onClick = onToggleNumbers,
+        )
+        KeyButton(
+            label = stringResource(R.string.hud_space),
+            enabled = connected,
+            modifier = Modifier.weight(KEY_WEIGHT_SPACE),
+            onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
+        )
+        KeyButton(
+            label = "↵",
+            enabled = connected,
+            modifier = Modifier.weight(KEY_WEIGHT_WIDE),
+            onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
         )
     }
 }
 
 @Composable
-private fun MirrorNavigationSection() {
-    DashGroup {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = {
-                Text(stringResource(R.string.hud_navigation), style = MaterialTheme.typography.bodyLarge)
-            },
-            supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedIconButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.goBack() },
-                            shape = CircleShape,
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                        }
-                        OutlinedIconButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.goForward() },
-                            shape = CircleShape,
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Forward")
-                        }
-                        OutlinedIconButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.tab() },
-                            shape = CircleShape,
-                        ) {
-                            Icon(painterResource(R.drawable.ic_tab), contentDescription = "Tab")
-                        }
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Spacer(Modifier.size(40.dp))
-                            OutlinedIconButton(
-                                onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
-                                shape = CircleShape,
-                            ) {
-                                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Up")
-                            }
-                            Spacer(Modifier.size(40.dp))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedIconButton(
-                                onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
-                                shape = CircleShape,
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Left")
-                            }
-                            OutlinedIconButton(
-                                onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
-                                shape = CircleShape,
-                            ) {
-                                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Down")
-                            }
-                            OutlinedIconButton(
-                                onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
-                                shape = CircleShape,
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Right")
-                            }
-                        }
-                    }
-                }
-            },
+private fun PortraitNavRows(connected: Boolean) {
+    val specs = navSpecs()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        specs.take(PORTRAIT_NAV_FIRST_ROW_COUNT).forEach { spec ->
+            NavButton(
+                onClick = spec.onClick,
+                enabled = connected,
+                modifier = Modifier.size(44.dp),
+                icon = spec.icon,
+            )
+        }
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        specs.drop(PORTRAIT_NAV_FIRST_ROW_COUNT).forEach { spec ->
+            NavButton(
+                onClick = spec.onClick,
+                enabled = connected,
+                modifier = Modifier.size(44.dp),
+                icon = spec.icon,
+            )
+        }
+    }
+}
+
+
+private fun handleGridKey(
+    key: String,
+    shift: Boolean,
+    setShift: (Boolean) -> Unit,
+) {
+    when (key) {
+        "⇧" -> setShift(!shift)
+        "⌫" -> HeadUnitDisplayPresentation.current?.backspace()
+        else -> {
+            if (key.length == 1) {
+                val c = key[0]
+                val ch = if (shift && c.isLetter()) c.uppercaseChar() else c
+                HeadUnitDisplayPresentation.current?.typeText(ch.toString())
+                if (shift && c.isLetter()) setShift(false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyButton(
+    label: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.defaultMinSize(minWidth = 0.dp, minHeight = 44.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
         )
     }
+}
+
+@Composable
+private fun NavButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+) {
+    OutlinedIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        modifier = modifier,
+    ) { icon() }
 }

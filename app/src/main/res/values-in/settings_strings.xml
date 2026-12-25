@@ -38,11 +38,18 @@
     <string name="head_unit_display_remote">Tampilan head unit jarak jauh</string>
     <string name="hud_connected">Terhubung ke halaman mobil.</string>
     <string name="hud_not_running">Tidak ada halaman tampilan head unit yang berjalan. Hubungkan ke mobil dengan mode tampilan head unit aktif.</string>
-    <string name="hud_send_text">Kirim teks ke mobil</string>
-    <string name="hud_type_here">Ketik di sini, lalu Kirim</string>
-    <string name="hud_send">Kirim</string>
-    <string name="hud_clear">Hapus</string>
-    <string name="hud_enter">Enter</string>
-    <string name="hud_navigation">Navigasi</string>
+    <string name="hud_reload">Muat ulang</string>
+    <string name="hud_back">Kembali</string>
+    <string name="hud_forward">Maju</string>
+    <string name="hud_tab">Tab</string>
+    <string name="hud_up">Atas</string>
+    <string name="hud_down">Bawah</string>
+    <string name="hud_left">Kiri</string>
+    <string name="hud_right">Kanan</string>
+    <string name="hud_clear_car">Bersihkan field di mobil</string>
+    <string name="hud_keyboard">Keyboard</string>
+    <string name="hud_space">Spasi</string>
+    <string name="hud_numbers">123</string>
+    <string name="hud_letters">ABC</string>
     <string name="settings_mirror_mode_note">Berlaku setelah koneksi berikutnya.</string>
 </resources>
