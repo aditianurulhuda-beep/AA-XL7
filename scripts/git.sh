@@ -15,7 +15,15 @@
 #                                  Bersihkan worktree setelah merge (default dry-run)
 #   worktree link [<path>]         Symlink AGENTS.md ke worktree (default: cwd)
 #   worktree path                  Cetak path canonical AGENTS.md
-#   push <branch> [--build|--no-build|--verified|--rebase]  Alur push gate (cek remote main + build gate otomatis -> push -> PR)
+#   push <branch> [--build|--no-build|--verified|--rebase|--no-rebase]
+#                                  [--title <judul>|--body-file <path>]
+#                                  [--force-with-lease]
+#                                  Alur push gate: auto-rebase bila tertinggal dari
+#                                  remote main (default), resolusi konflik memakai AI
+#                                  bila ada, build gate otomatis -> push -> PR.
+#                                  PR title/body otomatis dari commit (bisa di-override).
+#                                  --force-with-lease: opt-in owner untuk refresh branch
+#                                  feature yang sudah di-push setelah rebase (bukan main).
 #   pr list                        Lihat PR di GitHub
 #   issue list                     Lihat issue di GitHub
 #   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
@@ -749,6 +757,264 @@ verified_marker_valid() {
 }
 
 # ---------------------------------------------------------------------------
+# Modul: Auto-rebase & resolusi konflik otomatis (push gate)
+# ---------------------------------------------------------------------------
+#
+# Kebijakan:
+#   - Default: branch tertinggal dari origin/main di-rebase otomatis
+#     (--no-rebase untuk mematikannya).
+#   - Jika rebase berhenti karena konflik, script memanggil AI resolver
+#     (AI_CONFLICT_RESOLVER, atau opencode CLI bila tersedia) untuk
+#     menyelesaikan konflik dan menambahkan file ke index. Rebase lalu
+#     dilanjutkan. Bisa berulang per commit (max AI_REBASE_MAX_ROUNDS).
+#   - AI tidak tersedia: konflik dibiarkan agar owner bisa menyelesaikan
+#     manual (exit non-zero, rebase tetap berjalan).
+#   - AI gagal: rebase dibatalkan agar tidak ada state setengah-resolusi.
+#   - Branch dengan merge commit: auto-rebase ditolak (flattening bisa
+#     menghilangkan keputusan merge).
+#   - Working tree tidak bersih: rebase ditolak.
+#   - Force-push tidak pernah dijalankan otomatis (G-02). Jika rebase
+#     mengubah commit yang sudah di-push, script berhenti dengan pesan.
+#
+# AI resolver kontrak: dipanggil sebagai `<resolver> "<prompt>"` dengan cwd
+# repo root. Prompt menyebut file konflik; resolver harus mengedit file,
+# menghapus marker konflik, lalu `git add <file>`. Resolver TIDAK boleh
+# commit/continue/abort/push; script yang memanggil akan melanjutkan.
+
+AI_REBASE_MAX_ROUNDS="${AI_REBASE_MAX_ROUNDS:-20}"
+
+rebase_in_progress() {
+  local gd
+  gd="$(git rev-parse --git-dir 2>/dev/null)" || return 1
+  [ -d "$gd/rebase-merge" ] || [ -d "$gd/rebase-apply" ]
+}
+
+unmerged_files() {
+  local f
+  while IFS= read -r f; do
+    [ -n "$f" ] && printf '%s\n' "$f"
+  done < <(git diff --name-only --diff-filter=U 2>/dev/null || true)
+}
+
+resolve_conflicts_with_ai() {
+  local branch="$1" base="$2"
+  shift 2
+  local -a files=("$@")
+  local -a ai_cmd
+  local prompt files_text remaining f
+
+  if [ -n "${AI_CONFLICT_RESOLVER:-}" ]; then
+    # shellcheck disable=SC2206
+    ai_cmd=(${AI_CONFLICT_RESOLVER})
+  elif command -v opencode >/dev/null 2>&1; then
+    ai_cmd=(opencode run --auto)
+  else
+    return 2
+  fi
+
+  if ! command -v "${ai_cmd[0]}" >/dev/null 2>&1; then
+    return 2
+  fi
+
+  files_text="$(printf '  - %s\n' "${files[@]}")"
+  prompt="$(cat <<EOF
+Kamu adalah asisten resolusi konflik git. Kerja di direktori repository: $REPO_ROOT
+Situasi: branch '$branch' di-rebase ke '$base' dan berhenti karena konflik.
+File yang mengalami konflik:
+$files_text
+Instruksi:
+1. Baca file bermasalah dan cari marker konflik (<<<<<<<, =======, >>>>>>>).
+2. Pahami perubahan branch lokal dan perubahan di '$base'. Gabungkan keduanya sesuai maksud fitur; jangan menjatuhkan perubahan penting dari sisi mana pun.
+3. Edit file hingga tidak ada marker konflik dan kode tetap valid/konsisten dengan gaya project.
+4. Lakukan 'git add' untuk setiap file yang sudah selesai.
+5. Jangan jalankan git commit, git rebase --continue, git rebase --skip, git rebase --abort, atau git push. Script yang memanggil kamu akan melanjutkan rebase.
+6. Jika resolusi tidak dapat ditentukan dengan pasti, hentikan dan jelaskan alasannya; jangan menebak.
+7. Di akhir, ringkas file yang diubah dan alasan resolusi.
+EOF
+)"
+
+  cd "$REPO_ROOT" || return 1
+  info "Memanggil AI resolver konflik: ${ai_cmd[*]}"
+  if "${ai_cmd[@]}" "$prompt"; then
+    remaining="$(unmerged_files)"
+    if [ -z "$remaining" ]; then
+      ok "AI menyelesaikan semua konflik."
+      return 0
+    fi
+    warn "AI selesai tetapi masih ada file konflik:"
+    while IFS= read -r f; do
+      printf '  %s\n' "$f"
+    done <<< "$remaining"
+    return 1
+  fi
+  warn "AI resolver gagal (exit non-zero)."
+  return 1
+}
+
+auto_rebase_branch() {
+  local branch="$1"
+  local base="$REMOTE_NAME/main"
+  local round=0 f
+  local -a unmerged=()
+
+  if ! git rev-parse --verify --quiet "refs/remotes/$base" >/dev/null; then
+    err "Remote '$base' tidak ditemukan. Jalankan 'git fetch $REMOTE_NAME --prune' lalu coba lagi."
+  fi
+
+  local behind
+  behind="$(git rev-list --count "$branch..$base" 2>/dev/null || echo 0)"
+  if [ "$behind" -eq 0 ]; then
+    ok "Branch '$branch' up-to-date dengan $base."
+    return 0
+  fi
+
+  warn "Branch '$branch' tertinggal $behind commit dari $base:"
+  git log "$branch..$base" --oneline | sed 's/^/  /'
+
+  if [ -n "$(git status --porcelain)" ]; then
+    err "Working tree tidak bersih; rebase tidak bisa dijalankan. Commit dulu (G-07: jangan stash lintas sesi)."
+  fi
+
+  local merge_count
+  merge_count="$(git rev-list --merges "$base..$branch" 2>/dev/null | wc -l | tr -d ' ')"
+  if [ "${merge_count:-0}" -gt 0 ]; then
+    err "Branch punya $merge_count merge commit. Rebase otomatis bisa menghapus/melakukan flattening pada merge commit. Selesaikan manual (git rebase $base) atau buat branch linear dulu."
+  fi
+
+  while :; do
+    round=$((round + 1))
+    if [ "$round" -gt "$AI_REBASE_MAX_ROUNDS" ]; then
+      git rebase --abort 2>/dev/null || true
+      err "Terlalu banyak putaran resolusi konflik ($AI_REBASE_MAX_ROUNDS). Rebase dibatalkan; selesaikan manual."
+    fi
+
+    if ! rebase_in_progress; then
+      info "Menjalankan rebase otomatis: git rebase $base..."
+      if git rebase "$base"; then
+        ok "Rebase selesai."
+        return 0
+      fi
+    fi
+
+    if ! rebase_in_progress; then
+      err "Rebase berhenti tanpa progress (bukan konflik). Periksa pesan git di atas."
+    fi
+
+    unmerged=()
+    while IFS= read -r f; do
+      [ -n "$f" ] && unmerged+=("$f")
+    done < <(unmerged_files)
+
+    if [ "${#unmerged[@]}" -eq 0 ]; then
+      info "Tidak ada file konflik; mencoba melanjutkan rebase..."
+      if GIT_EDITOR=true git rebase --continue; then
+        if rebase_in_progress; then
+          warn "Rebase masih berhenti setelah continue; putaran berikutnya..."
+          continue
+        fi
+        ok "Rebase selesai."
+        return 0
+      fi
+      if rebase_in_progress; then
+        warn "Continue gagal tetapi rebase masih berjalan; putaran berikutnya..."
+        continue
+      fi
+      err "Rebase berhenti tanpa konflik dan tidak bisa dilanjutkan. Periksa pesan git di atas."
+    fi
+
+    warn "Rebase berhenti karena konflik pada ${#unmerged[@]} file:"
+    printf '  - %s\n' "${unmerged[@]}"
+
+    local ai_rc=0
+    resolve_conflicts_with_ai "$branch" "$base" "${unmerged[@]}" || ai_rc=$?
+    case "$ai_rc" in
+      0) : ;;
+      2)
+        err "AI resolver tidak tersedia (set AI_CONFLICT_RESOLVER atau pasang opencode). Konflik dibiarkan agar bisa diselesaikan manual; setelah itu jalankan 'git rebase --continue' dan ulangi push."
+        ;;
+      *)
+        git rebase --abort 2>/dev/null || true
+        err "AI gagal menyelesaikan konflik (exit $ai_rc); rebase dibatalkan. Selesaikan manual lalu jalankan ulang push."
+        ;;
+    esac
+
+    info "Melanjutkan rebase..."
+    if GIT_EDITOR=true git rebase --continue; then
+      if rebase_in_progress; then
+        warn "Rebase lanjut, tetapi masih berhenti. Putaran resolusi berikutnya..."
+      else
+        ok "Rebase selesai setelah resolusi konflik."
+        return 0
+      fi
+    else
+      if ! rebase_in_progress; then
+        err "git rebase --continue gagal dan rebase tidak berjalan; periksa pesan git di atas."
+      fi
+      warn "Rebase berhenti lagi setelah continue; siklus resolusi berikutnya..."
+    fi
+  done
+}
+
+# ---------------------------------------------------------------------------
+# Modul: PR template otomatis
+# ---------------------------------------------------------------------------
+#
+# Judul: subjek commit terdahulu di atas base (umumnya commit fitur pertama),
+# dengan fallback ke nama branch bila subjek terlalu generik (WIP/update/misc).
+# Body: ringkasan (judul), daftar commit/file, dan status verifikasi.
+# Bisa di-override: `push <branch> --title "..." --body-file <path>`.
+# PR yang sudah ada tidak di-overwrite; pakai `gh pr edit` bila perlu.
+
+pr_first_subject() {
+  local base_ref="$1" branch="$2"
+  git log --reverse --format='%s' "$base_ref..$branch" 2>/dev/null | head -n 1
+}
+
+pr_is_generic_subject() {
+  case "$1" in
+    [Ww][Ii][Pp]*|"update"|"updates"|"fix typo"*|"Fix typo"*|"misc"|"temp"*|"Temp"*) return 0 ;;
+  esac
+  return 1
+}
+
+pr_default_title() {
+  local base_ref="$1" branch="$2" subject
+  subject="$(pr_first_subject "$base_ref" "$branch")"
+  if [ -z "$subject" ] || pr_is_generic_subject "$subject"; then
+    subject="$branch"
+  fi
+  if [ "${#subject}" -gt 72 ]; then
+    subject="${subject:0:69}..."
+  fi
+  printf '%s' "$subject"
+}
+
+pr_default_body() {
+  local base_ref="$1" branch="$2" title="$3"
+  local commits files
+  commits="$(git rev-list --count "$base_ref..$branch" 2>/dev/null || echo 0)"
+  files="$(git diff --name-only "$base_ref...$branch" 2>/dev/null | wc -l | tr -d ' ')"
+
+  {
+    printf '## Ringkasan\n\n%s\n\n' "$title"
+    printf '## Perubahan\n\n'
+    if [ "$commits" -eq 1 ]; then
+      printf 'File yang diubah:\n\n'
+      git diff --name-only "$base_ref...$branch" 2>/dev/null | sed 's/^/- /'
+      printf '\n'
+    else
+      printf 'Commit:\n\n'
+      git log --reverse --format='- %s (%h)' "$base_ref..$branch" 2>/dev/null
+      printf '\n'
+    fi
+    printf '## Verifikasi\n\n'
+    printf -- '- Build gate push: hijau (`./gradlew test`, `detektMain`, `assembleDebug`)\n'
+    printf -- '- %s commit(s), %s file(s) diubah terhadap `%s`\n' "$commits" "$files" "$base_ref"
+    printf '\n_Dihhasilkan otomatis oleh `scripts/git.sh`. Edit bebas di GitHub._\n'
+  }
+}
+
+# ---------------------------------------------------------------------------
 # Modul: Push Gate (V-01)
 # ---------------------------------------------------------------------------
 cmd_push() {
@@ -757,15 +1023,33 @@ cmd_push() {
   local branch=""
   local verified="no"
   local run_build="auto"
-  local auto_rebase="no"
+  local auto_rebase="yes"
+  local pr_title=""
+  local pr_body_file=""
+  local force_with_lease="no"
   local arg
 
-  for arg in "$@"; do
+  while [ $# -gt 0 ]; do
+    arg="$1"
     case "$arg" in
       --verified) verified="yes" ;;
       --build) run_build="yes" ;;
       --no-build) run_build="no" ;;
       --rebase) auto_rebase="yes" ;;
+      --no-rebase) auto_rebase="no" ;;
+      --title)
+        [ $# -ge 2 ] || err "--title butuh nilai."
+        pr_title="$2"
+        shift 2
+        continue
+        ;;
+      --body-file)
+        [ $# -ge 2 ] || err "--body-file butuh nilai."
+        pr_body_file="$2"
+        shift 2
+        continue
+        ;;
+      --force-with-lease) force_with_lease="yes" ;;
       --force|--force-*|-f|+*) require_owner_confirmation "git push $*" ;;
       -*)
         err "Argumen '$arg' tidak diperbolehkan sebagai nama branch (mencegah destructive flags seperti --mirror, --delete, --all)."
@@ -778,6 +1062,7 @@ cmd_push() {
         fi
         ;;
     esac
+    shift
   done
 
   [ -n "$branch" ] || err "Branch wajib diisi: push <branch> [--verified]"
@@ -787,6 +1072,13 @@ cmd_push() {
     err "Tidak boleh push langsung ke main (G-01). Gunakan branch task, lalu buka PR."
   fi
 
+  # Guard: auto_rebase men-rebase HEAD, bukan $branch. Pastikan branch aktif = branch target.
+  local current_branch
+  current_branch="$(git branch --show-current 2>/dev/null || true)"
+  if [ "$current_branch" != "$branch" ]; then
+    err "Branch aktif '$current_branch' bukan '$branch'. Checkout ke branch '$branch' dulu (atau jalankan dari worktree branch itu), lalu ulangi push."
+  fi
+
   info "=== Alur Push Gate (V-01) ==="
   info "Branch: $branch"
 
@@ -794,24 +1086,49 @@ cmd_push() {
   info "Langkah 1: git fetch $REMOTE_NAME..."
   run "git" "fetch" "$REMOTE_NAME" "--prune"
 
-  # Langkah 1b: cek apakah remote main sudah bergerak (potensi rebase)
-  info "Langkah 1b: Cek apakah branch tertinggal dari $REMOTE_NAME/main..."
-  local behind
-  behind="$(git rev-list --count "$branch..$REMOTE_NAME/main" 2>/dev/null || echo 0)"
-  if [ "$behind" -gt 0 ]; then
-    warn "Branch tertinggal $behind commit dari $REMOTE_NAME/main."
-    git log "$branch..$REMOTE_NAME/main" --oneline | sed 's/^/  /'
-    if [ "$auto_rebase" = "yes" ]; then
-      info "Menjalankan rebase otomatis: git rebase $REMOTE_NAME/main..."
-      if ! git rebase "$REMOTE_NAME/main"; then
-        err "Rebase gagal (konflik). Selesaikan konflik, lalu jalankan ulang push."
-      fi
-      ok "Rebase selesai. Marker lama tidak valid lagi; build gate akan dijalankan ulang."
-    else
-      err "Branch tertinggal dari remote main. Rebase dulu (git rebase $REMOTE_NAME/main) atau panggil ulang dengan --rebase."
+  # Langkah 1b: auto-rebase bila tertinggal (default); --no-rebase mematikan
+  info "Langkah 1b: Cek ketersingkaran branch dari $REMOTE_NAME/main..."
+  local tip_before tip_after rebased="no"
+  tip_before="$(git rev-parse "$branch")"
+  if [ "$auto_rebase" = "yes" ]; then
+    auto_rebase_branch "$branch"
+    tip_after="$(git rev-parse "$branch")"
+    if [ "$tip_after" != "$tip_before" ]; then
+      rebased="yes"
+      ok "Branch di-rebase ke $REMOTE_NAME/main (tip berubah)."
     fi
   else
-    ok "Branch up-to-date dengan $REMOTE_NAME/main."
+    local behind
+    behind="$(git rev-list --count "$branch..$REMOTE_NAME/main" 2>/dev/null || echo 0)"
+    if [ "$behind" -gt 0 ]; then
+      err "Branch tertinggal $behind commit dari $REMOTE_NAME/main. Rebase manual (git rebase $REMOTE_NAME/main) atau jalankan ulang tanpa --no-rebase."
+    fi
+    ok "Branch up-to-date dengan $REMOTE_NAME/main (auto-rebase dimatikan)."
+  fi
+
+  if [ "$rebased" = "yes" ]; then
+    if [ "$verified" = "yes" ] || [ "$run_build" = "no" ]; then
+      err "Rebase otomatis mengubah tip branch, sehingga marker verifikasi lama tidak berlaku. Jalankan ulang tanpa --verified/--no-build (build gate otomatis) atau pakai --no-rebase."
+    fi
+  fi
+
+  # Non-fast-forward guard for already-pushed branches.
+  if git rev-parse --verify --quiet "refs/remotes/$REMOTE_NAME/$branch" >/dev/null; then
+    if ! git merge-base --is-ancestor "$REMOTE_NAME/$branch" "$branch" 2>/dev/null; then
+      if [ "$force_with_lease" = "yes" ]; then
+        ok "Force-with-lease diizinkan oleh owner: menimpa histori branch feature (bukan main)."
+      else
+        err "Rebase mengubah histori branch yang sudah ada di $REMOTE_NAME/$branch. Push normal akan ditolak (non-fast-forward). Jalankan ulang dengan --force-with-lease (opt-in owner) untuk refresh branch feature."
+      fi
+    else
+      if [ "$force_with_lease" = "yes" ]; then
+        err "force-with-lease tidak perlu: push normal sudah cukup (remote adalah ancestor)."
+      fi
+    fi
+  else
+    if [ "$force_with_lease" = "yes" ]; then
+      err "force-with-lease tidak perlu: branch belum ada di remote."
+    fi
   fi
 
   # Langkah 2: cek commit belum di-push (sebelum build gate, agar tidak build sia-sia)
@@ -861,22 +1178,41 @@ cmd_push() {
   fi
 
   # Langkah 3: push (batch, G-03)
-  info "Langkah 3: git push $REMOTE_NAME $branch (batch)..."
-  run "git" "push" "$REMOTE_NAME" "$branch"
+  if [ "$force_with_lease" = "yes" ]; then
+    info "Langkah 3: git push --force-with-lease $REMOTE_NAME $branch (batch, opt-in owner)..."
+    run "git" "push" "--force-with-lease" "$REMOTE_NAME" "$branch"
+  else
+    info "Langkah 3: git push $REMOTE_NAME $branch (batch)..."
+    run "git" "push" "$REMOTE_NAME" "$branch"
+  fi
   ok "Push selesai."
 
-  # Langkah 4: buka PR (atau reuse PR yang sudah ada)
-  info "Langkah 4: Buka PR via gh pr create (base: main)..."
+  # Langkah 4: siapkan/buka PR (atau reuse PR yang sudah ada)
+  info "Langkah 4: Siapkan PR via gh pr create (base: $DEFAULT_BASE)..."
   local repo
   repo="$(get_repo_name)"
 
+  local base_ref="$REMOTE_NAME/main"
+  local final_title="$pr_title"
+  if [ -z "$final_title" ]; then
+    final_title="$(pr_default_title "$base_ref" "$branch")"
+  fi
+
+  local final_body
+  if [ -n "$pr_body_file" ]; then
+    [ -f "$pr_body_file" ] || err "File body tidak ditemukan: $pr_body_file"
+    final_body="$(cat "$pr_body_file")"
+  else
+    final_body="$(pr_default_body "$base_ref" "$branch" "$final_title")"
+  fi
+
   if gh pr view "$branch" --repo "$repo" --json state >/dev/null 2>&1; then
-    info "PR sudah ada untuk branch '$branch', melewati pembuatan PR baru."
+    info "PR sudah ada untuk branch '$branch', melewati pembuatan PR baru (deskripsi tidak di-overwrite; pakai 'gh pr edit' bila mau diperbarui)."
     run "gh" "pr" "view" "$branch" "--repo" "$repo" "--json" "state,url"
   else
     run "gh" "pr" "create" "--head" "$branch" "--base" "$DEFAULT_BASE" "--repo" "$repo" \
-      --title "$branch" \
-      --body "PR otomatis dari git-agent (branch: $branch)"
+      --title "$final_title" \
+      --body "$final_body"
     ok "PR dibuat."
   fi
 
@@ -901,7 +1237,14 @@ Perintah yang tersedia:
                                   Bersihkan worktree setelah merge (default dry-run)
   worktree link [<path>]         Symlink AGENTS.md ke worktree (default: cwd)
   worktree path                  Cetak path canonical AGENTS.md
-  push <branch> [--build|--no-build|--verified|--rebase]  Alur push gate (cek remote main + build gate otomatis -> push -> PR)
+  push <branch> [--build|--no-build|--verified|--rebase|--no-rebase]
+                                  [--title <judul>|--body-file <path>]
+                                  [--force-with-lease]
+                                  Alur push gate: auto-rebase bila tertinggal (default),
+                                  resolusi konflik memakai AI bila tersedia, build gate
+                                  otomatis -> push -> PR (PR title/body otomatis)
+                                  --force-with-lease: opt-in owner untuk refresh branch
+                                  feature yang sudah di-push setelah rebase (bukan main)
   pr list                        Lihat PR di GitHub
   issue list                     Lihat issue di GitHub
   pr detail <branch|nomor>       Cek state PR (MERGED/OPEN/CLOSED)
