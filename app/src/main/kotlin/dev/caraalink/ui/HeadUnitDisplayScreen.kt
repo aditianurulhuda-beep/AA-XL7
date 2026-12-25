@@ -57,6 +57,7 @@ private const val KEY_WEIGHT_SPACE = 4f
 private const val KEYBOARD_MAX_COLUMNS = 10
 private const val KEY_WEIGHT_WIDE = 1.6f
 
+/** On-screen virtual keyboard that types directly into the car WebView. */
 @Composable
 fun HeadUnitDisplayScreen(
     onSelectPage: (PrimaryPage) -> Unit,
@@ -142,6 +143,7 @@ private fun VirtualKeyboard(connected: Boolean) {
                 )
             },
             supportingContent = {
+                // Deliberately disable the 48dp minimum touch target so 10 keys fit per row on a phone.
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val rows: List<List<String>> = if (numbersMode) {
@@ -174,7 +176,7 @@ private fun VirtualKeyboard(connected: Boolean) {
                                     enabled = connected,
                                     modifier = Modifier.weight(1f / maxColumns),
                                     onClick = {
-                                        handleGridKey(key, connected, shift) { shift = it }
+                                        handleGridKey(key, shift) { shift = it }
                                     },
                                 )
                             }
@@ -459,11 +461,9 @@ private fun PortraitNavRows(connected: Boolean) {
 
 private fun handleGridKey(
     key: String,
-    connected: Boolean,
     shift: Boolean,
     setShift: (Boolean) -> Unit,
 ) {
-    if (!connected) return
     when (key) {
         "⇧" -> setShift(!shift)
         "⌫" -> HeadUnitDisplayPresentation.current?.backspace()
