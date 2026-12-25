@@ -984,7 +984,16 @@ pr_default_title() {
     subject="$branch"
   fi
   if [ "${#subject}" -gt 72 ]; then
-    subject="${subject:0:69}..."
+    # Potong di batas kata agar judul PR tidak terpotong mid-word
+    # (contoh "extract hea..." → "extract..."). Fallback ke hard cut
+    # bila subjek 69 karakter pertama tidak mengandung spasi.
+    local head="${subject:0:69}"
+    local without_last="${head% *}"
+    if [ "${#without_last}" -gt 0 ] && [ "$without_last" != "$head" ]; then
+      subject="$without_last..."
+    else
+      subject="${subject:0:69}..."
+    fi
   fi
   printf '%s' "$subject"
 }
