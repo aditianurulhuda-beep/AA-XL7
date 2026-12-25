@@ -58,6 +58,7 @@ import dev.caraalink.ui.WhatsNewDialog
 import dev.caraalink.ui.isRepeatedAttach
 import dev.caraalink.ui.permissionsGranted
 import dev.caraalink.update.ChangelogRepository
+import dev.caraalink.update.ReleaseNote
 import dev.caraalink.update.UpdateChecker
 import dev.caraalink.diagnostics.CrashMarker
 import dev.caraalink.connection.ConnectionStateHolder
@@ -135,6 +136,37 @@ private fun settingsScreen(destination: SettingsDestination): Screen = when (des
     SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
 }
 
+@Composable
+private fun rememberWhatsNewNote(activity: MainActivity, launchedByCarFlag: Boolean): ReleaseNote? {
+    return remember {
+        val seenVersion = AppSettings.changelogLastSeenVersion(activity)
+        if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
+            ChangelogRepository.current(activity)
+        } else {
+            null
+        }
+    }
+}
+
+@Composable
+private fun MainContentEffects(
+    qiblaEnabled: Boolean,
+    mirrorEnabled: Boolean,
+    screen: Screen,
+    onScreenChange: (Screen, Boolean) -> Unit,
+) {
+    LaunchedEffect(qiblaEnabled, screen) {
+        if (!qiblaEnabled && screen == Screen.QIBLA) {
+            onScreenChange(Screen.HOME, false)
+        }
+    }
+    LaunchedEffect(mirrorEnabled, screen) {
+        if (!mirrorEnabled && screen == Screen.MIRROR) {
+            onScreenChange(Screen.HOME, false)
+        }
+    }
+}
+
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
 
@@ -208,7 +240,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    @Suppress("CyclomaticComplexMethod")
     @Composable
     private fun MainContent(activity: MainActivity, firstScreen: Screen) {
         val connection = rememberConnection()
@@ -239,25 +270,8 @@ class MainActivity : AppCompatActivity() {
                 HeadUnitDisplaySettings.setMirrorMode(activity, enabled)
                 if (!enabled && settingsOrigin == Screen.MIRROR) settingsOrigin = Screen.HOME
             }
-            LaunchedEffect(qiblaEnabled, screen) {
-                if (!qiblaEnabled && screen == Screen.QIBLA) {
-                    onScreenChange(Screen.HOME, false)
-                }
-            }
-            LaunchedEffect(mirrorEnabled, screen) {
-                if (!mirrorEnabled && screen == Screen.MIRROR) {
-                    onScreenChange(Screen.HOME, false)
-                }
-            }
-            val whatsNewNote = remember {
-                val launchedByCarFlag = launchedByCar(activity.intent)
-                val seenVersion = AppSettings.changelogLastSeenVersion(activity)
-                if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
-                    ChangelogRepository.current(activity)
-                } else {
-                    null
-                }
-            }
+            MainContentEffects(qiblaEnabled, mirrorEnabled, screen, onScreenChange)
+            val whatsNewNote = rememberWhatsNewNote(activity, launchedByCar(activity.intent))
             var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewNote != null) }
             val markChangelogSeen = {
                 AppSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
