@@ -34,7 +34,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 | `git worktree cleanup [--all] [<path>] [--apply]` | Bersihkan worktree setelah merge (default dry-run). `--all` juga menghapus branch lokal yang PR-nya sudah MERGED meski tidak punya worktree |
 | `git worktree link [<path>]` | Symlink `AGENTS.md` ke worktree (default: direktori saat ini) |
 | `git worktree path` | Cetak path canonical `AGENTS.md` |
-| `git push <branch> [--build\|--no-build\|--verified\|--rebase\|--no-rebase] [--title <judul>\|--body-file <path>] [--force-with-lease]` | Alur push gate: fetch → auto-rebase bila tertinggal (default) + resolusi konflik AI bila ada → build gate otomatis → push → buka/reuse PR dengan template judul/body otomatis (bisa di-override). `--force-with-lease`: opt-in owner untuk refresh branch feature yang sudah di-push setelah rebase (bukan main). |
+| `git push <branch> [--build\|--no-build\|--verified\|--rebase\|--no-rebase] [--title <judul>\|--body-file <path>] [--force-with-lease]` | Alur push gate: fetch → auto-rebase bila tertinggal (default) + resolusi konflik AI bila ada → build gate otomatis → push → buka/reuse PR dengan template judul/body otomatis (bisa di-override). `--force-with-lease`: opt-in owner untuk refresh branch feature yang sudah di-push (bukan main). |
 | `gh pr list` / `gh issue list` | Lihat PR / issue di GitHub |
 | `gh pr detail <branch\|nomor>` | Cek apakah PR sudah `MERGED` |
 | `build-verifier` | Info delegasi ke subagent build-verifier |
@@ -53,7 +53,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 7. Kembalikan URL PR + status
 ```
 
-Flag `--verified`/`--no-build` mewajibkan marker valid (perilaku lama). Default menjalankan build gate otomatis bila marker tidak valid. Auto-rebase aktif secara default (`--rebase` eksplisit juga diterima); `--no-rebase` menonaktifkan dan error bila branch tertinggal. Jika rebase berjalan dan dipakai `--verified`/`--no-build`, script menolak karena tip berubah sehingga marker tidak valid. `--force-with-lease` adalah opt-in owner untuk refresh branch feature yang sudah di-push setelah rebase (bukan main); hanya boleh setelah rebase mengubah tip.
+Flag `--verified`/`--no-build` mewajibkan marker valid (perilaku lama). Default menjalankan build gate otomatis bila marker tidak valid. Auto-rebase aktif secara default (`--rebase` eksplisit juga diterima); `--no-rebase` menonaktifkan dan error bila branch tertinggal. Jika rebase berjalan dan dipakai `--verified`/`--no-build`, script menolak karena tip berubah sehingga marker tidak valid. `--force-with-lease` adalah opt-in owner untuk refresh branch feature yang sudah di-push (bukan main); diizinkan bila branch remote bukan ancestor dari branch lokal (rebase atau tidak), build gate tetap jalan.
 
 ## Auto-rebase & resolusi konflik AI
 
@@ -61,7 +61,7 @@ Flag `--verified`/`--no-build` mewajibkan marker valid (perilaku lama). Default 
 - Guard: working tree harus bersih; branch dengan merge commit ditolak (flattening bisa menghilangkan keputusan merge); remote `origin/main` harus ada.
 - AI resolver: `AI_CONFLICT_RESOLVER` (command + argumen, prompt sebagai argumen terakhir) atau `opencode run --auto` bila tersedia. Resolver wajib menutup marker konflik dan `git add` file; tidak boleh commit/`--continue`/`--abort`/push. Prompt menyebut branch, base, dan file konflik.
 - Hasil: AI sukses dan tidak ada file unmerged → `git rebase --continue`; AI gagal → rebase dibatalkan; AI tidak tersedia → rebase dibiarkan agar owner menyelesaikan manual (lalu `git rebase --continue` dan ulangi push).
-- Keamanan: tidak ada force-push otomatis (G-02). Jika branch sudah ada di remote dan rebase membuat history non-fast-forward, script berhenti dengan instruksi konfirmasi owner manual. `--force-with-lease` adalah opt-in owner untuk refresh branch feature yang sudah di-push setelah rebase (bukan main); hanya boleh setelah rebase mengubah tip; build gate tetap dijalankan sebelum push.
+- Keamanan: tidak ada force-push otomatis (G-02). Jika branch sudah ada di remote dan rebase membuat history non-fast-forward, script berhenti dengan instruksi konfirmasi owner manual. `--force-with-lease` adalah opt-in owner untuk refresh branch feature yang sudah di-push (bukan main); diizinkan bila branch remote bukan ancestor dari branch lokal (rebase atau tidak); build gate tetap dijalankan sebelum push.
 - Catatan: `AI_CONFLICT_RESOLVER` dipecah berdasarkan whitespace (command + argumen, tanpa quoting).
 
 ## Template PR otomatis
