@@ -84,7 +84,10 @@ fun HomeConnectedPage(
     ) {
         DashTopBar(
             activePage = PrimaryPage.DASHBOARD,
-            modes = TopBarModes(primaryModeActions.qiblaEnabled, primaryModeActions.mirrorEnabled),
+            modes = TopBarModes(
+                qiblaEnabled = primaryModeActions.qiblaEnabled,
+                mirrorEnabled = primaryModeActions.mirrorEnabled,
+            ),
             onOpenSettings = onOpenSettings,
             onSelectPage = { page ->
                 when (page) {

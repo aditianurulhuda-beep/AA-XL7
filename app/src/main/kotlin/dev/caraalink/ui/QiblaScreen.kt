@@ -223,7 +223,7 @@ fun QiblaScreen(
     PrimaryPageScaffold(
         topBar = PrimaryPageTopBar(
             activePage = PrimaryPage.QIBLA,
-            modes = TopBarModes(qiblaEnabled, mirrorEnabled),
+            modes = TopBarModes(qiblaEnabled = qiblaEnabled, mirrorEnabled = mirrorEnabled),
             onOpenSettings = onOpenSettings,
             onSelectPage = onSelectPage,
         ),

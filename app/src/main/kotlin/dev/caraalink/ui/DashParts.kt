@@ -170,7 +170,7 @@ fun Byline(modifier: Modifier = Modifier) {
 @Composable
 fun DashTopBar(
     activePage: PrimaryPage,
-    modes: TopBarModes = TopBarModes(),
+    modes: TopBarModes,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
 ) {

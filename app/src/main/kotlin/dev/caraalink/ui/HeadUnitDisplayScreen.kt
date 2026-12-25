@@ -100,7 +100,7 @@ fun HeadUnitDisplayScreen(
     PrimaryPageScaffold(
         topBar = PrimaryPageTopBar(
             activePage = PrimaryPage.MIRROR,
-            modes = TopBarModes(qiblaEnabled, mirrorEnabled),
+            modes = TopBarModes(qiblaEnabled = qiblaEnabled, mirrorEnabled = mirrorEnabled),
             onOpenSettings = onOpenSettings,
             onSelectPage = { page ->
                 when (page) {

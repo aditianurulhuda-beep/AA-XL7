@@ -63,7 +63,7 @@ data class ConnectCommand(val requested: Boolean = false, val atMs: Long = 0L)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    args: HomeScreenArgs = HomeScreenArgs(),
+    args: HomeScreenArgs,
 ) {
     val onOpenSettings = args.onOpenSettings
     val onPermissionsRevoked = args.onPermissionsRevoked
@@ -206,7 +206,10 @@ private fun HomeScreenContent(
     ) {
         DashTopBar(
             activePage = PrimaryPage.HOME,
-            modes = TopBarModes(layout.primaryModeActions.qiblaEnabled, layout.primaryModeActions.mirrorEnabled),
+            modes = TopBarModes(
+                qiblaEnabled = layout.primaryModeActions.qiblaEnabled,
+                mirrorEnabled = layout.primaryModeActions.mirrorEnabled,
+            ),
             onOpenSettings = layout.onOpenSettings,
             onSelectPage = { page ->
                 when (page) {

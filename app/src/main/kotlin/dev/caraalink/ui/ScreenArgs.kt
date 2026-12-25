@@ -2,7 +2,6 @@ package dev.caraalink.ui
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.caraalink.ui.UiTags
 
 /** Grouped flags for the top bar's mode switcher. */
 data class TopBarModes(

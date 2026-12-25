@@ -303,38 +303,33 @@ private fun ClinoReadout(
     values: ClinoReadoutValues,
     modifier: Modifier = Modifier,
 ) {
-    val tiltLr = values.tiltLr
-    val tiltFb = values.tiltFb
-    val rollColor = values.rollColor
-    val pitchColor = values.pitchColor
-    val scale = values.scale
     Row(
         modifier = modifier
-            .background(CLINO_READOUT_SCRIM, RoundedCornerShape((CLINO_READOUT_CORNER_BASE_DP * scale).dp))
+            .background(CLINO_READOUT_SCRIM, RoundedCornerShape((CLINO_READOUT_CORNER_BASE_DP * values.scale).dp))
             .padding(
-                horizontal = (CLINO_READOUT_PADDING_H_BASE_DP * scale).dp,
-                vertical = (CLINO_READOUT_PADDING_V_BASE_DP * scale).dp,
+                horizontal = (CLINO_READOUT_PADDING_H_BASE_DP * values.scale).dp,
+                vertical = (CLINO_READOUT_PADDING_V_BASE_DP * values.scale).dp,
             ),
-        horizontalArrangement = Arrangement.spacedBy((CLINO_READOUT_SPACING_BASE_DP * scale).dp),
+        horizontalArrangement = Arrangement.spacedBy((CLINO_READOUT_SPACING_BASE_DP * values.scale).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = "${stringResource(R.string.clino_roll_label)} " +
-                "${round(tiltLr).toInt()}${stringResource(R.string.clino_unit)}",
+                "${round(values.tiltLr).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = (CLINO_READOUT_FONT_BASE_SP * scale).sp,
+                fontSize = (CLINO_READOUT_FONT_BASE_SP * values.scale).sp,
             ),
-            color = rollColor,
+            color = values.rollColor,
         )
         Text(
             text = "${stringResource(R.string.clino_pitch_label)} " +
-                "${round(tiltFb).toInt()}${stringResource(R.string.clino_unit)}",
+                "${round(values.tiltFb).toInt()}${stringResource(R.string.clino_unit)}",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = (CLINO_READOUT_FONT_BASE_SP * scale).sp,
+                fontSize = (CLINO_READOUT_FONT_BASE_SP * values.scale).sp,
             ),
-            color = pitchColor,
+            color = values.pitchColor,
         )
     }
 }

@@ -26,7 +26,7 @@ import dev.caraalink.update.UpdateChecker
 fun SettingsScreen(
     activity: Activity,
     onBack: () -> Unit,
-    actions: SettingsScreenActions = SettingsScreenActions(),
+    actions: SettingsScreenActions,
 ) {
     val onNavigateDestination = actions.onNavigateDestination
     val onLanguageChange = actions.onLanguageChange
