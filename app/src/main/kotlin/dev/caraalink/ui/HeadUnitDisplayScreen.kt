@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -35,11 +38,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,7 +91,6 @@ fun HeadUnitDisplayScreen(
         ) {
             HeadUnitDisplayStatusRow(connected = connected)
             VirtualKeyboard(connected = connected)
-            HeadUnitDisplayNavigation(connected = connected)
         }
     }
 }
@@ -119,6 +123,7 @@ private fun HeadUnitDisplayStatusRow(connected: Boolean) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun VirtualKeyboard(connected: Boolean) {
     var numbersMode by rememberSaveable { mutableStateOf(false) }
@@ -134,7 +139,8 @@ private fun VirtualKeyboard(connected: Boolean) {
                 )
             },
             supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CompositionLocalProvider(LocalMinimumInteractiveComponentEnforcement provides false) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val rows: List<List<String>> = if (numbersMode) {
                         listOf(
                             listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
@@ -193,7 +199,120 @@ private fun VirtualKeyboard(connected: Boolean) {
                             onClick = { HeadUnitDisplayPresentation.current?.sendEnter() },
                         )
                     }
+                    HeadUnitDisplayNavigationBlock(connected)
                 }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun HeadUnitDisplayNavigationBlock(connected: Boolean) {
+    Text(
+        text = stringResource(R.string.hud_navigation),
+        style = MaterialTheme.typography.bodyMedium,
+        color = Dash.muted,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.goBack() },
+            enabled = connected,
+            icon = {
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.hud_back),
+                )
+            },
+        )
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.goForward() },
+            enabled = connected,
+            icon = {
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = stringResource(R.string.hud_forward),
+                )
+            },
+        )
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.tab() },
+            enabled = connected,
+            icon = {
+                Icon(
+                    painterResource(R.drawable.ic_tab),
+                    contentDescription = stringResource(R.string.hud_tab),
+                )
+            },
+        )
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.reload() },
+            enabled = connected,
+            icon = {
+                Icon(
+                    Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.hud_reload),
+                )
+            },
+        )
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
+            enabled = connected,
+            icon = {
+                Text(
+                    stringResource(R.string.hud_clear_car),
+                    fontSize = 10.sp,
+                )
+            },
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Spacer(Modifier.size(48.dp))
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
+            enabled = connected,
+            modifier = Modifier.size(48.dp),
+            icon = {
+                Icon(
+                    Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = stringResource(R.string.hud_up),
+                )
+            },
+        )
+        Spacer(Modifier.size(48.dp))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
+            enabled = connected,
+            modifier = Modifier.size(48.dp),
+            icon = {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    contentDescription = stringResource(R.string.hud_left),
+                )
+            },
+        )
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
+            enabled = connected,
+            modifier = Modifier.size(48.dp),
+            icon = {
+                Icon(
+                    Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.hud_down),
+                )
+            },
+        )
+        NavButton(
+            onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
+            enabled = connected,
+            modifier = Modifier.size(48.dp),
+            icon = {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.hud_right),
+                )
             },
         )
     }
@@ -230,136 +349,15 @@ private fun KeyButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier,
+        modifier = modifier.defaultMinSize(minWidth = 0.dp, minHeight = 32.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
     ) {
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun HeadUnitDisplayNavigation(connected: Boolean) {
-    DashGroup {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = {
-                Text(
-                    stringResource(R.string.hud_navigation),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-            supportingContent = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.goBack() },
-                            enabled = connected,
-                            icon = {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = stringResource(R.string.hud_back),
-                                )
-                            },
-                        )
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.goForward() },
-                            enabled = connected,
-                            icon = {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = stringResource(R.string.hud_forward),
-                                )
-                            },
-                        )
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.tab() },
-                            enabled = connected,
-                            icon = {
-                                Icon(
-                                    painterResource(R.drawable.ic_tab),
-                                    contentDescription = stringResource(R.string.hud_tab),
-                                )
-                            },
-                        )
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.reload() },
-                            enabled = connected,
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.Refresh,
-                                    contentDescription = stringResource(R.string.hud_reload),
-                                )
-                            },
-                        )
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
-                            enabled = connected,
-                            icon = {
-                                Text(
-                                    stringResource(R.string.hud_clear_car),
-                                    fontSize = 10.sp,
-                                )
-                            },
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Spacer(Modifier.size(48.dp))
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
-                            enabled = connected,
-                            modifier = Modifier.size(48.dp),
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.KeyboardArrowUp,
-                                    contentDescription = stringResource(R.string.hud_up),
-                                )
-                            },
-                        )
-                        Spacer(Modifier.size(48.dp))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
-                            enabled = connected,
-                            modifier = Modifier.size(48.dp),
-                            icon = {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                    contentDescription = stringResource(R.string.hud_left),
-                                )
-                            },
-                        )
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
-                            enabled = connected,
-                            modifier = Modifier.size(48.dp),
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = stringResource(R.string.hud_down),
-                                )
-                            },
-                        )
-                        NavButton(
-                            onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
-                            enabled = connected,
-                            modifier = Modifier.size(48.dp),
-                            icon = {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = stringResource(R.string.hud_right),
-                                )
-                            },
-                        )
-                    }
-                }
-            },
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
