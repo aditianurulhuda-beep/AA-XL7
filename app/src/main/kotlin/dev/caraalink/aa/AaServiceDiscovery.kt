@@ -1,4 +1,3 @@
-@file:Suppress("MagicNumber")
 
 package dev.caraalink.aa
 
@@ -50,24 +49,51 @@ object AaServiceDiscovery {
     /** Brand name reported to Android Auto as make/model/display name. */
     const val HEAD_UNIT_NAME = "AA Bridge"
 
+    // Protobuf field numbers for the Service message (Service.proto).
+    const val SERVICE_FIELD_SENSOR_SOURCE = 2
+    const val SERVICE_FIELD_MEDIA_SINK = 3
+    const val SERVICE_FIELD_INPUT_SOURCE = 4
+    const val SERVICE_FIELD_MEDIA_SOURCE = 5
+    const val SERVICE_FIELD_BLUETOOTH = 6
+    const val SERVICE_FIELD_RADIO = 7
+    const val SERVICE_FIELD_NAVIGATION_STATUS = 8
+    const val SERVICE_FIELD_MEDIA_PLAYBACK = 9
+    const val SERVICE_FIELD_PHONE_STATUS = 10
+    const val SERVICE_FIELD_MEDIA_BROWSER = 11
+    const val SERVICE_FIELD_VENDOR_EXTENSION = 12
+    const val SERVICE_FIELD_GENERIC_NOTIFICATION = 13
+    const val SERVICE_FIELD_WIFI_PROJECTION = 14
+
+    // Protobuf field numbers for ServiceDiscoveryResponse.
+    const val RESPONSE_FIELD_CHANNELS = 1
+    const val RESPONSE_FIELD_DRIVER_POSITION = 6
+    const val RESPONSE_FIELD_DISPLAY_NAME = 14
+    const val RESPONSE_FIELD_PROBE_FOR_SUPPORT = 15
+    const val RESPONSE_FIELD_CONNECTION_CONFIGURATION = 16
+    const val RESPONSE_FIELD_HEADUNIT_INFO = 17
+
+    // Defaults for Config.
+    const val DEFAULT_DENSITY = 160
+    const val DEFAULT_TOUCH_WIDTH = 1920
+    const val DEFAULT_TOUCH_HEIGHT = 720
     /** aap_protobuf/service/Service.proto field numbers. */
     fun serviceName(field: Int): String =
         SERVICE_NAMES[field] ?: "field$field"
 
     private val SERVICE_NAMES: Map<Int, String> = mapOf(
-        2 to "sensor_source",
-        3 to "media_sink",
-        4 to "input_source",
-        5 to "media_source",
-        6 to "bluetooth",
-        7 to "radio",
-        8 to "navigation_status",
-        9 to "media_playback",
-        10 to "phone_status",
-        11 to "media_browser",
-        12 to "vendor_extension",
-        13 to "generic_notification",
-        14 to "wifi_projection",
+        SERVICE_FIELD_SENSOR_SOURCE to "sensor_source",
+        SERVICE_FIELD_MEDIA_SINK to "media_sink",
+        SERVICE_FIELD_INPUT_SOURCE to "input_source",
+        SERVICE_FIELD_MEDIA_SOURCE to "media_source",
+        SERVICE_FIELD_BLUETOOTH to "bluetooth",
+        SERVICE_FIELD_RADIO to "radio",
+        SERVICE_FIELD_NAVIGATION_STATUS to "navigation_status",
+        SERVICE_FIELD_MEDIA_PLAYBACK to "media_playback",
+        SERVICE_FIELD_PHONE_STATUS to "phone_status",
+        SERVICE_FIELD_MEDIA_BROWSER to "media_browser",
+        SERVICE_FIELD_VENDOR_EXTENSION to "vendor_extension",
+        SERVICE_FIELD_GENERIC_NOTIFICATION to "generic_notification",
+        SERVICE_FIELD_WIFI_PROJECTION to "wifi_projection",
     )
 
     /**
@@ -78,6 +104,7 @@ object AaServiceDiscovery {
      * documented above but never actually implemented, so `configFromSettings`
      * could only ever pick a landscape resolution even for a portrait car.
      */
+    @Suppress("MagicNumber")
     enum class AaResolution(val protocolValue: Int, val width: Int, val height: Int) {
         R800X480(1, 800, 480),
         R1280X720(2, 1280, 720),
@@ -128,10 +155,10 @@ object AaServiceDiscovery {
         val resolution: AaResolution = AaResolution.R1920X1080,
         val frameRate: Int = FPS_30,
         /** Physical density; 160 is the AA convention for 1x layouts. */
-        val density: Int = 160,
+        val density: Int = DEFAULT_DENSITY,
         /** Touch area reported to the phone, in the head unit's own pixels. */
-        val touchWidth: Int = 1920,
-        val touchHeight: Int = 720,
+        val touchWidth: Int = DEFAULT_TOUCH_WIDTH,
+        val touchHeight: Int = DEFAULT_TOUCH_HEIGHT,
         /**
          * Pixels of the rendered video that are cropped/masked per axis.
          * AA uses these to fit a 16:9 render onto a differently-shaped panel.
@@ -386,22 +413,26 @@ object AaServiceDiscovery {
      */
     fun build(config: Config = Config()): ByteArray {
         val builder = AaProtobuf.Writer()
-            .message(1, AaDiscoveryServices.buildVideoService(config))                // channels (repeated)
-            .message(1, AaDiscoveryServices.buildAudioService(config))
-            .message(1, AaDiscoveryServices.buildInputService(config))
-            .message(1, AaDiscoveryServices.buildSensorService())
-            .message(1, AaDiscoveryServices.buildMicrophoneService())
-        AaDiscoveryServices.buildExtraServices().forEach { builder.message(1, it) }
-        return builder.message(1, AaDiscoveryServices.buildVendorService(config))
-            .int(6, config.driverPosition)           // driver_position
-            .string(14, config.displayName)          // display_name
-            .bool(15, false)                         // probe_for_support
-            .message(16, AaDiscoveryServices.buildConnectionConfig())    // connection_configuration
-            .message(17, AaDiscoveryServices.buildHeadUnitInfo())        // headunit_info
+            .message(RESPONSE_FIELD_CHANNELS, AaDiscoveryServices.buildVideoService(config)) // channels (repeated)
+            .message(RESPONSE_FIELD_CHANNELS, AaDiscoveryServices.buildAudioService(config))
+            .message(RESPONSE_FIELD_CHANNELS, AaDiscoveryServices.buildInputService(config))
+            .message(RESPONSE_FIELD_CHANNELS, AaDiscoveryServices.buildSensorService())
+            .message(RESPONSE_FIELD_CHANNELS, AaDiscoveryServices.buildMicrophoneService())
+        AaDiscoveryServices.buildExtraServices().forEach { builder.message(RESPONSE_FIELD_CHANNELS, it) }
+        return builder.message(RESPONSE_FIELD_CHANNELS, AaDiscoveryServices.buildVendorService(config))
+            .int(RESPONSE_FIELD_DRIVER_POSITION, config.driverPosition)           // driver_position
+            .string(RESPONSE_FIELD_DISPLAY_NAME, config.displayName)          // display_name
+            .bool(RESPONSE_FIELD_PROBE_FOR_SUPPORT, false)                         // probe_for_support
+            .message(
+                RESPONSE_FIELD_CONNECTION_CONFIGURATION,
+                AaDiscoveryServices.buildConnectionConfig(),
+            ) // connection_configuration
+            .message(RESPONSE_FIELD_HEADUNIT_INFO, AaDiscoveryServices.buildHeadUnitInfo()) // headunit_info
             .build()
     }
 
     /** Decode and log a discovery request body (phone -> head unit). */
+    @Suppress("MagicNumber")
     fun decodeDiscoveryRequest(body: ByteArray, logger: dev.caraalink.diagnostics.DiagnosticLogger) {
         val fields = runCatching { AaProtobuf.parse(body) }.getOrElse {
             logger.log("  could not parse discovery request: ${it.message}")
@@ -420,7 +451,7 @@ object AaServiceDiscovery {
     /** Human-readable summary for the log. */
     fun describe(config: Config = Config()): String =
         "video=${config.resolution.width}x${config.resolution.height}" +
-            "@${if (config.frameRate == FPS_60) 60 else 30}fps h264bp density=${config.density}, " +
+            "@${if (config.frameRate == FPS_60) "60" else "30"}fps h264bp density=${config.density}, " +
             "touch=${config.touchWidth}x${config.touchHeight}, name='${config.displayName}', " +
             "audio=${if (config.phoneMediaAudio) "phone" else "aa-media"}"
 }

@@ -1,17 +1,62 @@
-@file:Suppress("MagicNumber")
 
 package dev.caraalink.aa
 
 /** Per-service builders for [AaServiceDiscovery.build]; one function per advertised service. */
 internal object AaDiscoveryServices {
+
+    // Protobuf field numbers reused across service builders.
+    const val FIELD_SERVICE_ID = 1
+    const val FIELD_CODEC_RESOLUTION = 1
+    const val FIELD_FRAME_RATE = 2
+    const val FIELD_WIDTH_MARGIN = 3
+    const val FIELD_HEIGHT_MARGIN = 4
+    const val FIELD_DENSITY = 5
+    const val FIELD_VIDEO_CODEC_TYPE = 10
+    const val FIELD_AVAILABLE_TYPE = 1
+    const val FIELD_AVAILABLE_WHILE_IN_CALL = 5
+    const val FIELD_VIDEO_CONFIGS = 4
+    const val FIELD_MEDIA_SINK_SERVICE = 3
+    const val FIELD_AUDIO_CONFIG_SAMPLING_RATE = 1
+    const val FIELD_AUDIO_CONFIG_NUMBER_OF_BITS = 2
+    const val FIELD_AUDIO_CONFIG_NUMBER_OF_CHANNELS = 3
+    const val FIELD_AUDIO_TYPE = 2
+    const val FIELD_AUDIO_CONFIGS = 3
+    const val FIELD_TOUCHSCREEN_WIDTH = 1
+    const val FIELD_TOUCHSCREEN_HEIGHT = 2
+    const val FIELD_INPUT_SOURCE_TOUCHSCREEN = 2
+    const val FIELD_INPUT_SOURCE_SERVICE = 4
+    const val FIELD_SENSOR_SERVICE = 2
+    const val FIELD_SENSOR_TYPE = 1
+    const val FIELD_MICROPHONE_AUDIO_CONFIG = 2
+    const val FIELD_MICROPHONE_MEDIA_SOURCE_SERVICE = 5
+    const val FIELD_VENDOR_EXTENSION_NAME = 1
+    const val FIELD_VENDOR_EXTENSION_SERVICE = 12
+    const val FIELD_PING_CONFIGURATION = 1
+    const val FIELD_PING_TIMEOUT_MS = 1
+    const val FIELD_PING_INTERVAL_MS = 2
+    const val FIELD_PING_HIGH_LATENCY_THRESHOLD_MS = 3
+    const val FIELD_PING_TRACKED_COUNT = 4
+    const val FIELD_HEAD_UNIT_INFO_MAKE = 1
+    // Audio values.
+    const val SAMPLING_RATE_PHONE_AUDIO = 16_000
+    const val SAMPLING_RATE_CAR_AUDIO = 48_000
+    const val AUDIO_BITS = 16
+    const val AUDIO_CHANNELS_MONO = 1
+    const val AUDIO_CHANNELS_STEREO = 2
+    const val MIC_CHANNELS = 1
+    // Ping values.
+    const val PING_TIMEOUT_MS_VALUE = 3000
+    const val PING_INTERVAL_MS_VALUE = 1000
+    const val PING_HIGH_LATENCY_THRESHOLD_MS_VALUE = 200
+    const val PING_TRACKED_COUNT_VALUE = 5
     fun buildVideoService(config: AaServiceDiscovery.Config): ByteArray {
         val videoConfig = AaProtobuf.Writer()
-            .int(1, config.resolution.protocolValue) // codec_resolution
-            .int(2, config.frameRate)                // frame_rate
-            .int(3, config.widthMargin)              // width_margin
-            .int(4, config.heightMargin)             // height_margin
-            .int(5, config.density)                  // density
-            .int(10, AaServiceDiscovery.CODEC_VIDEO_H264_BP)            // video_codec_type
+            .int(FIELD_CODEC_RESOLUTION, config.resolution.protocolValue) // codec_resolution
+            .int(FIELD_FRAME_RATE, config.frameRate)                // frame_rate
+            .int(FIELD_WIDTH_MARGIN, config.widthMargin)              // width_margin
+            .int(FIELD_HEIGHT_MARGIN, config.heightMargin)             // height_margin
+            .int(FIELD_DENSITY, config.density)                  // density
+            .int(FIELD_VIDEO_CODEC_TYPE, AaServiceDiscovery.CODEC_VIDEO_H264_BP)            // video_codec_type
             .build()
 
         // openauto's VideoMediaSinkService::fillFeatures() sets available_type
@@ -19,14 +64,14 @@ internal object AaDiscoveryServices {
         // *video* sink. Our earlier MEDIA_CODEC_AUDIO_PCM there was wrong and
         // is the likely reason the phone dropped us right after discovery.
         val mediaSink = AaProtobuf.Writer()
-            .int(1, AaServiceDiscovery.CODEC_VIDEO_H264_BP)             // available_type
-            .bool(5, true)                           // available_while_in_call
-            .message(4, videoConfig)                 // video_configs (repeated)
+            .int(FIELD_AVAILABLE_TYPE, AaServiceDiscovery.CODEC_VIDEO_H264_BP)             // available_type
+            .bool(FIELD_AVAILABLE_WHILE_IN_CALL, true)                           // available_while_in_call
+            .message(FIELD_VIDEO_CONFIGS, videoConfig)                 // video_configs (repeated)
             .build()
 
         return AaProtobuf.Writer()
-            .int(1, AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO)        // id (required)
-            .message(3, mediaSink)                   // media_sink_service
+            .int(FIELD_SERVICE_ID, AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO)        // id (required)
+            .message(FIELD_MEDIA_SINK_SERVICE, mediaSink)                   // media_sink_service
             .build()
     }
 
@@ -39,14 +84,20 @@ internal object AaDiscoveryServices {
         // phoneMediaAudio: headunit-revived's loopback mode declares only SYSTEM (PCM 16 kHz mono),
         // and AA then plays media on the phone (headswap docs/aa-headunit.md section 3.2).
         val audioConfig = AaProtobuf.Writer()
-            .int(1, if (config.phoneMediaAudio) 16_000 else 48_000)   // sampling_rate
-            .int(2, 16)                                                // number_of_bits
-            .int(3, if (config.phoneMediaAudio) 1 else 2)              // number_of_channels
+            .int(
+                FIELD_AUDIO_CONFIG_SAMPLING_RATE,
+                if (config.phoneMediaAudio) SAMPLING_RATE_PHONE_AUDIO else SAMPLING_RATE_CAR_AUDIO,
+            ) // sampling_rate
+            .int(FIELD_AUDIO_CONFIG_NUMBER_OF_BITS, AUDIO_BITS) // number_of_bits
+            .int(
+                FIELD_AUDIO_CONFIG_NUMBER_OF_CHANNELS,
+                if (config.phoneMediaAudio) AUDIO_CHANNELS_MONO else AUDIO_CHANNELS_STEREO,
+            ) // number_of_channels
             .build()
 
         val audioSink = AaProtobuf.Writer()
             .int(
-                1, // available_type
+                FIELD_AVAILABLE_TYPE, // available_type
                 if (config.phoneMediaAudio) {
                     AaServiceDiscovery.CODEC_AUDIO_PCM
                 } else {
@@ -54,35 +105,35 @@ internal object AaDiscoveryServices {
                 },
             )
             .int(
-                2, // audio_type
+                FIELD_AUDIO_TYPE, // audio_type
                 if (config.phoneMediaAudio) {
                     AaServiceDiscovery.AUDIO_STREAM_SYSTEM
                 } else {
                     AaServiceDiscovery.AUDIO_STREAM_MEDIA
                 },
             )
-            .message(3, audioConfig)       // audio_configs (repeated)
+            .message(FIELD_AUDIO_CONFIGS, audioConfig)       // audio_configs (repeated)
             .build()
 
         return AaProtobuf.Writer()
-            .int(1, AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO)
-            .message(3, audioSink)         // media_sink_service
+            .int(FIELD_SERVICE_ID, AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO)
+            .message(FIELD_MEDIA_SINK_SERVICE, audioSink)         // media_sink_service
             .build()
     }
 
     fun buildInputService(config: AaServiceDiscovery.Config): ByteArray {
         val touchscreen = AaProtobuf.Writer()
-            .int(1, config.touchWidth)
-            .int(2, config.touchHeight)
+            .int(FIELD_TOUCHSCREEN_WIDTH, config.touchWidth)
+            .int(FIELD_TOUCHSCREEN_HEIGHT, config.touchHeight)
             .build()
 
         val inputSource = AaProtobuf.Writer()
-            .message(2, touchscreen)                 // touchscreen (repeated)
+            .message(FIELD_INPUT_SOURCE_TOUCHSCREEN, touchscreen)                 // touchscreen (repeated)
             .build()
 
         return AaProtobuf.Writer()
-            .int(1, AaServiceDiscovery.CHANNEL_INPUT_SOURCE)            // id (required)
-            .message(4, inputSource)                 // input_source_service
+            .int(FIELD_SERVICE_ID, AaServiceDiscovery.CHANNEL_INPUT_SOURCE)            // id (required)
+            .message(FIELD_INPUT_SOURCE_SERVICE, inputSource)                 // input_source_service
             .build()
     }
 
@@ -93,13 +144,24 @@ internal object AaDiscoveryServices {
         // byte-for-byte rather than left empty, since it's cheap and this is a
         // known-good reference.
         return AaProtobuf.Writer()
-            .int(1, AaServiceDiscovery.CHANNEL_SENSOR)
+            .int(FIELD_SERVICE_ID, AaServiceDiscovery.CHANNEL_SENSOR)
             .message(
-                2,
+                FIELD_SENSOR_SERVICE,
                 AaProtobuf.Writer()
-                    .message(1, AaProtobuf.Writer().int(1, AaServiceDiscovery.SENSOR_DRIVING_STATUS_DATA).build())
-                    .message(1, AaProtobuf.Writer().int(1, AaServiceDiscovery.SENSOR_LOCATION).build())
-                    .message(1, AaProtobuf.Writer().int(1, AaServiceDiscovery.SENSOR_NIGHT_MODE).build())
+                    .message(
+                        FIELD_SENSOR_TYPE,
+                        AaProtobuf.Writer()
+                            .int(FIELD_SENSOR_TYPE, AaServiceDiscovery.SENSOR_DRIVING_STATUS_DATA)
+                            .build(),
+                    )
+                    .message(
+                        FIELD_SENSOR_TYPE,
+                        AaProtobuf.Writer().int(FIELD_SENSOR_TYPE, AaServiceDiscovery.SENSOR_LOCATION).build(),
+                    )
+                    .message(
+                        FIELD_SENSOR_TYPE,
+                        AaProtobuf.Writer().int(FIELD_SENSOR_TYPE, AaServiceDiscovery.SENSOR_NIGHT_MODE).build(),
+                    )
                     .build(),
             )
             .build()
@@ -115,17 +177,17 @@ internal object AaDiscoveryServices {
         // immediately before the phone disconnected. 16 kHz/16-bit/mono is the
         // standard AA mic format (aasdk/openauto default input config).
         val micAudioConfig = AaProtobuf.Writer()
-            .int(1, 16_000)   // sampling_rate
-            .int(2, 16)       // number_of_bits
-            .int(3, 1)        // number_of_channels
+            .int(FIELD_AUDIO_CONFIG_SAMPLING_RATE, SAMPLING_RATE_PHONE_AUDIO)   // sampling_rate
+            .int(FIELD_AUDIO_CONFIG_NUMBER_OF_BITS, AUDIO_BITS)       // number_of_bits
+            .int(FIELD_AUDIO_CONFIG_NUMBER_OF_CHANNELS, MIC_CHANNELS)        // number_of_channels
             .build()
         val micService = AaProtobuf.Writer()
-            .int(1, AaServiceDiscovery.CODEC_AUDIO_PCM)      // available_type
-            .message(2, micAudioConfig)   // audio_config
+            .int(FIELD_AVAILABLE_TYPE, AaServiceDiscovery.CODEC_AUDIO_PCM)      // available_type
+            .message(FIELD_MICROPHONE_AUDIO_CONFIG, micAudioConfig)   // audio_config
             .build()
         return AaProtobuf.Writer()
-            .int(1, AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE)
-            .message(5, micService)       // media_source_service
+            .int(FIELD_SERVICE_ID, AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE)
+            .message(FIELD_MICROPHONE_MEDIA_SOURCE_SERVICE, micService)       // media_source_service
             .build()
     }
 
@@ -135,15 +197,20 @@ internal object AaDiscoveryServices {
         // navigation_status (required interval + cluster type) -- nothing to
         // guess about those yet.
         val extraServiceDefinitions = listOf(
-            AaServiceDiscovery.CHANNEL_MEDIA_PLAYBACK_STATUS to 9,   // media_playback_service
-            AaServiceDiscovery.CHANNEL_PHONE_STATUS to 10,           // phone_status_service
-            AaServiceDiscovery.CHANNEL_MEDIA_BROWSER to 11,          // media_browser_service
-            AaServiceDiscovery.CHANNEL_GENERIC_NOTIFICATION to 13,   // generic_notification_service
-            AaServiceDiscovery.CHANNEL_WIFI_PROJECTION to 14,        // wifi_projection_service
+            AaServiceDiscovery.CHANNEL_MEDIA_PLAYBACK_STATUS to
+                AaServiceDiscovery.SERVICE_FIELD_MEDIA_PLAYBACK, // media_playback_service
+            AaServiceDiscovery.CHANNEL_PHONE_STATUS to
+                AaServiceDiscovery.SERVICE_FIELD_PHONE_STATUS, // phone_status_service
+            AaServiceDiscovery.CHANNEL_MEDIA_BROWSER to
+                AaServiceDiscovery.SERVICE_FIELD_MEDIA_BROWSER, // media_browser_service
+            AaServiceDiscovery.CHANNEL_GENERIC_NOTIFICATION to
+                AaServiceDiscovery.SERVICE_FIELD_GENERIC_NOTIFICATION, // generic_notification_service
+            AaServiceDiscovery.CHANNEL_WIFI_PROJECTION to
+                AaServiceDiscovery.SERVICE_FIELD_WIFI_PROJECTION, // wifi_projection_service
         )
         return extraServiceDefinitions.map { (channel, field) ->
             AaProtobuf.Writer()
-                .int(1, channel)
+                .int(FIELD_SERVICE_ID, channel)
                 .message(field, ByteArray(0))
                 .build()
         }
@@ -151,12 +218,12 @@ internal object AaDiscoveryServices {
 
     fun buildVendorService(config: AaServiceDiscovery.Config): ByteArray {
         val vendorExtension = AaProtobuf.Writer()
-            .string(1, config.displayName)   // VendorExtensionService.name (required)
+            .string(FIELD_VENDOR_EXTENSION_NAME, config.displayName)   // VendorExtensionService.name (required)
             .build()
 
         return AaProtobuf.Writer()
-            .int(1, AaServiceDiscovery.CHANNEL_VENDOR_EXTENSION)
-            .message(12, vendorExtension)
+            .int(FIELD_SERVICE_ID, AaServiceDiscovery.CHANNEL_VENDOR_EXTENSION)
+            .message(FIELD_VENDOR_EXTENSION_SERVICE, vendorExtension)
             .build()
     }
 
@@ -167,16 +234,20 @@ internal object AaDiscoveryServices {
         // high-latency threshold=200ms. The phone appears to need this block;
         // without it our earlier 46-byte response was rejected with an EOF.
         val ping = AaProtobuf.Writer()
-            .int(1, 3000)   // timeout_ms
-            .int(2, 1000)   // interval_ms
-            .int(3, 200)    // high_latency_threshold_ms
-            .int(4, 5)      // tracked_ping_count
+            .int(FIELD_PING_TIMEOUT_MS, PING_TIMEOUT_MS_VALUE)   // timeout_ms
+            .int(FIELD_PING_INTERVAL_MS, PING_INTERVAL_MS_VALUE)   // interval_ms
+            .int(
+                FIELD_PING_HIGH_LATENCY_THRESHOLD_MS,
+                PING_HIGH_LATENCY_THRESHOLD_MS_VALUE,
+            ) // high_latency_threshold_ms
+            .int(FIELD_PING_TRACKED_COUNT, PING_TRACKED_COUNT_VALUE)      // tracked_ping_count
             .build()
         return AaProtobuf.Writer()
-            .message(1, ping) // ping_configuration
+            .message(FIELD_PING_CONFIGURATION, ping) // ping_configuration
             .build()
     }
 
+    @Suppress("MagicNumber")
     fun buildHeadUnitInfo(): ByteArray = AaProtobuf.Writer()
         .string(1, AaServiceDiscovery.HEAD_UNIT_NAME)   // make
         .string(2, "Universal")   // model
