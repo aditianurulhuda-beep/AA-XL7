@@ -56,7 +56,18 @@ class ChangelogRepositoryTest {
         // The bundled asset's first entry is the current release (debug
         // builds carry a "-debug" versionNameSuffix; strip it so this
         // also catches a version bump without a changelog entry).
-        assertEquals(BuildConfig.VERSION_NAME.removeSuffix("-debug"), notes.first().version)
+        assertEquals(
+            "Bundled changelog first version must match app versionName (bump version or add changelog entry)",
+            BuildConfig.VERSION_NAME.removeSuffix("-debug"),
+            notes.first().version,
+        )
         assertTrue(notes.first().notes.isNotBlank())
+    }
+
+    @Test
+    fun bundledChangelogHasNoDuplicateVersions() {
+        val notes = ChangelogRepository.loadAll(RuntimeEnvironment.getApplication())
+        val versions = notes.map { it.version }
+        assertEquals(versions.size, versions.distinct().size)
     }
 }

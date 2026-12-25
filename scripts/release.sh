@@ -14,11 +14,21 @@ if [ -n "$(git status --porcelain)" ]; then echo "Working tree is dirty — comm
 if [ "$(git branch --show-current)" != "main" ]; then echo "Releases are cut from main."; exit 1; fi
 if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then echo "Tag v$VERSION already exists."; exit 1; fi
 # Ensure changelog entry exists; if missing, ask an agent to add it.
-if ! grep -q "\"version\":\"$VERSION\"" app/src/main/assets/changelog.json; then
+# Guard against duplicate entries for the same version (idempotency).
+_dup_count() { grep -oE "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json | wc -l | tr -d ' '; }
+if [ "$(_dup_count)" -gt 1 ]; then
+  echo "changelog.json has duplicate entries for $VERSION. Aborting." >&2
+  exit 1
+fi
+if ! grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json; then
   echo "changelog.json missing entry for $VERSION — invoking agent to add it."
-  opencode run --auto "Add a changelog entry for version $VERSION to app/src/main/assets/changelog.json based on commits since the previous tag. Use English only. Keep JSON valid."
-  if ! grep -q "\"version\":\"$VERSION\"" app/src/main/assets/changelog.json; then
+  opencode run --auto "Add a changelog entry for version $VERSION to app/src/main/assets/changelog.json based on commits since the previous tag. Use English only. Keep JSON valid and keep the existing compact single-line format (no spaces after colons/commas)."
+  if ! grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json; then
     echo "Agent did not add changelog entry. Aborting."; exit 1
+  fi
+  if [ "$(_dup_count)" -gt 1 ]; then
+    echo "Agent created duplicate changelog entries for $VERSION. Aborting." >&2
+    exit 1
   fi
 fi
 
@@ -27,6 +37,15 @@ NEWCODE=$((CODE + 1))
 sed -i.bak -E "s/versionCode = [0-9]+/versionCode = $NEWCODE/" app/build.gradle.kts
 sed -i.bak -E "s/versionName = \"[^\"]+\"/versionName = \"$VERSION\"/" app/build.gradle.kts
 rm -f app/build.gradle.kts.bak
+# Verify the bump actually landed (sed can silently no-op on unexpected formatting).
+if ! grep -Eq "versionName[[:space:]]*=[[:space:]]*\"$VERSION\"" app/build.gradle.kts; then
+  echo "Version bump failed: versionName is not $VERSION. Aborting." >&2
+  exit 1
+fi
+if ! grep -Eq "versionCode[[:space:]]*=[[:space:]]*[0-9]+" app/build.gradle.kts; then
+  echo "Version bump failed: versionCode missing. Aborting." >&2
+  exit 1
+fi
 git add app/build.gradle.kts app/src/main/assets/changelog.json
 git commit -m "chore(release): bump version to $VERSION (code $NEWCODE)"
 git tag "v$VERSION"
