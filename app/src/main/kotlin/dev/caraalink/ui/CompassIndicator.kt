@@ -163,7 +163,7 @@ private fun CompassLabels(
             val diff = kotlin.math.abs(
                 ((point.degrees - markerAngle + HALF_TURN_DEGREES) % FULL_TURN_DEGREES) - HALF_TURN_DEGREES,
             )
-            if (diff < COMPASS_LABEL_SKIP_THRESHOLD_DEGREES) continue
+            if (diff < COMPASS_LABEL_HIDE_NEAR_QIBLA_DEGREES) continue
         }
         val radians = Math.toRadians((point.degrees - NORTH_OFFSET_DEGREES - headingDegrees).toDouble())
         val x = labelRadius * cos(radians).toFloat() + labelShiftX
@@ -198,7 +198,7 @@ private const val COMPASS_POINT_STEP_FULL_DEGREES = 45f
 private const val COMPASS_POINT_STEP_SIMPLE_DEGREES = 90f
 private const val HALF_TURN_DEGREES = 180f
 private const val FULL_TURN_DEGREES = 360f
-private const val COMPASS_LABEL_SKIP_THRESHOLD_DEGREES = 45f
+private const val COMPASS_LABEL_HIDE_NEAR_QIBLA_DEGREES = 45f
 private const val QIBLA_MARKER_SIZE_RATIO = 0.16f
 private const val QIBLA_MARKER_COLOR_VALUE = 0xFFFFD54FL
 private val QIBLA_MARKER_COLOR = Color(QIBLA_MARKER_COLOR_VALUE)
