@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -160,6 +161,9 @@ private fun VirtualKeyboard(connected: Boolean) {
                             listOf("⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"),
                         )
                     }
+                    val punctuationRow = listOf(
+                        ".", ",", "?", "!", "'", "\"", ":", ";", "(", ")",
+                    )
                     val maxColumns = KEYBOARD_MAX_COLUMNS
                     rows.forEach { row ->
                         Row(
@@ -173,7 +177,8 @@ private fun VirtualKeyboard(connected: Boolean) {
                             }
                             row.forEach { key ->
                                 KeyButton(
-                                    label = key,
+                                    label = displayKeyLabel(key, shift, numbersMode),
+                                    highlighted = key == "⇧" && shift,
                                     enabled = connected,
                                     modifier = Modifier.weight(1f / maxColumns),
                                     onClick = {
@@ -184,6 +189,22 @@ private fun VirtualKeyboard(connected: Boolean) {
                             if (sideWeight > 0f) {
                                 Spacer(Modifier.weight(sideWeight))
                             }
+                        }
+                    }
+                    // Extra punctuation row, available in both modes.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        punctuationRow.forEach { key ->
+                            KeyButton(
+                                label = key,
+                                enabled = connected,
+                                modifier = Modifier.weight(1f / maxColumns),
+                                onClick = {
+                                    handleGridKey(key, shift) { shift = it }
+                                },
+                            )
                         }
                     }
                     if (isLandscape) {
@@ -349,6 +370,13 @@ private fun PortraitNavRows(connected: Boolean) {
 }
 
 
+private fun displayKeyLabel(key: String, shift: Boolean, numbersMode: Boolean): String =
+    if (numbersMode || !shift || key.length != 1) key
+    else {
+        val c = key[0]
+        if (c.isLowerCase()) c.uppercaseChar().toString() else key
+    }
+
 private fun handleGridKey(
     key: String,
     shift: Boolean,
@@ -373,6 +401,7 @@ private fun KeyButton(
     label: String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
     onClick: () -> Unit,
 ) {
     Button(
@@ -380,6 +409,14 @@ private fun KeyButton(
         enabled = enabled,
         modifier = modifier.defaultMinSize(minWidth = 0.dp, minHeight = 44.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+        colors = if (highlighted) {
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        } else {
+            ButtonDefaults.buttonColors()
+        },
     ) {
         Text(
             text = label,
