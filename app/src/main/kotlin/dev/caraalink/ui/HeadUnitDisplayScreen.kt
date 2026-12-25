@@ -159,7 +159,7 @@ private fun VirtualKeyboard(connected: Boolean) {
             supportingContent = {
                 // Deliberately disable the 48dp minimum touch target so 10 keys fit per row on a phone.
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                    Column(verticalArrangement = Arrangement.spacedBy(if (isLandscape) 0.dp else 2.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(if (isLandscape) 1.dp else 2.dp)) {
                     val rows: List<List<String>> = if (numbersMode) {
                         listOf(
                             listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
