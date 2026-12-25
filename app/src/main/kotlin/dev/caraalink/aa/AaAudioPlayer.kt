@@ -140,10 +140,9 @@ class AaAudioPlayer(
             // silently carried over and routed preview audio wrong too.
             // Always force the phone's own speaker in preview instead.
             val am = context.getSystemService(AudioManager::class.java)
-            val speaker = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                ?.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-            val previewOutputs = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                ?.joinToString { "${it.type}:${it.productName}" } ?: "none"
+            val previewDevices = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            val speaker = previewDevices?.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            val previewOutputs = previewDevices?.joinToString { it.label() } ?: "none"
             logger.log("AA audio (preview): output devices = $previewOutputs")
             if (speaker != null) {
                 runCatching { track.preferredDevice = speaker }
@@ -165,12 +164,13 @@ class AaAudioPlayer(
             // routing and going silent, even with the car paired over BT).
             val am = context.getSystemService(AudioManager::class.java)
             val devices = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            val realOutputs = devices?.joinToString { "${it.type}:${it.productName}" } ?: "none"
+            val route = AppSettings.aaAudioRoute(context)
+            val realOutputs = devices?.joinToString { it.label() } ?: "none"
             logger.log(
-                "AA audio (real): route setting = ${AppSettings.aaAudioRoute(context)}; " +
+                "AA audio (real): route setting = $route; " +
                     "output devices = $realOutputs",
             )
-            val a2dp = if (AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.BT_PREFERRED) {
+            val a2dp = if (route == AppSettings.AaAudioRoute.BT_PREFERRED) {
                 devices?.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
             } else null
             when {

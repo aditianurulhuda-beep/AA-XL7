@@ -3,6 +3,7 @@ package dev.caraalink.video
 import android.app.Presentation
 import android.content.Context
 import android.media.AudioManager
+import dev.caraalink.aa.label
 import dev.caraalink.diagnostics.DiagnosticLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,7 +62,7 @@ class HeadUnitDisplayPresentation(
         val outputs = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
         audioLogger.log(
             "audio output devices at create: " +
-                "${outputs?.joinToString { "${it.type}:${it.productName}" } ?: "none"}",
+                "${outputs?.joinToString { it.label() } ?: "none"}",
         )
         val root = FrameLayout(getContext()).apply {
             setBackgroundColor(Color.BLACK)
