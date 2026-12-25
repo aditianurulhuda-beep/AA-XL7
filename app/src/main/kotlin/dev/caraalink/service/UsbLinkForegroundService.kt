@@ -206,7 +206,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         previousWireless: WirelessPhase?,
     ) {
         updateNotification(snapshot)
-        requestQsTileSync(snapshot)
+        statusNotifier.syncQsTile(snapshot)
 
         val (effects, newArmed) = snapshotProcessor.process(
             snapshot, previousPhase, previousWireless, usbMetricsArmed,
@@ -235,13 +235,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             TripStats.endTrip(this)
         }
     }
-
-    /**
-     * Keep the Quick Settings tile in step with the link: ask the system to
-     * re-listen (which re-renders via `QsLinkTileService.onStartListening`)
-     * whenever a tile-visible part of the snapshot changes.
-     */
-    private fun requestQsTileSync(snapshot: ConnectionSnapshot) = statusNotifier.syncQsTile(snapshot)
 
     // Shouldn't keep running (and showing a notification) indefinitely once
     // actually unplugged from the car -- 30s grace in case it's a brief
