@@ -44,9 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
@@ -139,7 +140,7 @@ private fun VirtualKeyboard(connected: Boolean) {
                 )
             },
             supportingContent = {
-                CompositionLocalProvider(LocalMinimumInteractiveComponentEnforcement provides false) {
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val rows: List<List<String>> = if (numbersMode) {
                         listOf(
@@ -217,7 +218,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.tab() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Icon(
                     painterResource(R.drawable.ic_tab),
@@ -228,7 +229,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.goBack() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowBack,
@@ -239,7 +240,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.goForward() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowForward,
@@ -250,7 +251,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.reload() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Icon(
                     Icons.Rounded.Refresh,
@@ -261,7 +262,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Text(
                     stringResource(R.string.hud_clear_car),
@@ -272,7 +273,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Icon(
                     Icons.Rounded.KeyboardArrowUp,
@@ -283,7 +284,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
@@ -294,7 +295,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Icon(
                     Icons.Rounded.KeyboardArrowDown,
@@ -305,7 +306,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
             enabled = connected,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(44.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -348,8 +349,8 @@ private fun KeyButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.defaultMinSize(minWidth = 0.dp, minHeight = 32.dp),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
+        modifier = modifier.defaultMinSize(minWidth = 0.dp, minHeight = 44.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
     ) {
         Text(
             text = label,
