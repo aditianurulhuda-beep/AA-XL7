@@ -30,7 +30,7 @@ Agent menerima perintah dalam bahasa Indonesia, dipanggil sebagai:
 | `git status` | Cek status git & branch yang aktif |
 | `git unpushed <branch>` | Lihat commit yang belum di-push (`$REMOTE_NAME/$branch..HEAD`) |
 | `git worktree list` | Daftar worktree + deteksi folder yatim di `worktrees/` |
-| `git worktree add <nama> <branch> [base]` | Buat worktree baru di `worktrees/aa-xl7-<nama>`. Salin `keystore.properties`, `aabridge-xl7-release.jks`, `local.properties` jika ada, lalu symlink `AGENTS.md` ke canonical |
+| `git worktree add <nama> <branch> [base]` | Buat worktree baru di `worktrees/<nama>`. Salin `keystore.properties`, `aabridge-xl7-release.jks`, `local.properties` jika ada, lalu symlink `AGENTS.md` ke canonical |
 | `git worktree cleanup [--all] [<path>] [--apply]` | Bersihkan worktree setelah merge (default dry-run). `--all` juga menghapus branch lokal yang PR-nya sudah MERGED meski tidak punya worktree |
 | `git worktree link [<path>]` | Symlink `AGENTS.md` ke worktree (default: direktori saat ini) |
 | `git worktree path` | Cetak path canonical `AGENTS.md` |
