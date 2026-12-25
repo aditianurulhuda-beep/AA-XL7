@@ -10,7 +10,14 @@ python3 - <<'PY'
 import json, re, sys
 with open('app/src/main/assets/changelog.json') as f:
     data = json.load(f)
-cl_ver = data[0]['version'] if isinstance(data, list) and data else None
+if not isinstance(data, list) or not data:
+    print('changelog.json must be a non-empty array.', file=sys.stderr)
+    sys.exit(1)
+versions = [str(e.get('version')) for e in data if isinstance(e, dict)]
+if len(versions) != len(set(versions)):
+    print('changelog.json contains duplicate version entries.', file=sys.stderr)
+    sys.exit(1)
+cl_ver = versions[0] if versions else None
 gradle = open('app/build.gradle.kts').read()
 m = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
 app_ver = m.group(1) if m else None

@@ -63,4 +63,11 @@ class ChangelogRepositoryTest {
         )
         assertTrue(notes.first().notes.isNotBlank())
     }
+
+    @Test
+    fun bundledChangelogHasNoDuplicateVersions() {
+        val notes = ChangelogRepository.loadAll(RuntimeEnvironment.getApplication())
+        val versions = notes.map { it.version }
+        assertEquals(versions.size, versions.distinct().size)
+    }
 }
