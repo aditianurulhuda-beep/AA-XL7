@@ -153,6 +153,7 @@ private fun VirtualKeyboard(connected: Boolean) {
                             listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
                             listOf("-", "/", ":", ";", "(", ")", "$", "&", "@", "\""),
                             listOf("#", "+", "=", ".", ",", "?", "!", "'", "⌫"),
+                            listOf("%", "^", "*", "[", "]", "{", "}", "\\", "|", "~"),
                         )
                     } else {
                         listOf(
@@ -161,9 +162,6 @@ private fun VirtualKeyboard(connected: Boolean) {
                             listOf("⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"),
                         )
                     }
-                    val punctuationRow = listOf(
-                        ".", ",", "?", "!", "'", "\"", ":", ";", "(", ")",
-                    )
                     val maxColumns = KEYBOARD_MAX_COLUMNS
                     rows.forEach { row ->
                         Row(
@@ -191,23 +189,7 @@ private fun VirtualKeyboard(connected: Boolean) {
                             }
                         }
                     }
-                    // Extra punctuation row, available in both modes.
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        punctuationRow.forEach { key ->
-                            KeyButton(
-                                label = key,
-                                enabled = connected,
-                                modifier = Modifier.weight(1f / maxColumns),
-                                onClick = {
-                                    handleGridKey(key, shift) { shift = it }
-                                },
-                            )
-                        }
-                    }
-                    if (isLandscape) {
+                                         if (isLandscape) {
                         LandscapeBottomRow(connected, numbersMode) { numbersMode = !numbersMode }
                     } else {
                         PortraitSpaceRow(connected, numbersMode) { numbersMode = !numbersMode }

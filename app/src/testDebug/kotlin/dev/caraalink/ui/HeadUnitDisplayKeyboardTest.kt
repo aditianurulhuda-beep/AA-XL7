@@ -68,8 +68,11 @@ class HeadUnitDisplayKeyboardTest {
     }
 
     @Test
-    fun `punctuation row is present`() {
+    fun `punctuation is available in number mode`() {
         setContent()
+        composeRule.onNodeWithText("123").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(".").assertExists()
+        composeRule.onNodeWithText("%").assertExists()
     }
 }
