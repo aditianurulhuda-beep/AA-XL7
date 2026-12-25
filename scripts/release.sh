@@ -12,6 +12,15 @@ VERSION="$1"
 if [ -z "$VERSION" ]; then echo "Usage: $0 <version>"; exit 1; fi
 if [ -n "$(git status --porcelain)" ]; then echo "Working tree is dirty — commit or stash first."; exit 1; fi
 if [ "$(git branch --show-current)" != "main" ]; then echo "Releases are cut from main."; exit 1; fi
+# Ensure local main is in sync with origin/main before cutting a release.
+if ! git fetch origin main >/dev/null 2>&1; then
+  echo "Could not fetch origin/main. Check network and try again." >&2
+  exit 1
+fi
+if [ "$(git rev-parse main)" != "$(git rev-parse origin/main)" ]; then
+  echo "Local main is out of sync with origin/main. Run: git fetch origin main && git merge --ff-only origin/main" >&2
+  exit 1
+fi
 if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then echo "Tag v$VERSION already exists."; exit 1; fi
 # Ensure changelog entry exists; if missing, ask an agent to add it.
 # Guard against duplicate entries for the same version (idempotency).
