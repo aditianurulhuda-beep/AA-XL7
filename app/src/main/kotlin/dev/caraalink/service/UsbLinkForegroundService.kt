@@ -141,6 +141,17 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     }
 
     /** Wireless discovery/hello/reconnect lifecycle; this service stays its Host. */
+    private val standbyArming by lazy {
+        StandbyArming(
+            this,
+            setStandbyMode = { standbyMode = it },
+            isStandbyMode = { standbyMode },
+            foregroundPolicy = foregroundPolicy,
+            standbyWatcher = standbyWatcher,
+            statusNotifier = statusNotifier,
+        )
+    }
+
     private val wirelessController: WirelessSessionController by lazy {
         WirelessSessionController(this, handler, wirelessLog, this)
     }
@@ -195,7 +206,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         previousWireless: WirelessPhase?,
     ) {
         updateNotification(snapshot)
-        requestQsTileSync(snapshot)
+        statusNotifier.syncQsTile(snapshot)
 
         val (effects, newArmed) = snapshotProcessor.process(
             snapshot, previousPhase, previousWireless, usbMetricsArmed,
@@ -224,13 +235,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             TripStats.endTrip(this)
         }
     }
-
-    /**
-     * Keep the Quick Settings tile in step with the link: ask the system to
-     * re-listen (which re-renders via `QsLinkTileService.onStartListening`)
-     * whenever a tile-visible part of the snapshot changes.
-     */
-    private fun requestQsTileSync(snapshot: ConnectionSnapshot) = statusNotifier.syncQsTile(snapshot)
 
     // Shouldn't keep running (and showing a notification) indefinitely once
     // actually unplugged from the car -- 30s grace in case it's a brief
@@ -332,9 +336,9 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
                 wirelessController.beginWireless(target)
             }
             ACTION_START_LAN -> wirelessController.beginLan()
-            ACTION_STANDBY_ON -> enableStandby()
+            ACTION_STANDBY_ON -> standbyArming.enable()
             ACTION_STANDBY_OFF -> {
-                disableStandby()
+                standbyArming.disable()
                 stopSelfCleanly()
             }
             ACTION_STOP -> {
@@ -601,32 +605,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             stopping = true
             stopSelfCleanly()
         }
-    }
-
-    private fun enableStandby() {
-        standbyMode = true
-        AppSettings.setStandbyEnabled(this, true)
-        // Arming standby is an explicit user decision (tile tap): refill the
-        // per-network attempt budget for every entry path, including the
-        // ACTION_STOP exit which never passes through disableStandby().
-        AppSettings.setStandbyFailures(this, 0)
-        foregroundPolicy.startSession(wireless = true)
-        standbyWatcher.register()
-        if (standbyMode) standbyWatcher.maybeTrigger()
-        // No snapshot change may follow (trigger waits), so sync the tile explicitly.
-        statusNotifier.resetQsTileKey()
-        requestQsTileSync(ConnectionStateHolder.snapshot)
-    }
-
-    private fun disableStandby() {
-        standbyMode = false
-        AppSettings.setStandbyEnabled(this, false)
-        // Explicitly leaving standby resets the per-network attempt budget:
-        // re-arming is a fresh user decision.
-        AppSettings.setStandbyFailures(this, 0)
-        standbyWatcher.unregister()
-        statusNotifier.resetQsTileKey()
-        requestQsTileSync(ConnectionStateHolder.snapshot)
     }
 
     /**
