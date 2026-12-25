@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,7 +56,6 @@ import dev.caraalink.video.HeadUnitDisplayPresentation
 private const val KEY_WEIGHT_NORMAL = 1f
 private const val KEY_WEIGHT_BACKSPACE = 1.3f
 private const val KEY_WEIGHT_WIDE = 1.6f
-private const val KEY_WEIGHT_SPACE = 4f
 
 @Composable
 fun HeadUnitDisplayScreen(
@@ -86,9 +86,9 @@ fun HeadUnitDisplayScreen(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
                 .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             HeadUnitDisplayStatusRow(connected = connected)
             VirtualKeyboard(connected = connected)
@@ -141,7 +141,7 @@ private fun VirtualKeyboard(connected: Boolean) {
             },
             supportingContent = {
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val rows: List<List<String>> = if (numbersMode) {
                         listOf(
                             listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
@@ -190,8 +190,52 @@ private fun VirtualKeyboard(connected: Boolean) {
                         KeyButton(
                             label = stringResource(R.string.hud_space),
                             enabled = connected,
-                            modifier = Modifier.weight(KEY_WEIGHT_SPACE),
+                            modifier = Modifier.weight(2f),
                             onClick = { HeadUnitDisplayPresentation.current?.typeText(" ") },
+                        )
+                        NavButton(
+                            onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
+                            enabled = connected,
+                            modifier = Modifier.size(36.dp),
+                            icon = {
+                                Icon(
+                                    Icons.Rounded.KeyboardArrowUp,
+                                    contentDescription = stringResource(R.string.hud_up),
+                                )
+                            },
+                        )
+                        NavButton(
+                            onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
+                            enabled = connected,
+                            modifier = Modifier.size(36.dp),
+                            icon = {
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                    contentDescription = stringResource(R.string.hud_left),
+                                )
+                            },
+                        )
+                        NavButton(
+                            onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
+                            enabled = connected,
+                            modifier = Modifier.size(36.dp),
+                            icon = {
+                                Icon(
+                                    Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = stringResource(R.string.hud_down),
+                                )
+                            },
+                        )
+                        NavButton(
+                            onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
+                            enabled = connected,
+                            modifier = Modifier.size(36.dp),
+                            icon = {
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.hud_right),
+                                )
+                            },
                         )
                         KeyButton(
                             label = "↵",
@@ -218,18 +262,13 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.tab() },
             enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    painterResource(R.drawable.ic_tab),
-                    contentDescription = stringResource(R.string.hud_tab),
-                )
-            },
+            modifier = Modifier.size(36.dp),
+            icon = { Icon(painterResource(R.drawable.ic_tab), contentDescription = stringResource(R.string.hud_tab)) },
         )
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.goBack() },
             enabled = connected,
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowBack,
@@ -240,7 +279,7 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.goForward() },
             enabled = connected,
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(36.dp),
             icon = {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowForward,
@@ -251,72 +290,17 @@ private fun CompactNavigationRow(connected: Boolean) {
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.reload() },
             enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.hud_reload),
-                )
-            },
+            modifier = Modifier.size(36.dp),
+            icon = { Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.hud_reload)) },
         )
         NavButton(
             onClick = { HeadUnitDisplayPresentation.current?.clearFocused() },
             enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Text(
-                    stringResource(R.string.hud_clear_car),
-                    fontSize = 8.sp,
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowUp() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = stringResource(R.string.hud_up),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowLeft() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.hud_left),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowDown() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.hud_down),
-                )
-            },
-        )
-        NavButton(
-            onClick = { HeadUnitDisplayPresentation.current?.arrowRight() },
-            enabled = connected,
-            modifier = Modifier.size(44.dp),
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.hud_right),
-                )
-            },
+            modifier = Modifier.size(36.dp),
+            icon = { Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.hud_clear_car)) },
         )
     }
 }
-
 
 private fun handleGridKey(
     key: String,
