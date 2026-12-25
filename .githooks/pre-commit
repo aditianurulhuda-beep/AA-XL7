@@ -3,3 +3,19 @@ set -e
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ./gradlew lint --offline -q
+
+# Guard: the first changelog entry must match the app versionName.
+# Catches a version bump or changelog edit that forgot the other half.
+python3 - <<'PY'
+import json, re, sys
+with open('app/src/main/assets/changelog.json') as f:
+    data = json.load(f)
+cl_ver = data[0]['version'] if isinstance(data, list) and data else None
+gradle = open('app/build.gradle.kts').read()
+m = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
+app_ver = m.group(1) if m else None
+if cl_ver != app_ver:
+    print(f'Changelog first version ({cl_ver}) != versionName ({app_ver}). '
+          'Bump versionName/versionCode or fix the changelog entry.', file=sys.stderr)
+    sys.exit(1)
+PY
