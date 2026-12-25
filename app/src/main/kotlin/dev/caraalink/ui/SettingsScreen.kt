@@ -49,14 +49,16 @@ fun SettingsScreen(
                 SettingsRow(
                     painterResource(R.drawable.ic_car),
                     stringResource(R.string.settings_section_connection),
+                    tag = UiTags.SETTINGS_CONNECTION,
                     onClick = { onNavigateDestination(SettingsDestination.CONNECTION) },
                 )
             }
             SectionHeader(stringResource(R.string.settings_section_video))
             DashGroup {
                 SettingsRow(
-                    painterResource(R.drawable.ic_car),
+                    painterResource(R.drawable.ic_video),
                     stringResource(R.string.settings_section_video),
+                    tag = UiTags.SETTINGS_VIDEO,
                     onClick = { onNavigateDestination(SettingsDestination.VIDEO) },
                 )
             }

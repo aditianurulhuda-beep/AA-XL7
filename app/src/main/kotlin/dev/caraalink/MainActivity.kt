@@ -104,9 +104,9 @@ internal data class BackContext(
 
 /**
  * Where Back from [screen] lands. [fromSettings] is true while inside a
- * Settings sub-page (Help/About/DeveloperTools) so Back returns to Settings.
- * [settingsOrigin] is the primary screen Settings was opened from, so Back
- * from Settings returns to Home, Dashboard or Qibla.
+ * Settings sub-page (Help/About/DeveloperTools/Connection/Video) so Back
+ * returns to Settings. [settingsOrigin] is the primary screen Settings was
+ * opened from, so Back from Settings returns to Home, Dashboard or Qibla.
  */
 internal fun backDestination(
     fromSettings: Boolean,
@@ -403,7 +403,10 @@ class MainActivity : AppCompatActivity() {
             )
             Screen.CHANGELOG -> ChangelogScreen(onBack = back)
             Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
-            Screen.SETTINGS_CONNECTION -> SettingsConnectionScreen(onBack = back)
+            Screen.SETTINGS_CONNECTION -> SettingsConnectionScreen(
+                activity = activity,
+                onBack = back,
+            )
             Screen.SETTINGS_VIDEO -> SettingsVideoScreen(onBack = back)
             Screen.QIBLA -> QiblaScreen(
                 onSelectPage = { onScreenChange(primaryScreen(it), false) },
