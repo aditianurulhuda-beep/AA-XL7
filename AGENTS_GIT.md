@@ -89,7 +89,7 @@ Default: dry-run (tidak mengubah apa pun). Gunakan `--apply` untuk eksekusi sebe
 ```
 
 Catatan:
-- `require_tool "gh"` membuat `gh` wajib untuk `cleanup`; fallback `git merge-base --is-ancestor` tanpa `gh` telah dihapus. Perubahan ini sengaja dilakukan agar bukti merge selalu melalui GitHub.
+- `require_tool "gh"` makes `gh` mandatory for `cleanup`. Merge evidence always comes from `gh pr list --state merged`; `git merge-base --is-ancestor` is still used only as a tip-ancestry sanity check after a PR is already identified as MERGED, never as a substitute for `gh`.
 - `AGENTS.md` symlink diabaikan saat cek working tree bersih agar worktree hasil `worktree add` tidak dianggap WIP permanen.
 - `--all` juga menghapus branch lokal tanpa worktree jika head-nya cocok dengan PR MERGED.
 
@@ -102,7 +102,7 @@ Catatan:
 - **G-05:** Tidak `git clean -fdx` di primary. Tidak `git add` apa pun di bawah `worktrees/` di primary.
 - **G-10:** Cleanup hanya diizinkan di bawah `worktrees/`. Deteksi folder yatim di `worktrees/`.
 - **V-01:** Push butuh build gate hijau (test, detektMain, assembleDebug) sebelum `git push` dan `gh pr create`.
-- **V-03:** Cleanup worktree butuh bukti merge (state `MERGED` via `gh`, atau merge-base benar). Jika ada WIP, berhenti dan laporkan ke owner.
+- **V-03:** Cleanup worktree needs merge evidence (state `MERGED` via `gh`). `git merge-base --is-ancestor` is used only to verify that a local branch tip is contained in that merged head (or `origin/<default>`), not as standalone merge proof. If there is WIP, stop and report to the owner.
 
 ## Integrasi Subagent
 

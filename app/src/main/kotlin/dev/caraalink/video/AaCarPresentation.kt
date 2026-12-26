@@ -203,6 +203,5 @@ class AaCarPresentation(
             texture.post { texture.layoutParams = lp }
         }
     }
-
 }
 
