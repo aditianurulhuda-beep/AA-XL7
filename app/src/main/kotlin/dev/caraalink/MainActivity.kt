@@ -13,17 +13,12 @@ import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaTlsReceiver
@@ -36,33 +31,16 @@ import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppearanceSettings
 import dev.caraalink.settings.LanguageSettings
-import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.settings.PreferenceKeys
-import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.settings.SetupSettings
-import dev.caraalink.settings.UpdateSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.settings.prefs
-import dev.caraalink.ui.AutoCloseOnConnect
-import dev.caraalink.ui.BackContext
-import dev.caraalink.ui.KeepScreenOnEffect
 import dev.caraalink.ui.LaunchSourceHolder
-import dev.caraalink.ui.MainNavigation
-import dev.caraalink.ui.MainNavigationArgs
-import dev.caraalink.ui.PRIMARY_SCREENS
 import dev.caraalink.ui.Screen
-import dev.caraalink.ui.backDestination
 import dev.caraalink.ui.isRepeatedAttach
 import dev.caraalink.ui.permissionsGranted
-import dev.caraalink.ui.rememberConnection
-import dev.caraalink.ui.shouldKeepScreenOn
-import dev.caraalink.ui.theme.AaBridgeTheme
 import dev.caraalink.ui.theme.isDarkTheme
-import dev.caraalink.ui.WhatsNewDialog
-import dev.caraalink.update.ChangelogRepository
-import dev.caraalink.update.ReleaseNote
 import dev.caraalink.update.UpdateChecker
-import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
@@ -79,14 +57,14 @@ class MainActivity : AppCompatActivity() {
      * arrived and awaits Home's prerequisite validation. Compose state so
      * `onNewIntent` on the running activity reaches the composed Home.
      */
-    private val connectCommandRequested = mutableStateOf(false)
+    internal val connectCommandRequested = mutableStateOf(false)
 
     /**
      * When the pending connect command arrived (elapsed realtime), for
      * Home's TTL check. Snapshot state so a second command arriving while
      * Home's validation effect is suspended still re-keys that effect.
      */
-    private val connectCommandRequestedAtMs = mutableLongStateOf(0L)
+    internal val connectCommandRequestedAtMs = mutableLongStateOf(0L)
 
     private fun captureConnectCommand() {
         if (LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT)) {
@@ -135,124 +113,6 @@ class MainActivity : AppCompatActivity() {
         } catch (ignored: Throwable) {
             Log.e(TAG, "setContent crashed", ignored)
             // Fall back to a blank screen rather than crashing the app outright.
-        }
-    }
-
-    @Composable
-    private fun MainContent(activity: MainActivity, firstScreen: Screen) {
-        val connection = rememberConnection()
-        KeepScreenOnEffect(shouldKeepScreenOn(connection.phase))
-        AaBridgeTheme {
-            AutoCloseOnConnect(activity)
-            var screen by rememberSaveable { mutableStateOf(firstScreen) }
-            var fromSettings by rememberSaveable { mutableStateOf(false) }
-            var settingsOrigin by rememberSaveable { mutableStateOf(Screen.HOME) }
-            var qiblaEnabled by remember { mutableStateOf(QiblaSettings.enabled(activity)) }
-            var mirrorEnabled by remember { mutableStateOf(HeadUnitDisplaySettings.mirrorMode(activity)) }
-            val onScreenChange: (Screen, Boolean) -> Unit = { destination, staysFromSettings ->
-                if (destination == Screen.SETTINGS) {
-                    settingsOrigin = screen
-                }
-                uiLog.log("navigate: ${screen.name} -> ${destination.name} fromSettings=$staysFromSettings")
-                screen = destination
-                fromSettings = staysFromSettings
-            }
-            // Toggle off while Settings was opened from Qibla: Back must not
-            // return to a now-disabled Qibla page.
-            val onQiblaEnabledChange: (Boolean) -> Unit = { enabled ->
-                qiblaEnabled = enabled
-                if (!enabled && settingsOrigin == Screen.QIBLA) settingsOrigin = Screen.HOME
-            }
-            val onMirrorEnabledChange: (Boolean) -> Unit = { enabled ->
-                mirrorEnabled = enabled
-                HeadUnitDisplaySettings.setMirrorMode(activity, enabled)
-                if (!enabled && settingsOrigin == Screen.MIRROR) settingsOrigin = Screen.HOME
-            }
-            MainContentEffects(qiblaEnabled, mirrorEnabled, screen, onScreenChange)
-            val whatsNewNote = rememberWhatsNewNote(activity) { launchedByCar(activity.intent) }
-            var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewNote != null) }
-            val markChangelogSeen = {
-                UpdateSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
-            }
-            // Home, dashboard and Qibla are root siblings: system Back on any
-            // of them minimizes the app instead of navigating between them.
-            // In-app switcher buttons still use onScreenChange to switch modes.
-            val isRootScreen = screen in PRIMARY_SCREENS || screen == Screen.SETUP
-            val back = {
-                val (destination, staysFromSettings) = backDestination(
-                    fromSettings,
-                    screen,
-                    settingsOrigin,
-                )
-                onScreenChange(destination, staysFromSettings)
-            }
-            BackHandler(enabled = !isRootScreen) { back() }
-            MainNavigation(
-                MainNavigationArgs(
-                    activity = activity,
-                    screen = screen,
-                    backContext = BackContext(fromSettings, settingsOrigin),
-                    connection = connection,
-                    qiblaEnabled = qiblaEnabled,
-                    onQiblaEnabledChange = onQiblaEnabledChange,
-                    mirrorEnabled = mirrorEnabled,
-                    onMirrorEnabledChange = onMirrorEnabledChange,
-                    onScreenChange = onScreenChange,
-                    connectCommandRequested = activity.connectCommandRequested.value,
-                    connectCommandRequestedAtMs = activity.connectCommandRequestedAtMs.longValue,
-                    onConnectConsumed = { activity.connectCommandRequested.value = false },
-                    onLanguageChanged = { lang ->
-                        LanguageSettings.setAppLanguage(this@MainActivity, lang)
-                        this@MainActivity.recreate()
-                    },
-                ),
-            )
-            if (showWhatsNew && whatsNewNote != null) {
-                WhatsNewDialog(
-                    notes = whatsNewNote.notes,
-                    onSeen = {
-                        markChangelogSeen()
-                        showWhatsNew = false
-                    },
-                    onViewAll = {
-                        onScreenChange(Screen.CHANGELOG, true)
-                        markChangelogSeen()
-                        showWhatsNew = false
-                    },
-                )
-            }
-        }
-    }
-
-    @Composable
-    private fun MainContentEffects(
-        qiblaEnabled: Boolean,
-        mirrorEnabled: Boolean,
-        screen: Screen,
-        onScreenChange: (Screen, Boolean) -> Unit,
-    ) {
-        LaunchedEffect(qiblaEnabled, screen) {
-            if (!qiblaEnabled && screen == Screen.QIBLA) {
-                onScreenChange(Screen.HOME, false)
-            }
-        }
-        LaunchedEffect(mirrorEnabled, screen) {
-            if (!mirrorEnabled && screen == Screen.MIRROR) {
-                onScreenChange(Screen.HOME, false)
-            }
-        }
-    }
-
-    @Composable
-    private fun rememberWhatsNewNote(activity: MainActivity, launchedByCar: () -> Boolean): ReleaseNote? {
-        return remember {
-            val launchedByCarFlag = launchedByCar()
-            val seenVersion = UpdateSettings.changelogLastSeenVersion(activity)
-            if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
-                ChangelogRepository.current(activity)
-            } else {
-                null
-            }
         }
     }
 
@@ -434,10 +294,6 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
-    /** The car's USB attach opens the app right as the driver sets off; no pop-up then. */
-    private fun launchedByCar(intent: Intent?): Boolean =
-        intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED &&
-            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
