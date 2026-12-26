@@ -14,7 +14,8 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.StandbySettings
+import dev.caraalink.settings.NetworkSettings
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.qsTilePrereqsReady
 import dev.caraalink.wireless.LanNetworkMode
@@ -156,7 +157,7 @@ class QsLinkTileService : TileService() {
     override fun onClick(): Unit {
         val context = applicationContext
         val running = linkLive()
-        val standbyEnabled = AppSettings.standbyEnabled(context)
+        val standbyEnabled = StandbySettings.standbyEnabled(context)
         // The prereqs probe only matters when the tile would otherwise fall
         // through to STANDBY_ON; skip the Bluetooth IPC for stop /
         // standby-off taps, which never consult it.
@@ -169,7 +170,7 @@ class QsLinkTileService : TileService() {
             )
         ) {
             QsTileAction.STOP_ALL -> {
-                AppSettings.setStandbyEnabledCommitted(context, false)
+                StandbySettings.setStandbyEnabledCommitted(context, false)
                 // A refused background service start must not crash the tap;
                 // there is nothing else to fall back to here.
                 runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP)) }
@@ -183,7 +184,7 @@ class QsLinkTileService : TileService() {
                 // Committed (not apply()): this is the exact write the
                 // trampoline's entry guard observes, so the ON/OFF pair must
                 // both be durable — see AppSettings.
-                AppSettings.setStandbyEnabledCommitted(context, false)
+                StandbySettings.setStandbyEnabledCommitted(context, false)
                 runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF)) }
                     .onFailure { Log.e(TAG, "STANDBY_OFF: startService failed", it) }
             }
@@ -192,7 +193,7 @@ class QsLinkTileService : TileService() {
                 // Committed (not apply()): the trampoline's entry guard reads
                 // this back, so it must survive a process death between the
                 // tap and the trampoline launch — see AppSettings.
-                AppSettings.setStandbyEnabledCommitted(context, true)
+                StandbySettings.setStandbyEnabledCommitted(context, true)
                 // The direct start is only allowed while the app has a
                 // visible activity: from the background, Android 12+ refuses
                 // it (ForegroundServiceStartNotAllowedException, observed on
@@ -246,7 +247,7 @@ class QsLinkTileService : TileService() {
     private fun prereqsReady(context: Context): Boolean =
         qsTilePrereqsReady(
             dev.caraalink.aa.AndroidAutoServer.isRunning(),
-            runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false),
+            runCatching { NetworkSettings.isBluetoothEnabled(context) }.getOrDefault(false),
         )
 
     /** A transport is live when one is attached (the tap decision's "running"). */
@@ -272,7 +273,7 @@ class QsLinkTileService : TileService() {
             // Never leave the tile claiming standby with nothing armed, and
             // never leave the tap looking dead: explain, then fall back to
             // the guided flow (same toast as the trampoline's own fallback).
-            AppSettings.setStandbyEnabledCommitted(applicationContext, false)
+            StandbySettings.setStandbyEnabledCommitted(applicationContext, false)
             runCatching {
                 Toast.makeText(applicationContext, R.string.qs_tile_standby_failed, Toast.LENGTH_LONG).show()
             }.onFailure { Log.w(TAG, "STANDBY_ON: standby-failed toast failed", it) }
@@ -301,7 +302,7 @@ class QsLinkTileService : TileService() {
     private fun updateTileState() {
         val tile = getQsTile() ?: return
         val snapshot = ConnectionStateHolder.snapshot
-        val standby = AppSettings.standbyEnabled(applicationContext)
+        val standby = StandbySettings.standbyEnabled(applicationContext)
         val visual = qsTileVisual(snapshot.phase, snapshot.link, standby)
         // Deliberately not linkLive(): the render follows the visual state,
         // which differs from "a transport is attached" when phase == ERROR

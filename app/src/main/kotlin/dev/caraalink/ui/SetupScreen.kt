@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.SetupSettings
+
 import dev.caraalink.ui.theme.Dash
 import android.Manifest
 import android.app.Activity
@@ -54,7 +56,6 @@ import androidx.core.app.NotificationManagerCompat
 import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
-import dev.caraalink.settings.AppSettings
 import android.util.Log
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -100,9 +101,9 @@ internal fun carStepState(step: Int) = when {
 
 private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
     permissionsGranted = permissionsGranted(context),
-    devModeConfirmed = AppSettings.devModeConfirmed(context),
+    devModeConfirmed = SetupSettings.devModeConfirmed(context),
     serverRunning = serverRunning,
-    carConnectedOnce = AppSettings.carConnectedOnce(context),
+    carConnectedOnce = SetupSettings.carConnectedOnce(context),
 )
 
 @Composable
@@ -118,7 +119,7 @@ fun SetupScreen(onDone: () -> Unit, activity: Activity) {
             step = progress(context, running).currentStep()
             if (step == STEP_DONE) {
                 setupDone = true
-                AppSettings.setSetupComplete(context, true)
+                SetupSettings.setSetupComplete(context, true)
                 onDone()
             }
         }

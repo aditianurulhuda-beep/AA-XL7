@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
@@ -20,7 +22,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.link.CarSession
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
 import kotlinx.coroutines.CancellationException
@@ -135,16 +136,16 @@ internal fun rememberConnectivityState(): PolledHomeInputs {
     var hotspotEnabled by remember {
         mutableStateOf(LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT)
     }
-    var bluetoothEnabled by remember { mutableStateOf(AppSettings.isBluetoothEnabled(context)) }
-    var wifiEnabled by remember { mutableStateOf(AppSettings.isWifiEnabled(context)) }
+    var bluetoothEnabled by remember { mutableStateOf(NetworkSettings.isBluetoothEnabled(context)) }
+    var wifiEnabled by remember { mutableStateOf(NetworkSettings.isWifiEnabled(context)) }
     var detectedMode by remember {
         mutableStateOf(LanNetworkModeDetector.detect(context))
     }
     DisposableEffect(context) {
         fun refresh() {
             hotspotEnabled = LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT
-            bluetoothEnabled = AppSettings.isBluetoothEnabled(context)
-            wifiEnabled = AppSettings.isWifiEnabled(context)
+            bluetoothEnabled = NetworkSettings.isBluetoothEnabled(context)
+            wifiEnabled = NetworkSettings.isWifiEnabled(context)
             detectedMode = LanNetworkModeDetector.detect(context)
         }
         val cm = context.getSystemService(ConnectivityManager::class.java)

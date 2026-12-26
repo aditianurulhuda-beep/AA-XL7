@@ -1,12 +1,13 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.VideoSettings
+
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import dev.caraalink.settings.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,14 +36,14 @@ class SettingsVideoVisibilityTest : ComposeFlowTest() {
     }
 
     /** Seeds the mode/toggle plus non-default values that must survive hiding. */
-    private fun seed(resolutionMode: AppSettings.ResolutionMode, dpiAuto: Boolean) {
+    private fun seed(resolutionMode: VideoSettings.ResolutionMode, dpiAuto: Boolean) {
         val appContext = RuntimeEnvironment.getApplication()
-        AppSettings.setResolutionMode(appContext, resolutionMode)
-        AppSettings.setVideoDpiAuto(appContext, dpiAuto)
-        AppSettings.setCustomResolution(appContext, 1920, 720)
-        AppSettings.setFrameRate(appContext, 60)
-        AppSettings.setVideoBitrateKbps(appContext, 8000)
-        AppSettings.setManualVideoDpi(appContext, 213)
+        VideoSettings.setResolutionMode(appContext, resolutionMode)
+        VideoSettings.setVideoDpiAuto(appContext, dpiAuto)
+        VideoSettings.setCustomResolution(appContext, 1920, 720)
+        VideoSettings.setFrameRate(appContext, 60)
+        VideoSettings.setVideoBitrateKbps(appContext, 8000)
+        VideoSettings.setManualVideoDpi(appContext, 213)
     }
 
     private fun assertCustomInputsShown() {
@@ -65,7 +66,7 @@ class SettingsVideoVisibilityTest : ComposeFlowTest() {
 
     @Test
     fun `auto resolution and auto dpi hide the manual inputs`() {
-        seed(resolutionMode = AppSettings.ResolutionMode.AUTO, dpiAuto = true)
+        seed(resolutionMode = VideoSettings.ResolutionMode.AUTO, dpiAuto = true)
         setContent()
 
         composeRule.onNodeWithText("Resolution").assertExists()
@@ -76,7 +77,7 @@ class SettingsVideoVisibilityTest : ComposeFlowTest() {
 
     @Test
     fun `custom resolution and manual dpi show the manual inputs with stored values`() {
-        seed(resolutionMode = AppSettings.ResolutionMode.CUSTOM, dpiAuto = false)
+        seed(resolutionMode = VideoSettings.ResolutionMode.CUSTOM, dpiAuto = false)
         setContent()
 
         assertCustomInputsShown()
@@ -87,7 +88,7 @@ class SettingsVideoVisibilityTest : ComposeFlowTest() {
     @Test
     fun `switching mode and dpi toggle persist, preserve values, and work both ways`() {
         val appContext = RuntimeEnvironment.getApplication()
-        seed(resolutionMode = AppSettings.ResolutionMode.AUTO, dpiAuto = true)
+        seed(resolutionMode = VideoSettings.ResolutionMode.AUTO, dpiAuto = true)
         setContent()
         assertCustomInputsHidden()
 
@@ -98,7 +99,7 @@ class SettingsVideoVisibilityTest : ComposeFlowTest() {
         composeRule.onNodeWithText("Custom").performScrollTo()
         composeRule.onNodeWithText("Custom").performClick()
         assertCustomInputsShown()
-        assertEquals(AppSettings.ResolutionMode.CUSTOM, AppSettings.resolutionMode(appContext))
+        assertEquals(VideoSettings.ResolutionMode.CUSTOM, VideoSettings.resolutionMode(appContext))
         composeRule.onNodeWithText("Manual DPI").assertDoesNotExist()
 
         // Auto-detect DPI off -> Manual DPI appears (stored value), persisted.
@@ -107,13 +108,13 @@ class SettingsVideoVisibilityTest : ComposeFlowTest() {
             .performClick()
         composeRule.onNodeWithText("Manual DPI").assertExists()
         composeRule.onNodeWithText("213").assertExists()
-        assertFalse(AppSettings.videoDpiAuto(appContext))
+        assertFalse(VideoSettings.videoDpiAuto(appContext))
 
         // Auto-detect DPI back on -> Manual DPI hidden again, persisted.
         composeRule.onNode(hasAnyAncestor(hasText("Auto-detect DPI")) and isToggleable())
             .performClick()
         composeRule.onNodeWithText("Manual DPI").assertDoesNotExist()
-        assertTrue(AppSettings.videoDpiAuto(appContext))
+        assertTrue(VideoSettings.videoDpiAuto(appContext))
 
         // Custom -> Auto: inputs hidden again, persisted, values untouched.
         composeRule.onNodeWithText("Resolution").performScrollTo()
@@ -121,10 +122,10 @@ class SettingsVideoVisibilityTest : ComposeFlowTest() {
         composeRule.onNodeWithText("Auto").performScrollTo()
         composeRule.onNodeWithText("Auto").performClick()
         assertCustomInputsHidden()
-        assertEquals(AppSettings.ResolutionMode.AUTO, AppSettings.resolutionMode(appContext))
-        assertEquals(1920 to 720, AppSettings.customResolution(appContext))
-        assertEquals(60, AppSettings.frameRate(appContext))
-        assertEquals(8000, AppSettings.videoBitrateKbps(appContext))
-        assertEquals(213, AppSettings.manualVideoDpi(appContext))
+        assertEquals(VideoSettings.ResolutionMode.AUTO, VideoSettings.resolutionMode(appContext))
+        assertEquals(1920 to 720, VideoSettings.customResolution(appContext))
+        assertEquals(60, VideoSettings.frameRate(appContext))
+        assertEquals(8000, VideoSettings.videoBitrateKbps(appContext))
+        assertEquals(213, VideoSettings.manualVideoDpi(appContext))
     }
 }

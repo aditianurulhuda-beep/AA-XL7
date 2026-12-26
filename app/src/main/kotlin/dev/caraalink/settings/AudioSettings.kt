@@ -2,10 +2,10 @@ package dev.caraalink.settings
 
 import android.content.Context
 
-typealias AaAudioRoute = AppSettings.AaAudioRoute
-
 /** Audio route and microphone gain settings. */
 object AudioSettings {
+
+    enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
 
     /** Mic gain limits; shared by the Settings slider and the stored-value clamp. */
     internal const val AA_MIC_GAIN_MIN = 0.1f

@@ -1,10 +1,11 @@
 package dev.caraalink.service
 
+import dev.caraalink.settings.StandbySettings
+
 import android.content.Context
 
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.settings.AppSettings
 
 /**
  * Arms and disarms standby mode for the foreground service.
@@ -23,11 +24,11 @@ internal class StandbyArming(
 ) {
     fun enable() {
         setStandbyMode(true)
-        AppSettings.setStandbyEnabled(context, true)
+        StandbySettings.setStandbyEnabled(context, true)
         // Arming standby is an explicit user decision (tile tap): refill the
         // per-network attempt budget for every entry path, including the
         // ACTION_STOP exit which never passes through disable().
-        AppSettings.setStandbyFailures(context, 0)
+        StandbySettings.setStandbyFailures(context, 0)
         foregroundPolicy.startSession(wireless = true)
         standbyWatcher.register()
         if (isStandbyMode()) standbyWatcher.maybeTrigger()
@@ -38,10 +39,10 @@ internal class StandbyArming(
 
     fun disable() {
         setStandbyMode(false)
-        AppSettings.setStandbyEnabled(context, false)
+        StandbySettings.setStandbyEnabled(context, false)
         // Explicitly leaving standby resets the per-network attempt budget:
         // re-arming is a fresh user decision.
-        AppSettings.setStandbyFailures(context, 0)
+        StandbySettings.setStandbyFailures(context, 0)
         standbyWatcher.unregister()
         statusNotifier.resetQsTileKey()
         statusNotifier.syncQsTile(ConnectionStateHolder.snapshot)

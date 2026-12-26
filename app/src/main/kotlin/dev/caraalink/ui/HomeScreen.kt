@@ -1,5 +1,9 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+import dev.caraalink.settings.DebugSettings
+import dev.caraalink.settings.AppearanceSettings
+
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
@@ -40,7 +44,6 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.WifiGateway
@@ -80,7 +83,7 @@ fun HomeScreen(
     val connection = rememberConnection()
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
-    val mockMode = AppSettings.mockMode(context)
+    val mockMode = DebugSettings.mockMode(context)
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
     val homeConnectivity = rememberHomeConnectivity(context, connection)
     val detectedMode = homeConnectivity.detectedMode
@@ -93,7 +96,7 @@ fun HomeScreen(
     val allPrereqsReady = homePrereqsReady(
         serverRunning = serverRunning,
         modeReady = modeReady,
-        bluetoothEnabled = AppSettings.isBluetoothEnabled(context),
+        bluetoothEnabled = NetworkSettings.isBluetoothEnabled(context),
         usbMode = usbMode,
     )
     val missingPrereqs = homeMissingPrereqs(serverRunning, usbMode, modeReady, context)
@@ -372,7 +375,7 @@ internal fun HomeDeepLinkHandler(
         if (shouldHonorConnectCommand(ageMs) && actionable) {
             val freshReady = freshServer &&
                 LanNetworkModeDetector.detect(args.context) != LanNetworkMode.NONE &&
-                runCatching { AppSettings.isBluetoothEnabled(args.context) }.getOrDefault(false)
+                runCatching { NetworkSettings.isBluetoothEnabled(args.context) }.getOrDefault(false)
             if (freshReady) {
                 args.currentStartConnect()
             } else {
@@ -408,7 +411,7 @@ private fun homeRingTap(c: HomeRingTapContext): (HomeState) -> Unit = { tapped -
     dev.caraalink.diagnostics.DiagnosticLogger(c.context, "ui").log("home ring tap: $tapped")
     when (tapped) {
         HomeState.READY -> {
-            if (c.modeReady && c.serverRunning && AppSettings.isBluetoothEnabled(c.context)) {
+            if (c.modeReady && c.serverRunning && NetworkSettings.isBluetoothEnabled(c.context)) {
                 ConnectionMetrics.recordConnectTap(c.context)
                 c.currentStartConnect()
             } else {
@@ -439,7 +442,7 @@ private fun homeRingTap(c: HomeRingTapContext): (HomeState) -> Unit = { tapped -
         HomeState.NOT_FOUND -> {
             if (!c.allPrereqsReady) {
                 c.prereqFlow.start(true, c.context)
-            } else if (AppSettings.isLanReady(c.context)) {
+            } else if (NetworkSettings.isLanReady(c.context)) {
                 ConnectionMetrics.recordConnectTap(c.context)
                 c.currentStartConnect()
             } else {
@@ -490,7 +493,7 @@ private fun homeTitle(
     context: Context,
 ): String = when (displayState) {
     HomeState.READY -> stringResource(R.string.home_ready_title)
-    HomeState.CONNECTED -> AppSettings.carDisplayName(context)
+    HomeState.CONNECTED -> AppearanceSettings.carDisplayName(context)
     HomeState.SEARCHING, HomeState.CONNECTING -> searchName
     HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
         stringResource(R.string.home_failed_title, searchName)
@@ -512,7 +515,7 @@ private fun homeMissingPrereqs(
         if (!modeReady) {
             add(stringResource(R.string.home_missing_network))
         }
-        if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
+        if (!NetworkSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
     }
 }.joinToString(", ")
 
@@ -521,7 +524,7 @@ private data class HomeConnectivity(
     val hotspotEnabled: Boolean,
     val bluetoothEnabled: Boolean,
     val wifiEnabled: Boolean,
-    val connectionMode: AppSettings.ConnectionMode,
+    val connectionMode: NetworkSettings.ConnectionMode,
     val modeReady: Boolean,
     val usbMode: Boolean,
 )
@@ -529,9 +532,9 @@ private data class HomeConnectivity(
 @Composable
 private fun rememberHomeConnectivity(context: Context, connection: ConnectionSnapshot): HomeConnectivity {
     val connectivity = rememberConnectivityState()
-    val connectionMode = resolveConnectionMode(AppSettings.connectionModeOverride(context), connection.link)
+    val connectionMode = resolveConnectionMode(NetworkSettings.connectionModeOverride(context), connection.link)
     val modeReady = connectivity.detectedMode != LanNetworkMode.NONE
-    val usbMode = connectionMode == AppSettings.ConnectionMode.USB
+    val usbMode = connectionMode == NetworkSettings.ConnectionMode.USB
     return HomeConnectivity(
         detectedMode = connectivity.detectedMode,
         hotspotEnabled = connectivity.hotspotEnabled,
@@ -597,7 +600,7 @@ private data class HomeHintParams(
     val bluetoothEnabled: Boolean,
     val connection: ConnectionSnapshot,
     val mockSessionActive: Boolean,
-    val connectionMode: AppSettings.ConnectionMode,
+    val connectionMode: NetworkSettings.ConnectionMode,
     val detectedMode: LanNetworkMode,
 )
 
@@ -610,7 +613,7 @@ private fun homeHintRes(p: HomeHintParams): Int? {
             HomePrereqs(
                 p.serverRunning,
                 p.bluetoothEnabled,
-                p.connectionMode == AppSettings.ConnectionMode.WIRELESS,
+                p.connectionMode == NetworkSettings.ConnectionMode.WIRELESS,
                 p.detectedMode,
             ),
             hintConnection,
@@ -621,7 +624,7 @@ private fun homeHintRes(p: HomeHintParams): Int? {
 }
 
 internal data class HomeModeTilesParams(
-    val connectionMode: AppSettings.ConnectionMode,
+    val connectionMode: NetworkSettings.ConnectionMode,
     val detectedMode: LanNetworkMode,
     val serverRunning: Boolean,
     val hotspotEnabled: Boolean,
@@ -633,7 +636,7 @@ internal data class HomeModeTilesParams(
 )
 
 internal fun homeModeTilesUi(p: HomeModeTilesParams): ModeTilesUi = ModeTilesUi(
-    p.connectionMode == AppSettings.ConnectionMode.WIRELESS,
+    p.connectionMode == NetworkSettings.ConnectionMode.WIRELESS,
     p.detectedMode,
     ConnectivityState(p.serverRunning, p.hotspotEnabled, p.bluetoothEnabled, p.wifiEnabled),
     p.showTurnOffServerPrompt,

@@ -1,5 +1,9 @@
 package dev.caraalink.service
 
+import dev.caraalink.settings.StandbySettings
+import dev.caraalink.settings.SetupSettings
+import dev.caraalink.settings.NetworkSettings
+
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.Service
@@ -29,7 +33,6 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.aditixl7.R
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.trip.TripStats
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
@@ -220,7 +223,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             handler.post { reconnectScheduler.reset() }
         }
         if (effects.setCarConnectedOnce) {
-            AppSettings.setCarConnectedOnce(this)
+            SetupSettings.setCarConnectedOnce(this)
         }
         if (effects.recordUsbStreaming) {
             ConnectionMetrics.recordStreaming(this)
@@ -332,7 +335,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             ACTION_START_WIRELESS -> {
                 val address = intent.getStringExtra(EXTRA_CAR_ADDRESS)
                 val target = address?.let { RememberedCar(intent.getStringExtra(EXTRA_CAR_NAME) ?: it, it) }
-                    ?: AppSettings.wirelessCar(this)
+                    ?: NetworkSettings.wirelessCar(this)
                 wirelessController.beginWireless(target)
             }
             ACTION_START_LAN -> wirelessController.beginLan()
@@ -618,7 +621,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         foregroundPolicy.markEnded()
         standbyWatcher.unregister()
         standbyMode = false
-        AppSettings.setStandbyEnabled(this, false)
+        StandbySettings.setStandbyEnabled(this, false)
         // The service is gone: any pending metrics attempt is over.
         ConnectionMetrics.recordAttemptEnded(this)
         wirelessController.standbyTriggeredAttempt = false

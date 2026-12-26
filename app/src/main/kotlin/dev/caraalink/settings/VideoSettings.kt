@@ -2,12 +2,12 @@ package dev.caraalink.settings
 
 import android.content.Context
 
-typealias ResolutionMode = AppSettings.ResolutionMode
-typealias CarOrientation = AppSettings.CarOrientation
-typealias AaFillMode = AppSettings.AaFillMode
-
 /** Video / Android Auto resolution settings. */
 object VideoSettings {
+
+    enum class ResolutionMode { AUTO, CUSTOM }
+    enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
+    enum class AaFillMode { FIT, FILL }
 
     fun resolutionMode(context: Context): ResolutionMode =
         enumPref(context, PreferenceKeys.VIDEO_RESOLUTION_MODE, ResolutionMode.AUTO)

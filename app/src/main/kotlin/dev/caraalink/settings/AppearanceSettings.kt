@@ -3,11 +3,11 @@ package dev.caraalink.settings
 import android.content.Context
 import android.content.SharedPreferences
 
-typealias ThemeMode = AppSettings.ThemeMode
-typealias UiOrientation = AppSettings.UiOrientation
-
 /** Appearance-related settings: car display name, theme, UI orientation. */
 object AppearanceSettings {
+
+    enum class ThemeMode { SYSTEM, LIGHT, DARK }
+    enum class UiOrientation { AUTO, LANDSCAPE, PORTRAIT }
 
     fun carDisplayName(context: Context): String =
         prefs(context).getString(PreferenceKeys.CAR_DISPLAY_NAME, "Suzuki XL7") ?: "Suzuki XL7"
@@ -28,8 +28,8 @@ object AppearanceSettings {
 }
 
 /** The [android.content.pm.ActivityInfo] orientation this mode locks the app to. */
-fun AppSettings.UiOrientation.activityInfoOrientation(): Int = when (this) {
-    AppSettings.UiOrientation.AUTO -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    AppSettings.UiOrientation.LANDSCAPE -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-    AppSettings.UiOrientation.PORTRAIT -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+fun AppearanceSettings.UiOrientation.activityInfoOrientation(): Int = when (this) {
+    AppearanceSettings.UiOrientation.AUTO -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    AppearanceSettings.UiOrientation.LANDSCAPE -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    AppearanceSettings.UiOrientation.PORTRAIT -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 }

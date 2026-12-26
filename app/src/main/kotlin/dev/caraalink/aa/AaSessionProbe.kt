@@ -6,7 +6,6 @@ import android.os.Process
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.ProtocolSniffer
-import dev.caraalink.settings.AppSettings
 import java.io.DataInputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress

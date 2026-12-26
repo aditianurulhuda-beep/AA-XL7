@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.SetupSettings
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
-import dev.caraalink.settings.AppSettings
 
 @Composable
 fun HelpScreen(onBack: () -> Unit, onRunSetup: () -> Unit) {
@@ -28,8 +29,8 @@ fun HelpScreen(onBack: () -> Unit, onRunSetup: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = {
-                    AppSettings.setSetupComplete(context, false)
-                    AppSettings.setDevModeConfirmed(context, false)
+                    SetupSettings.setSetupComplete(context, false)
+                    SetupSettings.setDevModeConfirmed(context, false)
                     onRunSetup()
                 },
                 modifier = Modifier.fillMaxWidth(),

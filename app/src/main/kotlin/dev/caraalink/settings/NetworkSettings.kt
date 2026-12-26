@@ -10,10 +10,10 @@ import android.content.Intent
 import android.net.wifi.WifiManager
 import android.provider.Settings
 
-typealias ConnectionMode = AppSettings.ConnectionMode
-
 /** Network and connection-mode settings. */
 object NetworkSettings {
+
+    enum class ConnectionMode { AUTO, USB, WIRELESS }
 
     fun wirelessCar(context: Context): RememberedCar? {
         val p = prefs(context)

@@ -1,5 +1,7 @@
 package dev.caraalink
 
+import dev.caraalink.settings.StandbySettings
+
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
@@ -10,7 +12,6 @@ import android.util.Log
 import android.widget.Toast
 import dev.aditixl7.R
 import dev.caraalink.service.UsbLinkForegroundService
-import dev.caraalink.settings.AppSettings
 
 private const val TAG = "StandbyTrampoline"
 
@@ -59,7 +60,7 @@ class StandbyTrampolineActivity : Activity() {
         // instance (onNewIntent after finish()) is likewise a no-op. Tile
         // taps and this call serialize on the app main thread, so the check
         // cannot race a tap landing between it and the service start.
-        if (isFinishing || !AppSettings.standbyEnabled(applicationContext)) {
+        if (isFinishing || !StandbySettings.standbyEnabled(applicationContext)) {
             finish()
             return
         }
@@ -84,7 +85,7 @@ class StandbyTrampolineActivity : Activity() {
     private fun openAppFallback() {
         // The tile set this optimistically before launching us; undo it so
         // the tile stops claiming standby, then hand the user the guided flow.
-        AppSettings.setStandbyEnabledCommitted(applicationContext, false)
+        StandbySettings.setStandbyEnabledCommitted(applicationContext, false)
         runCatching {
             requestTileRefresh(
                 this,

@@ -1,5 +1,7 @@
 package dev.caraalink.video
 
+import dev.caraalink.settings.VideoSettings
+
 import android.annotation.SuppressLint
 import android.app.Presentation
 import android.content.Context
@@ -185,8 +187,8 @@ class AaCarPresentation(
         // exactly as the protocol doc describes.
         val contentWidth = (videoWidth - widthMargin).coerceAtLeast(1)
         val contentHeight = (videoHeight - heightMargin).coerceAtLeast(1)
-        val fill = dev.caraalink.settings.AppSettings.aaFillMode(context) ==
-            dev.caraalink.settings.AppSettings.AaFillMode.FILL
+        val fill = dev.caraalink.settings.VideoSettings.aaFillMode(context) ==
+            dev.caraalink.settings.VideoSettings.AaFillMode.FILL
         val scale = if (fill) {
             maxOf(aw.toFloat() / contentWidth, ah.toFloat() / contentHeight)
         } else {

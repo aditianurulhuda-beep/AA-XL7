@@ -1,7 +1,8 @@
 package dev.caraalink.service
 
+import dev.caraalink.settings.StandbySettings
+
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.settings.AppSettings
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,8 +49,8 @@ class StandbyArmingTest {
         arming.enable()
 
         assertTrue(mode())
-        assertTrue(AppSettings.standbyEnabled(context))
-        assertEquals(0, AppSettings.standbyFailures(context))
+        assertTrue(StandbySettings.standbyEnabled(context))
+        assertEquals(0, StandbySettings.standbyFailures(context))
         verify(policy).startSession(true)
         verify(watcher).register()
         verify(watcher).maybeTrigger()
@@ -60,14 +61,14 @@ class StandbyArmingTest {
     @Test
     fun disableDisarmsStandbyAndResetsFailures() {
         val (arming, mode) = newArming(initialMode = true)
-        AppSettings.setStandbyEnabled(context, true)
-        AppSettings.setStandbyFailures(context, 3)
+        StandbySettings.setStandbyEnabled(context, true)
+        StandbySettings.setStandbyFailures(context, 3)
 
         arming.disable()
 
         assertFalse(mode())
-        assertFalse(AppSettings.standbyEnabled(context))
-        assertEquals(0, AppSettings.standbyFailures(context))
+        assertFalse(StandbySettings.standbyEnabled(context))
+        assertEquals(0, StandbySettings.standbyFailures(context))
         verify(watcher).unregister()
         verify(notifier).resetQsTileKey()
         verify(notifier).syncQsTile(ConnectionStateHolder.snapshot)

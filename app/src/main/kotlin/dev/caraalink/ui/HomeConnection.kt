@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,7 +12,6 @@ import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.service.ServiceStartApi
 import dev.caraalink.service.UsbLinkForegroundService
-import dev.caraalink.settings.AppSettings
 
 /** How long a deep-link CONNECT stays actionable after it arrives. */
 internal const val CONNECT_COMMAND_TTL_MS = 120_000L
@@ -32,11 +33,11 @@ internal val CONNECT_BUSY_PHASES = setOf(
 
 /** The override wins; AUTO follows the live link (cable wins only when actually on cable). */
 internal fun resolveConnectionMode(
-    override: AppSettings.ConnectionMode,
+    override: NetworkSettings.ConnectionMode,
     link: CarLink,
-): AppSettings.ConnectionMode = when (override) {
-    AppSettings.ConnectionMode.AUTO ->
-        if (link == CarLink.CABLE) AppSettings.ConnectionMode.USB else AppSettings.ConnectionMode.WIRELESS
+): NetworkSettings.ConnectionMode = when (override) {
+    NetworkSettings.ConnectionMode.AUTO ->
+        if (link == CarLink.CABLE) NetworkSettings.ConnectionMode.USB else NetworkSettings.ConnectionMode.WIRELESS
     else -> override
 }
 
@@ -83,11 +84,11 @@ internal fun hasBluetoothConnect(context: Context): Boolean =
 internal fun openPrereqSettings(step: PrereqStep, context: Context): Boolean = when (step) {
     PrereqStep.SERVER -> AndroidAutoServer.openSettings(context)
     PrereqStep.NETWORK -> {
-        AppSettings.openHotspotSettings(context)
+        NetworkSettings.openHotspotSettings(context)
         true
     }
     PrereqStep.BLUETOOTH -> {
-        AppSettings.openBluetoothSettings(context)
+        NetworkSettings.openBluetoothSettings(context)
         true
     }
 }

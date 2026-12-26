@@ -1,11 +1,12 @@
 package dev.caraalink
 
+import dev.caraalink.settings.StandbySettings
+
 import android.content.Context
 import android.content.Intent
 import dev.aditixl7.R
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.LaunchSourceHolder
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,7 +61,7 @@ class StandbyTrampolineActivityTest {
     @Test
     fun createStartsStandbyServiceAndFinishesWithoutOpeningTheApp() {
         // The tile sets this before launching the trampoline.
-        AppSettings.setStandbyEnabled(app, true)
+        StandbySettings.setStandbyEnabled(app, true)
 
         val activity = Robolectric.buildActivity(StandbyTrampolineActivity::class.java)
             .create()
@@ -76,7 +77,7 @@ class StandbyTrampolineActivityTest {
         assertTrue(activity.isFinishing)
         assertNull(Shadows.shadowOf(activity).peekNextStartedActivity())
         // Happy path leaves the tile's optimistic pref alone and records no tap.
-        assertTrue(AppSettings.standbyEnabled(app))
+        assertTrue(StandbySettings.standbyEnabled(app))
         assertEquals(0, pendingTaps())
     }
 
@@ -84,7 +85,7 @@ class StandbyTrampolineActivityTest {
     fun createWithStandbyAlreadyOffDoesNothing() {
         // A second tap turned standby back off while this launch was queued;
         // the trampoline must not re-arm it.
-        AppSettings.setStandbyEnabled(app, false)
+        StandbySettings.setStandbyEnabled(app, false)
 
         val activity = Robolectric.buildActivity(StandbyTrampolineActivity::class.java)
             .create()
@@ -93,12 +94,12 @@ class StandbyTrampolineActivityTest {
         assertTrue(Shadows.shadowOf(app).allStartedServices.isEmpty())
         assertNull(Shadows.shadowOf(activity).peekNextStartedActivity())
         assertTrue(activity.isFinishing)
-        assertFalse(AppSettings.standbyEnabled(app))
+        assertFalse(StandbySettings.standbyEnabled(app))
     }
 
     @Test
     fun redeliveredIntentDoesNotStartTheServiceTwice() {
-        AppSettings.setStandbyEnabled(app, true)
+        StandbySettings.setStandbyEnabled(app, true)
         val activity = Robolectric.buildActivity(StandbyTrampolineActivity::class.java)
             .create()
             .get()
@@ -116,7 +117,7 @@ class StandbyTrampolineActivityTest {
 
     @Test
     fun refusedRetryRollsBackAndOpensTheGuidedFlow() {
-        AppSettings.setStandbyEnabled(app, true)
+        StandbySettings.setStandbyEnabled(app, true)
         StandbyTrampolineActivity.startStandbyService = { _, _ ->
             throw RuntimeException("simulated ForegroundServiceStartNotAllowedException")
         }
@@ -130,7 +131,7 @@ class StandbyTrampolineActivityTest {
             .get()
 
         assertTrue(Shadows.shadowOf(app).allStartedServices.isEmpty())
-        assertFalse(AppSettings.standbyEnabled(app))
+        assertFalse(StandbySettings.standbyEnabled(app))
         assertEquals(
             app.getString(R.string.qs_tile_standby_failed),
             ShadowToast.getTextOfLatestToast(),

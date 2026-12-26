@@ -29,7 +29,10 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.UpdateSettings
+import dev.caraalink.settings.SetupSettings
+import dev.caraalink.settings.LanguageSettings
+import dev.caraalink.settings.AppearanceSettings
 import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.settings.PreferenceKeys
@@ -153,7 +156,7 @@ private fun settingsScreen(destination: SettingsDestination): Screen = when (des
 private fun rememberWhatsNewNote(activity: MainActivity, launchedByCar: () -> Boolean): ReleaseNote? {
     return remember {
         val launchedByCarFlag = launchedByCar()
-        val seenVersion = AppSettings.changelogLastSeenVersion(activity)
+        val seenVersion = UpdateSettings.changelogLastSeenVersion(activity)
         if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
             ChangelogRepository.current(activity)
         } else {
@@ -218,7 +221,7 @@ class MainActivity : AppCompatActivity() {
         // swapping LocalContext mid-composition left string resources stale
         // on some OEM skins.
         super.attachBaseContext(
-            AppSettings.contextWithLanguage(newBase, AppSettings.effectiveLanguage(newBase))
+            LanguageSettings.contextWithLanguage(newBase, LanguageSettings.effectiveLanguage(newBase))
         )
     }
 
@@ -241,7 +244,7 @@ class MainActivity : AppCompatActivity() {
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
         val firstScreen = if (
-            AppSettings.setupComplete(this) &&
+            SetupSettings.setupComplete(this) &&
             permissionsGranted(this)
         ) Screen.HOME else Screen.SETUP
         try {
@@ -288,7 +291,7 @@ class MainActivity : AppCompatActivity() {
             val whatsNewNote = rememberWhatsNewNote(activity) { launchedByCar(activity.intent) }
             var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewNote != null) }
             val markChangelogSeen = {
-                AppSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
+                UpdateSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
             }
             val back = {
                 val (destination, staysFromSettings) = backDestination(
@@ -386,7 +389,7 @@ class MainActivity : AppCompatActivity() {
                     onNavigateDestination = { onScreenChange(settingsScreen(it), true) },
                     onLanguageChange = { lang ->
                         activity.uiLog.log("language changed to $lang")
-                        AppSettings.setAppLanguage(activity, lang)
+                        LanguageSettings.setAppLanguage(activity, lang)
                         activity.recreate()
                     },
                     onQiblaEnabledChange = onQiblaEnabledChange,
@@ -585,7 +588,7 @@ class MainActivity : AppCompatActivity() {
         }
 
     private fun applyUiOrientationFromPrefs() {
-        requestedOrientation = AppSettings.uiOrientation(this).activityInfoOrientation()
+        requestedOrientation = AppearanceSettings.uiOrientation(this).activityInfoOrientation()
     }
 
     override fun onStart() {

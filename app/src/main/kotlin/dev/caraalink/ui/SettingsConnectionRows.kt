@@ -54,7 +54,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 
 import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.NetworkSettings
+import dev.caraalink.settings.AppearanceSettings
 import dev.caraalink.settings.AudioSettings
 import dev.caraalink.settings.CarBluetoothSettings
 import dev.caraalink.settings.activityInfoOrientation
@@ -66,7 +67,7 @@ private const val MIC_GAIN_STEP = 0.1f
 @Composable
 internal fun WirelessCarRow() {
     val context = LocalContext.current
-    var car by rememberPrefState { AppSettings.wirelessCar(context) }
+    var car by rememberPrefState { NetworkSettings.wirelessCar(context) }
     val name = car?.name ?: return
     DashGroup {
         ListItem(
@@ -85,7 +86,7 @@ internal fun WirelessCarRow() {
             trailingContent = {
                 TextButton(onClick = {
                     DiagnosticLogger(context, "ui").log("forget wireless car")
-                    AppSettings.setWirelessCar(context, null)
+                    NetworkSettings.setWirelessCar(context, null)
                     car = null
                 }) { Text(stringResource(R.string.settings_forget), fontWeight = FontWeight.Bold) }
             },
@@ -97,27 +98,27 @@ internal fun WirelessCarRow() {
 @Composable
 internal fun ConnectionModeRow() {
     val context = LocalContext.current
-    var mode by rememberPrefState { AppSettings.connectionModeOverride(context) }
+    var mode by rememberPrefState { NetworkSettings.connectionModeOverride(context) }
     EnumSettingRow(
         titleRes = R.string.settings_connection_mode,
         value = mode,
         options = listOf(
-            EnumOption(AppSettings.ConnectionMode.AUTO, R.string.settings_connection_mode_auto),
-            EnumOption(AppSettings.ConnectionMode.USB, R.string.settings_connection_mode_usb),
-            EnumOption(AppSettings.ConnectionMode.WIRELESS, R.string.settings_connection_mode_wireless),
+            EnumOption(NetworkSettings.ConnectionMode.AUTO, R.string.settings_connection_mode_auto),
+            EnumOption(NetworkSettings.ConnectionMode.USB, R.string.settings_connection_mode_usb),
+            EnumOption(NetworkSettings.ConnectionMode.WIRELESS, R.string.settings_connection_mode_wireless),
         ),
         summary = { v ->
             stringResource(
                 when (v) {
-                    AppSettings.ConnectionMode.AUTO -> R.string.settings_connection_mode_auto_desc
-                    AppSettings.ConnectionMode.USB -> R.string.settings_connection_mode_usb_desc
-                    AppSettings.ConnectionMode.WIRELESS -> R.string.settings_connection_mode_wireless_desc
+                    NetworkSettings.ConnectionMode.AUTO -> R.string.settings_connection_mode_auto_desc
+                    NetworkSettings.ConnectionMode.USB -> R.string.settings_connection_mode_usb_desc
+                    NetworkSettings.ConnectionMode.WIRELESS -> R.string.settings_connection_mode_wireless_desc
                 },
             )
         },
         onSelect = { v ->
             mode = v
-            AppSettings.setConnectionModeOverride(context, v)
+            NetworkSettings.setConnectionModeOverride(context, v)
         },
     )
 }
@@ -125,7 +126,7 @@ internal fun ConnectionModeRow() {
 @Composable
 internal fun CarNameRow() {
     val context = LocalContext.current
-    var name by rememberPrefState { AppSettings.carDisplayName(context) }
+    var name by rememberPrefState { AppearanceSettings.carDisplayName(context) }
     DashGroup {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -139,7 +140,7 @@ internal fun CarNameRow() {
                 onValueChange = { v ->
                     if (v.length <= 10) {
                         name = v
-                        AppSettings.setCarDisplayName(context, v)
+                        AppearanceSettings.setCarDisplayName(context, v)
                     }
                 },
                 singleLine = true,
@@ -331,7 +332,7 @@ private fun BluetoothPickerDialog(
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
-                        onClick = { AppSettings.openBluetoothSettings(context) },
+                        onClick = { NetworkSettings.openBluetoothSettings(context) },
                     ) {
                         Text(stringResource(R.string.settings_turn_on_bluetooth))
                     }
@@ -371,27 +372,27 @@ private fun BluetoothPickerDialog(
 @Composable
 internal fun AudioRouteRow() {
     val context = LocalContext.current
-    var route by rememberPrefState { AppSettings.aaAudioRoute(context) }
+    var route by rememberPrefState { AudioSettings.aaAudioRoute(context) }
     EnumSettingRow(
         titleRes = R.string.settings_audio_route,
         value = route,
         options = listOf(
-            EnumOption(AppSettings.AaAudioRoute.BT_PREFERRED, R.string.settings_audio_route_bt_preferred),
-            EnumOption(AppSettings.AaAudioRoute.DEVICE_ONLY, R.string.settings_audio_route_device_only),
-            EnumOption(AppSettings.AaAudioRoute.PHONE_DIRECT, R.string.settings_audio_route_phone_direct),
+            EnumOption(AudioSettings.AaAudioRoute.BT_PREFERRED, R.string.settings_audio_route_bt_preferred),
+            EnumOption(AudioSettings.AaAudioRoute.DEVICE_ONLY, R.string.settings_audio_route_device_only),
+            EnumOption(AudioSettings.AaAudioRoute.PHONE_DIRECT, R.string.settings_audio_route_phone_direct),
         ),
         summary = { v ->
             stringResource(
                 when (v) {
-                    AppSettings.AaAudioRoute.BT_PREFERRED -> R.string.settings_audio_route_bt_preferred
-                    AppSettings.AaAudioRoute.DEVICE_ONLY -> R.string.settings_audio_route_device_only
-                    AppSettings.AaAudioRoute.PHONE_DIRECT -> R.string.settings_audio_route_phone_direct
+                    AudioSettings.AaAudioRoute.BT_PREFERRED -> R.string.settings_audio_route_bt_preferred
+                    AudioSettings.AaAudioRoute.DEVICE_ONLY -> R.string.settings_audio_route_device_only
+                    AudioSettings.AaAudioRoute.PHONE_DIRECT -> R.string.settings_audio_route_phone_direct
                 },
             )
         },
         onSelect = { v ->
             route = v
-            AppSettings.setAaAudioRoute(context, v)
+            AudioSettings.setAaAudioRoute(context, v)
         },
     )
 }
@@ -400,7 +401,7 @@ internal fun AudioRouteRow() {
 @Composable
 internal fun MicGainRow() {
     val context = LocalContext.current
-    var gain by rememberPrefState { AppSettings.aaMicGain(context) }
+    var gain by rememberPrefState { AudioSettings.aaMicGain(context) }
     DashGroup {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -424,7 +425,7 @@ internal fun MicGainRow() {
                 value = gain,
                 onValueChange = { v ->
                     gain = v
-                    AppSettings.setAaMicGain(context, v)
+                    AudioSettings.setAaMicGain(context, v)
                 },
                 valueRange = AudioSettings.AA_MIC_GAIN_MIN..AudioSettings.AA_MIC_GAIN_MAX,
                 steps = ((AudioSettings.AA_MIC_GAIN_MAX - AudioSettings.AA_MIC_GAIN_MIN) / MIC_GAIN_STEP).toInt(),
@@ -446,7 +447,7 @@ internal fun MicGainRow() {
 @Composable
 internal fun UiOrientationRow(activity: Activity) {
     val context = LocalContext.current
-    var value by rememberPrefState { AppSettings.uiOrientation(context) }
+    var value by rememberPrefState { AppearanceSettings.uiOrientation(context) }
     // Applied on select -- which also closes the dropdown, the moment the
     // old dialog-close effect applied it. The Activity is passed directly:
     // LocalContext here is a wrapped context whose chain may not reach it.
@@ -454,28 +455,28 @@ internal fun UiOrientationRow(activity: Activity) {
         titleRes = R.string.settings_ui_orientation,
         value = value,
         options = listOf(
-            EnumOption(AppSettings.UiOrientation.AUTO, R.string.settings_ui_orientation_auto),
-            EnumOption(AppSettings.UiOrientation.LANDSCAPE, R.string.settings_ui_orientation_landscape),
-            EnumOption(AppSettings.UiOrientation.PORTRAIT, R.string.settings_ui_orientation_portrait),
+            EnumOption(AppearanceSettings.UiOrientation.AUTO, R.string.settings_ui_orientation_auto),
+            EnumOption(AppearanceSettings.UiOrientation.LANDSCAPE, R.string.settings_ui_orientation_landscape),
+            EnumOption(AppearanceSettings.UiOrientation.PORTRAIT, R.string.settings_ui_orientation_portrait),
         ),
         summary = { v ->
             stringResource(
                 when (v) {
-                    AppSettings.UiOrientation.AUTO -> R.string.settings_ui_orientation_auto
-                    AppSettings.UiOrientation.LANDSCAPE -> R.string.settings_ui_orientation_landscape
-                    AppSettings.UiOrientation.PORTRAIT -> R.string.settings_ui_orientation_portrait
+                    AppearanceSettings.UiOrientation.AUTO -> R.string.settings_ui_orientation_auto
+                    AppearanceSettings.UiOrientation.LANDSCAPE -> R.string.settings_ui_orientation_landscape
+                    AppearanceSettings.UiOrientation.PORTRAIT -> R.string.settings_ui_orientation_portrait
                 },
             )
         },
         onSelect = { v ->
             value = v
-            AppSettings.setUiOrientation(context, v)
+            AppearanceSettings.setUiOrientation(context, v)
             applyUiOrientation(activity, v)
         },
     )
 }
 
 /** Apply the chosen app orientation immediately (global, no restart). */
-private fun applyUiOrientation(activity: Activity, value: AppSettings.UiOrientation) {
+private fun applyUiOrientation(activity: Activity, value: AppearanceSettings.UiOrientation) {
     activity.requestedOrientation = value.activityInfoOrientation()
 }

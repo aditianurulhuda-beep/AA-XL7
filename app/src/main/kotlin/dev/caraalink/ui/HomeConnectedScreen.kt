@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.AppearanceSettings
+
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +42,6 @@ import dev.caraalink.connection.CarDisplayNames
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GyroSensor
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
 
@@ -121,7 +122,7 @@ fun HomeConnectedScreen(
     val compassSensor = remember(context) { CompassSensor(context) }
     StartSensors(gyroSensor, compassSensor)
 
-    val carName = CarDisplayNames.resolve(AppSettings.carDisplayName(context), connection.carName)
+    val carName = CarDisplayNames.resolve(AppearanceSettings.carDisplayName(context), connection.carName)
     val circleSize: Dp = if (isLandscape) LANDSCAPE_CIRCLE_SIZE else PORTRAIT_CIRCLE_SIZE
 
     val tiltLr by gyroSensor.tiltLr.collectAsStateWithLifecycle(0f)

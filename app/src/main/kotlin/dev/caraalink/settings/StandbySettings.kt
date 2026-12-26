@@ -6,7 +6,7 @@ import android.util.Log
 /** Standby (background watch) settings. */
 object StandbySettings {
 
-    private const val TAG = "AppSettings"
+    private const val TAG = "StandbySettings"
 
     fun standbyEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.STANDBY_ENABLED, false)

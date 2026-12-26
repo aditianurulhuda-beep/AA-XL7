@@ -1,5 +1,7 @@
 package dev.caraalink.service
 
+import dev.caraalink.settings.AppearanceSettings
+
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -10,7 +12,6 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.isCarConnected
 
 /**
@@ -31,7 +32,7 @@ internal object FgsNotifications {
 
         // Drivers see this on every drive, so plain words; the raw error stays in the logs.
         val carName = CarDisplayNames.sanitizeHeadUnitName(wirelessTargetName ?: snapshot.carName)
-            ?: AppSettings.carDisplayName(context)
+            ?: AppearanceSettings.carDisplayName(context)
         val statusText = when {
             standbyMode && snapshot.link == CarLink.NONE -> context.getString(R.string.fgs_standby)
             snapshot.link == CarLink.WIRELESS && snapshot.wireless == WirelessPhase.RECONNECTING ->

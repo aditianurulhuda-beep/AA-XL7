@@ -1,9 +1,10 @@
 package dev.caraalink.aa
 
+import dev.caraalink.settings.DebugSettings
+
 import android.content.Context
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.ProtocolSniffer
-import dev.caraalink.settings.AppSettings
 import java.util.concurrent.Executor
 
 /**
@@ -89,7 +90,7 @@ internal class AaChannelHandler(deps: Deps) {
         // those unconditionally was quietly throttling the decode loop.
         // Only log those when the sniffer toggle is on; everything else
         // (open/setup/focus messages) is rare enough to always log.
-        val sniffing = AppSettings.verboseLogging(context)
+        val sniffing = DebugSettings.verboseLogging(context)
         if (chId != AaFraming.MSG_MEDIA_DATA || sniffing) {
             val hex = if (sniffing) {
                 " " + ProtocolSniffer.hexPreview(chBody)
