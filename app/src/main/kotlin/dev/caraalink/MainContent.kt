@@ -2,13 +2,15 @@ package dev.caraalink
 
 import android.content.Intent
 import android.hardware.usb.UsbManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import dev.aditixl7.BuildConfig
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.settings.LanguageSettings
@@ -24,15 +26,13 @@ import dev.caraalink.ui.Screen
 import dev.caraalink.ui.backDestination
 import dev.caraalink.ui.rememberConnection
 import dev.caraalink.ui.shouldKeepScreenOn
-import dev.caraalink.ui.theme.AaBridgeTheme
 import dev.caraalink.ui.WhatsNewDialog
+import dev.caraalink.ui.theme.AaBridgeTheme
 import dev.caraalink.update.ChangelogRepository
 import dev.caraalink.update.ReleaseNote
-import dev.aditixl7.BuildConfig
-import dev.aditixl7.R
 
 @Composable
-fun MainContent(activity: MainActivity, firstScreen: Screen) {
+internal fun MainContent(activity: MainActivity, firstScreen: Screen) {
     val connection = rememberConnection()
     val uiLog = remember { DiagnosticLogger(activity, "ui") }
     KeepScreenOnEffect(shouldKeepScreenOn(connection.phase))
@@ -51,6 +51,8 @@ fun MainContent(activity: MainActivity, firstScreen: Screen) {
             screen = destination
             fromSettings = staysFromSettings
         }
+        // Toggle off while Settings was opened from Qibla: Back must not
+        // return to a now-disabled Qibla page.
         val onQiblaEnabledChange: (Boolean) -> Unit = { enabled ->
             qiblaEnabled = enabled
             if (!enabled && settingsOrigin == Screen.QIBLA) settingsOrigin = Screen.HOME
@@ -66,6 +68,9 @@ fun MainContent(activity: MainActivity, firstScreen: Screen) {
         val markChangelogSeen = {
             UpdateSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
         }
+        // Home, dashboard and Qibla are root siblings: system Back on any
+        // of them minimizes the app instead of navigating between them.
+        // In-app switcher buttons still use onScreenChange to switch modes.
         val isRootScreen = screen in PRIMARY_SCREENS || screen == Screen.SETUP
         val back = {
             val (destination, staysFromSettings) = backDestination(
@@ -75,7 +80,7 @@ fun MainContent(activity: MainActivity, firstScreen: Screen) {
             )
             onScreenChange(destination, staysFromSettings)
         }
-        androidx.activity.compose.BackHandler(enabled = !isRootScreen) { back() }
+        BackHandler(enabled = !isRootScreen) { back() }
         MainNavigation(
             MainNavigationArgs(
                 activity = activity,
@@ -120,12 +125,12 @@ private fun MainContentEffects(
     screen: Screen,
     onScreenChange: (Screen, Boolean) -> Unit,
 ) {
-    androidx.compose.runtime.LaunchedEffect(qiblaEnabled, screen) {
+    LaunchedEffect(qiblaEnabled, screen) {
         if (!qiblaEnabled && screen == Screen.QIBLA) {
             onScreenChange(Screen.HOME, false)
         }
     }
-    androidx.compose.runtime.LaunchedEffect(mirrorEnabled, screen) {
+    LaunchedEffect(mirrorEnabled, screen) {
         if (!mirrorEnabled && screen == Screen.MIRROR) {
             onScreenChange(Screen.HOME, false)
         }
