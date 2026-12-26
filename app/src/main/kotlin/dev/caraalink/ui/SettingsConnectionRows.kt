@@ -7,7 +7,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.clickable
@@ -47,7 +46,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -181,15 +179,6 @@ internal fun CarBluetoothAutoStartRow() {
     }
 }
 
-/**
- * Row to select the remembered car's Bluetooth head unit.
- * Shows the currently remembered device (or "Not set") and opens a picker
- * dialog with paired Bluetooth devices when tapped.
- *
- * If [BLUETOOTH_CONNECT] is not granted, shows a permission warning with an
- * "Open app settings" fallback so the user can grant it manually (some OEMs,
- * e.g. MIUI/Xiaomi, do not always surface the runtime dialog).
- */
 /** Loads paired Bluetooth devices and whether Bluetooth is enabled. Shared by the picker refresh paths. */
 private fun loadPairedBluetoothDevices(context: Context): Pair<Boolean, List<CarBluetoothSettings.PairedDevice>> {
     val manager = context.getSystemService(BluetoothManager::class.java)
@@ -199,6 +188,15 @@ private fun loadPairedBluetoothDevices(context: Context): Pair<Boolean, List<Car
     return enabled to devices
 }
 
+/**
+ * Row to select the remembered car's Bluetooth head unit.
+ * Shows the currently remembered device (or "Not set") and opens a picker
+ * dialog with paired Bluetooth devices when tapped.
+ *
+ * If [BLUETOOTH_CONNECT] is not granted, shows a permission warning with an
+ * "Open app settings" fallback so the user can grant it manually (some OEMs,
+ * e.g. MIUI/Xiaomi, do not always surface the runtime dialog).
+ */
 @Composable
 internal fun CarBluetoothDeviceRow() {
     val context = LocalContext.current
