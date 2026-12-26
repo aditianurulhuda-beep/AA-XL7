@@ -10,6 +10,7 @@ import dev.caraalink.wireless.WirelessLink
  * scans. Extracted from [WirelessSessionController], which keeps ownership of
  * the shared state (link instances) and delegates scan (re)start here.
  */
+@Suppress("LongParameterList")
 internal class WirelessDiscovery(
     private val context: Context,
     private val wirelessLog: DiagnosticLogger,
