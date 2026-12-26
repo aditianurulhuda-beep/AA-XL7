@@ -4,12 +4,18 @@ import dev.caraalink.settings.NetworkSettings
 
 import android.content.Context
 import android.content.Intent
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
+import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.wireless.LanNetworkMode
+import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.ServiceStartApi
 import dev.caraalink.service.UsbLinkForegroundService
 
@@ -92,3 +98,45 @@ internal fun openPrereqSettings(step: PrereqStep, context: Context): Boolean = w
         true
     }
 }
+
+
+internal data class HomeConnectivity(
+    val detectedMode: LanNetworkMode,
+    val hotspotEnabled: Boolean,
+    val bluetoothEnabled: Boolean,
+    val wifiEnabled: Boolean,
+    val connectionMode: NetworkSettings.ConnectionMode,
+    val modeReady: Boolean,
+    val usbMode: Boolean,
+)
+
+@Composable
+internal fun rememberHomeConnectivity(context: Context, connection: ConnectionSnapshot): HomeConnectivity {
+    val connectivity = rememberConnectivityState()
+    val connectionMode = resolveConnectionMode(NetworkSettings.connectionModeOverride(context), connection.link)
+    val modeReady = connectivity.detectedMode != LanNetworkMode.NONE
+    val usbMode = connectionMode == NetworkSettings.ConnectionMode.USB
+    return HomeConnectivity(
+        detectedMode = connectivity.detectedMode,
+        hotspotEnabled = connectivity.hotspotEnabled,
+        bluetoothEnabled = connectivity.bluetoothEnabled,
+        wifiEnabled = connectivity.wifiEnabled,
+        connectionMode = connectionMode,
+        modeReady = modeReady,
+        usbMode = usbMode,
+    )
+}
+
+@Composable
+internal fun rememberStartConnect(context: Context, mockMode: Boolean): () -> Unit =
+    remember(context, mockMode) {
+        {
+            DiagnosticLogger(context, "ui").log("start connect (mock=$mockMode)")
+            if (mockMode) {
+                MockLinkSessionHolder.sawServerRunning = false
+                MockLinkSessionHolder.state = HomeState.SEARCHING
+            } else {
+                startLan(context)
+            }
+        }
+    }

@@ -309,3 +309,25 @@ private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
         lerp(alertColor, Dash.amber, pulse)
     } else if (on) Dash.success else alertColor
 }
+
+
+internal data class HomeModeTilesParams(
+    val connectionMode: NetworkSettings.ConnectionMode,
+    val detectedMode: LanNetworkMode,
+    val serverRunning: Boolean,
+    val hotspotEnabled: Boolean,
+    val bluetoothEnabled: Boolean,
+    val wifiEnabled: Boolean,
+    val showTurnOffServerPrompt: Boolean,
+    val onRetry: () -> Unit,
+    val onDismissTurnOffPrompt: () -> Unit,
+)
+
+internal fun homeModeTilesUi(p: HomeModeTilesParams): ModeTilesUi = ModeTilesUi(
+    p.connectionMode == NetworkSettings.ConnectionMode.WIRELESS,
+    p.detectedMode,
+    ConnectivityState(p.serverRunning, p.hotspotEnabled, p.bluetoothEnabled, p.wifiEnabled),
+    p.showTurnOffServerPrompt,
+    onDismissTurnOffPrompt = p.onDismissTurnOffPrompt,
+    onRetry = p.onRetry,
+)
