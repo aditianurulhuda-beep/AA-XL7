@@ -2,8 +2,8 @@ package dev.caraalink.service
 
 import android.os.Handler
 import android.os.SystemClock
-import dev.caraalink.link.SocketTransport
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.link.SocketTransport
 import dev.caraalink.wireless.CarHello
 import java.net.InetAddress
 
@@ -47,6 +47,10 @@ internal class WirelessHello(
                     wirelessLog.log("hello as $label on $port: no connect-back (reply=$answered)")
                 }
             }
+            // NOTE: an outbound fallback was tried here, but the head unit only
+            // accepts the first session and drops outbound streams after ~3 s.
+            // That produced a false "connected / AA on screen" state, so we do
+            // NOT open outbound streams: only a real connect-back counts.
             handler.post {
                 if (carHostProvider()?.first != host) return@post
                 onAttemptFailed()

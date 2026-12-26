@@ -6,7 +6,6 @@ import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
-import android.os.SystemClock
 import dev.aditixl7.R
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.connection.CarLink
@@ -328,8 +327,6 @@ internal class WirelessSessionController(
         // cached-IP path passes legacyFallback=false (see there).
         hello.sendHello(host, local, UsbLinkForegroundService.helloPorts(port, legacyFallback))
     }
-
-
 
     /** Connect or hello timed out — give up and let the user tap Connect again. */
     private fun onAttemptFailed() {
