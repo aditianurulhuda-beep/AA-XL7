@@ -2,7 +2,15 @@ package dev.caraalink.ui
 
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
+import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.settings.AppearanceSettings
+import dev.caraalink.settings.NetworkSettings
 import dev.caraalink.wireless.LanNetworkMode
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import dev.aditixl7.R
 
 /** Prerequisite snapshot the home hint reasons about. */
 data class HomePrereqs(
@@ -132,5 +140,78 @@ fun workflowHint(
         HomeState.NOT_FOUND -> dev.aditixl7.R.string.hint_not_found
         HomeState.WIFI_OFF -> dev.aditixl7.R.string.hint_wifi_off
         else -> dev.aditixl7.R.string.hint_ready
+    }
+}
+
+
+@Composable
+internal fun homeTitle(
+    displayState: HomeState,
+    searchName: String,
+    connection: ConnectionSnapshot,
+    context: Context,
+): String = when (displayState) {
+    HomeState.READY -> stringResource(R.string.home_ready_title)
+    HomeState.CONNECTED -> AppearanceSettings.carDisplayName(context)
+    HomeState.SEARCHING, HomeState.CONNECTING -> searchName
+    HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
+        stringResource(R.string.home_failed_title, searchName)
+    } else {
+        stringResource(R.string.home_not_found_title)
+    }
+    HomeState.WIFI_OFF -> stringResource(R.string.home_wifi_off_title)
+}
+
+@Composable
+internal fun homeMissingPrereqs(
+    serverRunning: Boolean,
+    usbMode: Boolean,
+    modeReady: Boolean,
+    context: Context,
+): String = buildList {
+    if (!serverRunning) add(stringResource(R.string.home_aa_server))
+    if (!usbMode) {
+        if (!modeReady) {
+            add(stringResource(R.string.home_missing_network))
+        }
+        if (!NetworkSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
+    }
+}.joinToString(", ")
+
+@Composable
+internal fun homeMissingText(displayState: HomeState, allPrereqsReady: Boolean, missingPrereqs: String): String? =
+    if (displayState == HomeState.READY && !allPrereqsReady) {
+        stringResource(R.string.home_missing_prereqs, missingPrereqs)
+    } else {
+        null
+    }
+
+internal data class HomeHintParams(
+    val displayState: HomeState,
+    val serverRunning: Boolean,
+    val hotspotEnabled: Boolean,
+    val bluetoothEnabled: Boolean,
+    val connection: ConnectionSnapshot,
+    val mockSessionActive: Boolean,
+    val connectionMode: NetworkSettings.ConnectionMode,
+    val detectedMode: LanNetworkMode,
+)
+
+internal fun homeHintRes(p: HomeHintParams): Int? {
+    val hintConnection = if (p.mockSessionActive) p.connection.copy(link = CarLink.WIRELESS) else p.connection
+    val allReady = p.serverRunning && p.hotspotEnabled && p.bluetoothEnabled && hintConnection.link != CarLink.NONE
+    return if (!allReady) {
+        workflowHint(
+            p.displayState,
+            HomePrereqs(
+                p.serverRunning,
+                p.bluetoothEnabled,
+                p.connectionMode == NetworkSettings.ConnectionMode.WIRELESS,
+                p.detectedMode,
+            ),
+            hintConnection,
+        )
+    } else {
+        null
     }
 }
