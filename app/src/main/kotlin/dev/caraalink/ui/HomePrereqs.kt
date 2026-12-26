@@ -1,16 +1,17 @@
 package dev.caraalink.ui
 
+import android.content.Context
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+
+import dev.aditixl7.R
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.settings.AppearanceSettings
 import dev.caraalink.settings.NetworkSettings
 import dev.caraalink.wireless.LanNetworkMode
-
-import android.content.Context
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import dev.aditixl7.R
 
 /** Prerequisite snapshot the home hint reasons about. */
 data class HomePrereqs(
@@ -142,7 +143,6 @@ fun workflowHint(
         else -> dev.aditixl7.R.string.hint_ready
     }
 }
-
 
 @Composable
 internal fun homeTitle(

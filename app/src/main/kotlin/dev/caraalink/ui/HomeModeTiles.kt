@@ -310,7 +310,6 @@ private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
     } else if (on) Dash.success else alertColor
 }
 
-
 internal data class HomeModeTilesParams(
     val connectionMode: NetworkSettings.ConnectionMode,
     val detectedMode: LanNetworkMode,

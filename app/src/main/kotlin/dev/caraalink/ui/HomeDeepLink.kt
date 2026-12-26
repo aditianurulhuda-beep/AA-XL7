@@ -1,16 +1,17 @@
 package dev.caraalink.ui
 
+import android.content.Context
+import android.os.SystemClock
+import android.util.Log
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+
+import kotlinx.coroutines.CancellationException
+
 import dev.caraalink.settings.NetworkSettings
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
-
-import android.content.Context
-import android.util.Log
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.CancellationException
-import android.os.SystemClock
-import dev.caraalink.connection.ConnectionPhase
 
 @Composable
 internal fun HomeDeepLinkHandler(
