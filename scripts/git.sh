@@ -254,7 +254,16 @@ prune_orphan_worktree_folders() {
       fi
       continue
     fi
-    leftover="$(find "$d" -mindepth 1 -maxdepth 1 -not -name '.gradle' -print -quit 2>/dev/null || true)"
+    leftover="$(find "$d" -mindepth 1 -maxdepth 1 -not -name '.gradle' -print -quit 2>/dev/null)"
+    find_rc=$?
+    if [ $find_rc -ne 0 ]; then
+      if [ "$apply" = "yes" ]; then
+        warn "ORPHAN-SKIP $d (find gagal, periksa manual)"
+      else
+        info "WOULD SKIP orphan $d (find gagal, periksa manual)"
+      fi
+      continue
+    fi
     if [ -n "$leftover" ]; then
       if [ "$apply" = "yes" ]; then
         warn "ORPHAN-SKIP $d (isi selain .gradle/; periksa manual)"

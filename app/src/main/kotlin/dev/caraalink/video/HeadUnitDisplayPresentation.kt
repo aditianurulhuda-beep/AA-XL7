@@ -64,10 +64,10 @@ class HeadUnitDisplayPresentation(
          * display.
          */
         @androidx.annotation.VisibleForTesting
-        fun mock(context: Context, url: String): HeadUnitDisplayPresentation {
+        fun mock(context: Context): HeadUnitDisplayPresentation {
             val display = context.getSystemService(android.hardware.display.DisplayManager::class.java)
                 .getDisplay(android.view.Display.DEFAULT_DISPLAY)
-            val instance = HeadUnitDisplayPresentation(context, display, url)
+            val instance = HeadUnitDisplayPresentation(context, display, "")
             instance.webView = WebView(context).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true

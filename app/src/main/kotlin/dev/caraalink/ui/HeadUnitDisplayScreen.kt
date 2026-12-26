@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import dev.caraalink.settings.DebugSettings
-import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
 import dev.aditixl7.BuildConfig
@@ -78,7 +77,7 @@ fun HeadUnitDisplayScreen(
     val mockMode = BuildConfig.DEBUG && DebugSettings.mockMode(context)
     LaunchedEffect(mockMode) {
         if (mockMode && HeadUnitDisplayPresentation.current == null) {
-            HeadUnitDisplayPresentation.mock(context, HeadUnitDisplaySettings.mirrorUrl(context))
+            HeadUnitDisplayPresentation.mock(context)
         } else if (!mockMode) {
             if (HeadUnitDisplayPresentation.current === HeadUnitDisplayPresentation.mockInstance) {
                 HeadUnitDisplayPresentation.mockInstance = null

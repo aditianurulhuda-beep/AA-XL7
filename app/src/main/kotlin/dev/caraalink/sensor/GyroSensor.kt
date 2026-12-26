@@ -10,20 +10,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Membaca rotation vector telepon dan menyediakan tilt layar dalam derajat:
- * - [tiltLr]: tilt kiri-kanan (roll). Negatif = kiri, positif = kanan.
- * - [tiltFb]: tilt depan-belakang (pitch). Negatif = depan, positif = belakang.
- *
- * Sumbu sensor di-remap ke orientasi layar lebih dulu sehingga perilaku tilt
- * sama di portrait maupun landscape.
- *
- * Pemanggil memegang start/stop (sama seperti SpeedProvider).
- * [zero] menyimpan orientasi saat ini sebagai baseline; setelahnya tilt
- * dihitung relatif terhadap baseline agar bekerja di orientasi pemasangan
- * apa pun (mis. holder dashboard).
- */
-/**
  * Reads the phone rotation vector and exposes screen tilt in degrees.
+ *
+ * - [tiltLr]: tilt left-right (roll). Negative = left, positive = right.
+ * - [tiltFb]: tilt front-back (pitch). Negative = forward, positive = backward.
+ *
+ * The sensor axes are remapped to screen orientation first, so tilt behaves
+ * the same in portrait and landscape.
+ *
+ * The caller owns start/stop (same as SpeedProvider).
+ * [zero] stores the current orientation as a baseline; after that tilt is
+ * computed relative to the baseline, so it works in any mounting orientation
+ * (e.g. a dashboard holder).
  *
  * @param smoothingFactor low-pass factor in 0..1 (1 = no smoothing).
  * @param deadbandDegrees per-axis deadband in degrees; the displayed tilt is held

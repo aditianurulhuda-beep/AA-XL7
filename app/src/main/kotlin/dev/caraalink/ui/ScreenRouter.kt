@@ -16,15 +16,8 @@ private val SETTINGS_BACK_SCREENS = setOf(
     Screen.SETTINGS_CONNECTION, Screen.SETTINGS_VIDEO,
 )
 
-/**
- * Where Back from [screen] lands and whether the "came from Settings"
- * flag survives it: the Settings sub-pages return to Settings keeping
- * the flag; Settings itself returns to whichever primary screen opened it
- * ([settingsOrigin]); everything else (Changelog included -- it is reached via
- * About but was never a Settings sub-page in this model) goes Home
- * and clears it. Pure so navigation can be characterized without an
- * Activity.
- */
+/** Navigation context carried into the screen router: whether the current screen
+ * was reached from Settings and which primary screen Settings was opened from. */
 internal data class BackContext(
     val fromSettings: Boolean,
     val settingsOrigin: Screen,

@@ -102,7 +102,7 @@ Catatan:
 - **G-05:** Tidak `git clean -fdx` di primary. Tidak `git add` apa pun di bawah `worktrees/` di primary.
 - **G-10:** Cleanup hanya diizinkan di bawah `worktrees/`. Deteksi folder yatim di `worktrees/`.
 - **V-01:** Push butuh build gate hijau (test, detektMain, assembleDebug) sebelum `git push` dan `gh pr create`.
-- **V-03:** Cleanup worktree butuh bukti merge (state `MERGED` via `gh`, atau merge-base benar). Jika ada WIP, berhenti dan laporkan ke owner.
+- **V-03:** Cleanup worktree butuh bukti merge (state `MERGED` via `gh`; fallback `git merge-base --is-ancestor` tanpa `gh` telah dihapus). Jika ada WIP, berhenti dan laporkan ke owner.
 
 ## Integrasi Subagent
 
