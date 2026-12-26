@@ -606,9 +606,9 @@ internal class WirelessSessionController(
         tieredCachedAttempt = false
         SocketTransport.accepted = 0
         SocketTransport.lastCarAddress = null
-         }
+    }
 
-     /** Identity of the LAN the current attempt runs on; scopes the cached car address. */
+    /** Identity of the LAN the current attempt runs on; scopes the cached car address. */
     private fun currentLanSignature(): String = LanNetworkModeDetector.signature(context)
 
     /**

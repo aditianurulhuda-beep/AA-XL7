@@ -140,7 +140,7 @@ private fun MainContentEffects(
 @Composable
 private fun rememberWhatsNewNote(activity: MainActivity): ReleaseNote? {
     return remember {
-        /** The car's USB attach opens the app right as the driver sets off; no pop-up then. */
+        // The car's USB attach opens the app right as the driver sets off; no pop-up then.
         val launchedByCar = activity.intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED &&
             activity.intent?.flags?.and(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0
         val seenVersion = UpdateSettings.changelogLastSeenVersion(activity)

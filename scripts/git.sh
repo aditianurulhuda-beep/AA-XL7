@@ -254,9 +254,7 @@ prune_orphan_worktree_folders() {
       fi
       continue
     fi
-    leftover="$(find "$d" -mindepth 1 -maxdepth 1 -not -name '.gradle' -print -quit 2>/dev/null)"
-    find_rc=$?
-    if [ $find_rc -ne 0 ]; then
+    if ! leftover="$(find "$d" -mindepth 1 -maxdepth 1 -not -name '.gradle' -print -quit 2>/dev/null)"; then
       if [ "$apply" = "yes" ]; then
         warn "ORPHAN-SKIP $d (find gagal, periksa manual)"
       else

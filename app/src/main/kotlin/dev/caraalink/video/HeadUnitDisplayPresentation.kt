@@ -61,7 +61,8 @@ class HeadUnitDisplayPresentation(
          * WebView so the head unit display keyboard can be exercised without a
          * car. The WebView is not attached to a window, so typing changes the
          * hidden document only and is not visible on screen. Never shown on a
-         * display.
+         * display. The url is unused in mock mode; a placeholder document is
+         * loaded instead.
          */
         @androidx.annotation.VisibleForTesting
         fun mock(context: Context): HeadUnitDisplayPresentation {
