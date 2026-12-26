@@ -14,6 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
 
+private val WhatsNewMaxHeight = 400.dp
+
 /**
  * The once-per-version What's New popup. Non-dismissible by design: the
  * driver must pick OK (mark seen) or View all (mark seen + open the full
@@ -29,7 +31,7 @@ fun WhatsNewDialog(notes: String, onSeen: () -> Unit, onViewAll: () -> Unit) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 400.dp)
+                    .heightIn(max = WhatsNewMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
                 Text(notes)
