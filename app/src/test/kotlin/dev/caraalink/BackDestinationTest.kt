@@ -1,5 +1,7 @@
 package dev.caraalink
 
+import dev.caraalink.ui.Screen
+import dev.caraalink.ui.backDestination
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
