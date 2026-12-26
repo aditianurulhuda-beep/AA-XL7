@@ -173,9 +173,9 @@ internal class WirelessSessionController(
         )
         startWirelessSession {
             if (lan) {
-                restartLanScan()
+                discovery.restartLanScan()
             } else {
-                restartWirelessScan()
+                discovery.restartWirelessScan()
             }
             // scan() can fail synchronously (e.g. Wi-Fi off -> endWireless already
             // ran): only arm the search deadline when still searching, never on
@@ -302,6 +302,18 @@ internal class WirelessSessionController(
         override fun onWifiOff() = endWireless(WirelessPhase.WIFI_OFF)
     }
 
+    /** Discovery helper (delegated). */
+    private val discovery = WirelessDiscovery(
+        context,
+        wirelessLog,
+        { lanLink },
+        { lanLink = it },
+        { wirelessLink },
+        { wirelessLink = it },
+        { lanListener },
+        { wirelessListener },
+    )
+
     /** A car address is now known; say hello and wait for it to connect back to the mirror ports. */
     private fun onCarFound(host: String, local: InetAddress?, port: Int, legacyFallback: Boolean = true) {
         carHost = host to local
@@ -331,7 +343,7 @@ internal class WirelessSessionController(
             addressCache.clear()
             wirelessLog.log("tier2: full LAN scan")
             if (lanMode) {
-                restartLanScan()
+                discovery.restartLanScan()
             } else {
                 wirelessLink?.scan()
             }
@@ -387,7 +399,7 @@ internal class WirelessSessionController(
                 ConnectionMetrics.recordRetryAttempt(context)
                 startWirelessSession {
                     if (lanMode) {
-                        restartLanScan()
+                        discovery.restartLanScan()
                     } else {
                         wirelessLink?.scan()
                     }
@@ -483,10 +495,10 @@ internal class WirelessSessionController(
                         onCarFound(cached, null, cachedCarPort, legacyFallback = false)
                     } else {
                         wirelessLog.log("no cached car IP; full LAN scan")
-                        restartLanScan()
+                        discovery.restartLanScan()
                     }
                 } else {
-                    restartWirelessScan()
+                    discovery.restartWirelessScan()
                 }
                 armWirelessTimeout(CONNECT_TIMEOUT_MS) { onAttemptFailed() }
             }
@@ -597,17 +609,6 @@ internal class WirelessSessionController(
         SocketTransport.lastCarAddress = null
     }
 
-    /** Fresh LAN scan, replacing (and closing) any previous one. */
-    private fun restartLanScan() {
-        lanLink?.close()
-        lanLink = LanLink(context, wirelessLog, lanListener).also { it.scan() }
-    }
-
-    /** Fresh Wi-Fi Direct scan, replacing (and closing) any previous one. */
-    private fun restartWirelessScan() {
-        wirelessLink?.close()
-        wirelessLink = WirelessLink(context, wirelessLog, wirelessListener).also { it.scan() }
-    }
 
     /** Identity of the LAN the current attempt runs on; scopes the cached car address. */
     private fun currentLanSignature(): String = LanNetworkModeDetector.signature(context)
