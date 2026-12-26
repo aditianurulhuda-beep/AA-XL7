@@ -190,6 +190,15 @@ internal fun CarBluetoothAutoStartRow() {
  * "Open app settings" fallback so the user can grant it manually (some OEMs,
  * e.g. MIUI/Xiaomi, do not always surface the runtime dialog).
  */
+/** Loads paired Bluetooth devices and whether Bluetooth is enabled. Shared by the picker refresh paths. */
+private fun loadPairedBluetoothDevices(context: Context): Pair<Boolean, List<CarBluetoothSettings.PairedDevice>> {
+    val manager = context.getSystemService(BluetoothManager::class.java)
+    val adapter = manager?.adapter
+    val enabled = adapter?.isEnabled == true
+    val devices = if (!enabled) emptyList() else CarBluetoothSettings.pairedDevices(context)
+    return enabled to devices
+}
+
 @Composable
 internal fun CarBluetoothDeviceRow() {
     val context = LocalContext.current
@@ -213,16 +222,10 @@ internal fun CarBluetoothDeviceRow() {
     // the paired devices are loaded without needing to reopen the picker.
     DisposableEffect(showPicker) {
         if (!showPicker) return@DisposableEffect onDispose { }
-        val manager = context.getSystemService(BluetoothManager::class.java)
         fun refresh() {
-            val adapter = manager?.adapter
-            val enabled = adapter?.isEnabled == true
+            val (enabled, devices) = loadPairedBluetoothDevices(context)
             btEnabled = enabled
-            pairedDevices = if (!enabled) {
-                emptyList()
-            } else {
-                CarBluetoothSettings.pairedDevices(context)
-            }
+            pairedDevices = devices
         }
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) refresh()
@@ -279,15 +282,9 @@ internal fun CarBluetoothDeviceRow() {
                     }) { Text(stringResource(R.string.settings_open_app_settings)) }
                 } else {
                     OutlinedButton(onClick = {
-                        val manager = context.getSystemService(BluetoothManager::class.java)
-                        val adapter = manager?.adapter
-                        val enabled = adapter?.isEnabled == true
+                        val (enabled, devices) = loadPairedBluetoothDevices(context)
                         btEnabled = enabled
-                        pairedDevices = if (!enabled) {
-                            emptyList()
-                        } else {
-                            CarBluetoothSettings.pairedDevices(context)
-                        }
+                        pairedDevices = devices
                         showPicker = true
                     }) { Text(stringResource(R.string.settings_choose)) }
                 }
