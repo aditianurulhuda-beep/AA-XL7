@@ -22,3 +22,14 @@ fun prefs(context: Context): SharedPreferences =
 inline fun SharedPreferences.edit(block: SharedPreferences.Editor.() -> Unit) {
     edit().apply { block(); apply() }
 }
+
+/** Reads an enum pref stored as the lowercase enum name; [default] on missing/unknown values. */
+inline fun <reified T : Enum<T>> enumPref(context: Context, key: String, default: T): T =
+    enumValue(prefs(context).getString(key, null), default)
+
+inline fun <reified T : Enum<T>> enumValue(raw: String?, default: T): T =
+    enumValues<T>().firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: default
+
+/** Writes an enum pref as the lowercase enum name, matching every existing stored value. */
+inline fun <reified T : Enum<T>> setEnum(context: Context, key: String, value: T) =
+    prefs(context).edit { putString(key, value.name.lowercase()) }

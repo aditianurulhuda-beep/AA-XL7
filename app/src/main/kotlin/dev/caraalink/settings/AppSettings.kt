@@ -1,39 +1,20 @@
 package dev.caraalink.settings
 
-import dev.aditixl7.BuildConfig
-import dev.caraalink.diagnostics.DiagnosticLogger
-import dev.caraalink.diagnostics.logSwallowedFailure
-import dev.caraalink.wireless.LanNetworkMode
-import dev.caraalink.wireless.LanNetworkModeDetector
-import dev.caraalink.wireless.RememberedCar
 import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
-import android.net.wifi.WifiManager
-import android.provider.Settings
-import android.util.Log
 
 /**
- * Typed reads over the app SharedPreferences (written by the Compose settings screens).
+ * Backward-compatible facade over the domain settings objects
+ * ([SetupSettings], [AppearanceSettings], [VideoSettings], [AudioSettings],
+ * [NetworkSettings], [StandbySettings], [DebugSettings], [UpdateSettings],
+ * [LanguageSettings]). New code should prefer the domain objects directly.
  *
- * All key strings live in [PreferenceKeys] so they're declared once.
- * All video/DPI literals live in [VideoConstants].
- * Writes use the `edit { }` helper from [PreferenceExtensions] instead of
- * repeating `prefs(context).edit().putXxx(...).apply()`.
+ * Enums are re-exposed here as typealiases so existing callers and tests keep
+ * compiling unchanged.
  */
 object AppSettings {
 
-    private const val TAG = "AppSettings"
-    private const val LOW_RAM_GB = 4.0
-    private const val LOW_CPU_CORES = 4
-    private const val DEFAULT_RAM_GB = 4.0
-    private const val BYTES_PER_GB = 1024.0 * 1024 * 1024
-
-    /** Mic gain limits; shared by the Settings slider and the stored-value clamp. */
-    internal const val AA_MIC_GAIN_MIN = 0.1f
-    internal const val AA_MIC_GAIN_MAX = 5.0f
-    internal const val AA_MIC_GAIN_DEFAULT = 1.0f
-
+    // Enums (single source of truth; domain objects reference these).
     enum class ResolutionMode { AUTO, CUSTOM }
     enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
     enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
@@ -42,476 +23,117 @@ object AppSettings {
     enum class UiOrientation { AUTO, LANDSCAPE, PORTRAIT }
     enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-    /** Reads an enum pref stored as the lowercase enum name; [default] on missing/unknown values. */
-    private inline fun <reified T : Enum<T>> enumPref(context: Context, key: String, default: T): T =
-        enumValue(prefs(context).getString(key, null), default)
+    // ---- Setup ----
+    fun setupComplete(context: Context): Boolean = SetupSettings.setupComplete(context)
+    fun setSetupComplete(context: Context, value: Boolean) = SetupSettings.setSetupComplete(context, value)
+    fun devModeConfirmed(context: Context): Boolean = SetupSettings.devModeConfirmed(context)
+    fun setDevModeConfirmed(context: Context, value: Boolean) = SetupSettings.setDevModeConfirmed(context, value)
+    fun carConnectedOnce(context: Context): Boolean = SetupSettings.carConnectedOnce(context)
+    fun setCarConnectedOnce(context: Context) = SetupSettings.setCarConnectedOnce(context)
 
-    private inline fun <reified T : Enum<T>> enumValue(raw: String?, default: T): T =
-        enumValues<T>().firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: default
+    // ---- Appearance ----
+    fun carDisplayName(context: Context): String = AppearanceSettings.carDisplayName(context)
+    fun setCarDisplayName(context: Context, name: String) = AppearanceSettings.setCarDisplayName(context, name)
+    fun themeMode(context: Context): ThemeMode = AppearanceSettings.themeMode(context)
+    fun themeMode(preferences: SharedPreferences): ThemeMode = AppearanceSettings.themeMode(preferences)
+    fun setThemeMode(context: Context, value: ThemeMode) = AppearanceSettings.setThemeMode(context, value)
+    fun uiOrientation(context: Context): UiOrientation = AppearanceSettings.uiOrientation(context)
+    fun setUiOrientation(context: Context, value: UiOrientation) = AppearanceSettings.setUiOrientation(context, value)
 
-    /** Writes an enum pref as the lowercase enum name, matching every existing stored value. */
-    private inline fun <reified T : Enum<T>> setEnum(context: Context, key: String, value: T) =
-        prefs(context).edit { putString(key, value.name.lowercase()) }
-
-    fun setupComplete(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SETUP_COMPLETE, false)
-    fun setSetupComplete(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.SETUP_COMPLETE, value) }
-    fun devModeConfirmed(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, false)
-    fun setDevModeConfirmed(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, value) }
-    fun carConnectedOnce(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, false)
-    fun carDisplayName(context: Context): String =
-        prefs(context).getString(PreferenceKeys.CAR_DISPLAY_NAME, "Suzuki XL7") ?: "Suzuki XL7"
-    fun setCarDisplayName(context: Context, name: String) =
-        prefs(context).edit { putString(PreferenceKeys.CAR_DISPLAY_NAME, name) }
-    fun standbyEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.STANDBY_ENABLED, false)
-
-    fun setStandbyEnabled(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.STANDBY_ENABLED, value) }
-
-    /**
-     * Synchronous-write variant for the QS tile -> trampoline hand-off: the
-     * tile writes `true` and immediately launches the trampoline activity,
-     * whose entry guard reads the pref back. With async `apply()`, a process
-     * death in between could restart the trampoline against the stale `false`
-     * on disk and silently skip the user's tap; `commit()` makes the write
-     * durable before the launch. Disk writes here are a single boolean, so
-     * the synchronous cost is negligible; other callers keep `apply()`.
-     */
-    fun setStandbyEnabledCommitted(context: Context, value: Boolean) {
-        // Platform Editor.commit() (the local edit{} helper only applies).
-        // The return value is the whole point of this variant: a failed write
-        // silently reopens the hand-off race, so make it diagnosable.
-        val committed = prefs(context).edit()
-            .putBoolean(PreferenceKeys.STANDBY_ENABLED, value)
-            .commit()
-        if (!committed) Log.w(TAG, "standby_enabled=$value write did not reach disk")
-    }
-
-    /** Last standby-triggered connect attempt; persisted so the cooldown survives service restarts. */
-    fun standbyLastAttemptMs(context: Context): Long =
-        prefs(context).getLong(PreferenceKeys.STANDBY_LAST_ATTEMPT_MS, 0L)
-
-    fun setStandbyLastAttemptMs(context: Context, value: Long) =
-        prefs(context).edit { putLong(PreferenceKeys.STANDBY_LAST_ATTEMPT_MS, value) }
-
-    /** Last "AA server is off" standby reminder, to throttle repeats. */
-    fun standbyLastServerDeadNotifMs(context: Context): Long =
-        prefs(context).getLong(PreferenceKeys.STANDBY_LAST_SERVER_DEAD_NOTIF_MS, 0L)
-
-    fun setStandbyLastServerDeadNotifMs(context: Context, value: Long) =
-        prefs(context).edit { putLong(PreferenceKeys.STANDBY_LAST_SERVER_DEAD_NOTIF_MS, value) }
-
-    /** Consecutive standby-triggered attempts that did not stream, for [standbyFailureSignature]. */
-    fun standbyFailures(context: Context): Int =
-        prefs(context).getInt(PreferenceKeys.STANDBY_FAILURES, 0)
-
-    fun setStandbyFailures(context: Context, value: Int) =
-        prefs(context).edit { putInt(PreferenceKeys.STANDBY_FAILURES, value) }
-
-    /** Network signature the standby failure count belongs to; a different network resets the budget. */
-    fun standbyFailureSignature(context: Context): String =
-        prefs(context).getString(PreferenceKeys.STANDBY_FAILURE_SIGNATURE, null).orEmpty()
-
-    fun setStandbyFailureSignature(context: Context, value: String) =
-        prefs(context).edit { putString(PreferenceKeys.STANDBY_FAILURE_SIGNATURE, value) }
-
-    /** Signature (mode + gateway/subnet) of the network that last carried a successful LAN connection. */
-    fun lastSuccessNetworkSignature(context: Context): String =
-        prefs(context).getString(PreferenceKeys.LAST_SUCCESS_NETWORK_SIGNATURE, null).orEmpty()
-
-    fun setLastSuccessNetworkSignature(context: Context, value: String) =
-        prefs(context).edit { putString(PreferenceKeys.LAST_SUCCESS_NETWORK_SIGNATURE, value) }
-
-    fun lastConnectedGateway(context: Context): String =
-        prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "").orEmpty()
-    fun setLastConnectedGateway(context: Context, gw: String) =
-        prefs(context).edit { putString(PreferenceKeys.LAST_CONNECTED_GATEWAY, gw) }
-    fun setCarConnectedOnce(context: Context) =
-        prefs(context).edit { putBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, true) }
-
-    fun wirelessCar(context: Context): RememberedCar? {
-        val p = prefs(context)
-        val address = p.getString(PreferenceKeys.WIRELESS_CAR_ADDRESS, null) ?: return null
-        return RememberedCar(p.getString(PreferenceKeys.WIRELESS_CAR_NAME, null) ?: address, address)
-    }
-
-    fun setWirelessCar(context: Context, car: RememberedCar?) = prefs(context).edit {
-        putString(PreferenceKeys.WIRELESS_CAR_NAME, car?.name)
-        putString(PreferenceKeys.WIRELESS_CAR_ADDRESS, car?.address)
-    }
-
-    fun resolutionMode(context: Context): ResolutionMode =
-        enumPref(context, PreferenceKeys.VIDEO_RESOLUTION_MODE, ResolutionMode.AUTO)
-
-    /** Only meaningful when [resolutionMode] is CUSTOM; null falls back to AUTO behavior. */
-    fun customResolution(context: Context): Pair<Int, Int>? {
-        val w = prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_WIDTH, null)?.toIntOrNull()
-        val h = prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_HEIGHT, null)?.toIntOrNull()
-        return if (w != null && h != null) w to h else null
-    }
-
-    /**
-     * Shape of the actual head unit panel -- picks which AA resolution set
-     * is valid. Defaults to AUTO, which goes by what the car itself reported
-     * in its `CONFIG_CAPTURE` ([dev.caraalink.link.CarScreenInfo]); the
-     * manual landscape/portrait options stay for when that hasn't happened
-     * yet (e.g. the on-phone preview before ever connecting to a car) or the
-     * car is wrong/unavailable.
-     */
-    fun carOrientation(context: Context): CarOrientation =
-        enumPref(context, PreferenceKeys.CAR_ORIENTATION, CarOrientation.AUTO)
-    fun setCarOrientation(context: Context, value: CarOrientation) =
-        setEnum(context, PreferenceKeys.CAR_ORIENTATION, value)
-
-    fun frameRate(context: Context): Int =
-        prefs(context).getString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
-            ?.toIntOrNull() ?: VideoConstants.DEFAULT_FRAME_RATE
-
-    fun videoBitrateKbps(context: Context): Int =
-        prefs(context).getString(PreferenceKeys.VIDEO_BITRATE_KBPS, VideoConstants.DEFAULT_BITRATE_KBPS.toString())
-            ?.toIntOrNull() ?: VideoConstants.DEFAULT_BITRATE_KBPS
-
-    /**
-     * Auto-detect replicates the exact formula CarDisplay.attach() already
-     * uses for the car's own virtual display -- scaled off the video's own
-     * [width]x[height], not the phone's screen density (that sized the car
-     * home screen correctly; the phone's own density has nothing to do with
-     * how big things render on the car's panel). Manual is a straight AA
-     * `density` value.
-     */
-    fun videoDpi(context: Context, width: Int, height: Int): Int {
-        if (videoDpiAuto(context)) {
-            return autoDpi(width, height)
-        }
-        return manualVideoDpi(context)
-    }
-
-    /** Pure auto-DPI formula; see [videoDpi]. Kept Android-free so config resolution can be unit tested. */
-    fun autoDpi(width: Int, height: Int): Int =
-        (minOf(width, height) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
-            .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
-
-    /** True if the auto-DPI formula is in use; false means a manual value was set. */
-    fun videoDpiAuto(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.VIDEO_DPI_AUTO, true)
-
-    fun manualVideoDpi(context: Context): Int =
-        prefs(context).getString(PreferenceKeys.VIDEO_DPI_MANUAL, VideoConstants.DEFAULT_MANUAL_DPI.toString())
-            ?.toIntOrNull() ?: VideoConstants.DEFAULT_MANUAL_DPI
-
-    fun verboseLogging(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.DEBUG_VERBOSE_LOGGING, false)
-
-    fun debugOverlay(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.DEBUG_OVERLAY, false)
-
-    fun autoSaveCrashLog(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.AUTO_SAVE_CRASH_LOG, true)
-
-    // ---- Setters for the (migrated) advanced/video settings ----
-    fun setResolutionMode(context: Context, value: ResolutionMode) =
-        setEnum(context, PreferenceKeys.VIDEO_RESOLUTION_MODE, value)
-
+    // ---- Video ----
+    fun resolutionMode(context: Context): ResolutionMode = VideoSettings.resolutionMode(context)
+    fun setResolutionMode(context: Context, value: ResolutionMode) = VideoSettings.setResolutionMode(context, value)
+    fun customResolution(context: Context): Pair<Int, Int>? = VideoSettings.customResolution(context)
     fun setCustomResolution(context: Context, width: Int, height: Int) =
-        prefs(context).edit {
-            putString(PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_WIDTH, width.toString())
-            putString(PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_HEIGHT, height.toString())
-        }
+        VideoSettings.setCustomResolution(context, width, height)
+    fun carOrientation(context: Context): CarOrientation = VideoSettings.carOrientation(context)
+    fun setCarOrientation(context: Context, value: CarOrientation) = VideoSettings.setCarOrientation(context, value)
+    fun frameRate(context: Context): Int = VideoSettings.frameRate(context)
+    fun setFrameRate(context: Context, value: Int) = VideoSettings.setFrameRate(context, value)
+    fun videoBitrateKbps(context: Context): Int = VideoSettings.videoBitrateKbps(context)
+    fun setVideoBitrateKbps(context: Context, value: Int) = VideoSettings.setVideoBitrateKbps(context, value)
+    fun videoDpi(context: Context, width: Int, height: Int): Int = VideoSettings.videoDpi(context, width, height)
+    fun autoDpi(width: Int, height: Int): Int = VideoSettings.autoDpi(width, height)
+    fun videoDpiAuto(context: Context): Boolean = VideoSettings.videoDpiAuto(context)
+    fun setVideoDpiAuto(context: Context, value: Boolean) = VideoSettings.setVideoDpiAuto(context, value)
+    fun manualVideoDpi(context: Context): Int = VideoSettings.manualVideoDpi(context)
+    fun setManualVideoDpi(context: Context, value: Int) = VideoSettings.setManualVideoDpi(context, value)
+    fun aaAutoCrop(context: Context): Boolean = VideoSettings.aaAutoCrop(context)
+    fun setAaAutoCrop(context: Context, value: Boolean) = VideoSettings.setAaAutoCrop(context, value)
+    fun videoDownscale720p(context: Context): Boolean = VideoSettings.videoDownscale720p(context)
+    fun setVideoDownscale720p(context: Context, value: Boolean) = VideoSettings.setVideoDownscale720p(context, value)
+    fun applyFastVideoDefaults(context: Context) = VideoSettings.applyFastVideoDefaults(context)
+    fun applyXl7VideoDefaults(context: Context) = VideoSettings.applyXl7VideoDefaults(context)
+    fun aaFillMode(context: Context): AaFillMode = VideoSettings.aaFillMode(context)
+    fun setAaFillMode(context: Context, value: AaFillMode) = VideoSettings.setAaFillMode(context, value)
 
-    fun setFrameRate(context: Context, value: Int) =
-        prefs(context).edit { putString(PreferenceKeys.VIDEO_FRAME_RATE, value.toString()) }
+    // ---- Audio ----
+    fun aaAudioRoute(context: Context): AaAudioRoute = AudioSettings.aaAudioRoute(context)
+    fun setAaAudioRoute(context: Context, value: AaAudioRoute) = AudioSettings.setAaAudioRoute(context, value)
+    fun aaMicGain(context: Context): Float = AudioSettings.aaMicGain(context)
+    fun setAaMicGain(context: Context, value: Float) = AudioSettings.setAaMicGain(context, value)
 
-    fun setVideoBitrateKbps(context: Context, value: Int) =
-        prefs(context).edit { putString(PreferenceKeys.VIDEO_BITRATE_KBPS, value.toString()) }
-
-    fun setVideoDpiAuto(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.VIDEO_DPI_AUTO, value) }
-
-    fun setManualVideoDpi(context: Context, value: Int) =
-        prefs(context).edit { putString(PreferenceKeys.VIDEO_DPI_MANUAL, value.toString()) }
-
-    fun setVerboseLogging(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.DEBUG_VERBOSE_LOGGING, value) }
-
-    fun setDebugOverlay(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.DEBUG_OVERLAY, value) }
-
-    fun setAutoSaveCrashLog(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.AUTO_SAVE_CRASH_LOG, value) }
-
-    fun setAaAutoCrop(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.AA_AUTO_CROP, value) }
-
-    fun setVideoDownscale720p(context: Context, value: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, value) }
-
-    fun setAaFillMode(context: Context, value: AaFillMode) =
-        setEnum(context, PreferenceKeys.AA_FILL_MODE, value)
-
-    fun setLastUpdateCheckMs(context: Context, value: Long) =
-        prefs(context).edit { putLong(PreferenceKeys.LAST_UPDATE_CHECK_MS, value) }
-
-    /**
-     * One-time migration: installs that switched the removed "check
-     * automatically" toggle off must not silently start getting the weekly
-     * check. A far-future timestamp keeps them opted out without bringing the
-     * toggle back.
-     */
-    fun migrateLegacyUpdateOptOut(context: Context) {
-        val prefs = prefs(context)
-        if (prefs.contains(PreferenceKeys.LAST_UPDATE_CHECK_MS)) return
-        if (!prefs.getBoolean(PreferenceKeys.LEGACY_UPDATE_AUTO_CHECK, true)) {
-            setLastUpdateCheckMs(context, Long.MAX_VALUE)
-        }
-    }
-
-    /**
-     * When on (default), `AaServiceDiscovery.configFromSettings()` computes
-     * `width_margin`/`height_margin` automatically from the car's real
-     * reported screen size (CarScreenInfo) vs. the chosen AA resolution's
-     * aspect ratio, instead of leaving it at 0 (plain letterbox/pillarbox)
-     * or requiring a manually-typed debug value. The per-side-vs-total
-     * semantics of the wire field are still unconfirmed (claude/roadmap.md)
-     * -- turn this off if a live test shows the crop going the wrong way.
-     */
-    fun aaAutoCrop(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.AA_AUTO_CROP, true)
-
-    /**
-     * Separate from Custom resolution (which is an exact owner-typed WxH):
-     * a one-tap "send AA a smaller frame" toggle. AA's own adaptive bitrate
-     * is out of our control (confirmed: no bitrate field in its
-     * VideoConfiguration proto at all -- see AaServiceDiscovery docs), so
-     * the one lever left for blockiness is fewer pixels per frame at the
-     * same bitrate. Only applies to the plain auto-resolution path --
-     * Custom resolution still wins outright when it's set.
-     */
-    fun videoDownscale720p(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, true)
-
-    /** Moves every install once onto 720p at 30 fps, which tested much faster than 1080p at 60. */
-    fun applyFastVideoDefaults(context: Context) {
-        val p = prefs(context)
-        if (p.getBoolean(PreferenceKeys.FAST_VIDEO_DEFAULTS, false)) return
-        p.edit {
-            putBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, true)
-            putString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
-            putBoolean(PreferenceKeys.FAST_VIDEO_DEFAULTS, true)
-        }
-    }
-
-    /** XL7 head unit is 800x480 (WVGA); prefer native 800x480 at 30 fps over 720p. */
-    fun applyXl7VideoDefaults(context: Context) {
-        val p = prefs(context)
-        if (p.getBoolean(PreferenceKeys.XL7_VIDEO_DEFAULTS, false)) return
-        p.edit {
-            putBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, false)
-            putString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
-            putBoolean(PreferenceKeys.XL7_VIDEO_DEFAULTS, true)
-        }
-    }
-
-    /**
-     * AA only offers 9 fixed resolutions (see AaServiceDiscovery), none of
-     * which matches CarbitLink's own 2.67:1 panel (confirmed: 1920x720) --
-     * so AA's video can never exactly fill that screen no matter which of
-     * the 9 is picked. FIT (default) letterboxes/pillarboxes so nothing is
-     * ever cropped; FILL scales up to cover the whole panel at the cost of
-     * clipping some of AA's UI off the top/bottom or sides.
-     */
-    fun aaFillMode(context: Context): AaFillMode =
-        enumPref(context, PreferenceKeys.AA_FILL_MODE, AaFillMode.FIT)
-
-    fun uiOrientation(context: Context): UiOrientation =
-        enumPref(context, PreferenceKeys.UI_ORIENTATION, UiOrientation.AUTO)
-    fun setUiOrientation(context: Context, value: UiOrientation) =
-        setEnum(context, PreferenceKeys.UI_ORIENTATION, value)
-
-    fun aaAudioRoute(context: Context): AaAudioRoute =
-        enumPref(context, PreferenceKeys.AA_AUDIO_ROUTE, AaAudioRoute.PHONE_DIRECT)
-    fun setAaAudioRoute(context: Context, value: AaAudioRoute) = setEnum(context, PreferenceKeys.AA_AUDIO_ROUTE, value)
-
-    fun aaMicGain(context: Context): Float = 
-        prefs(context).getFloat(PreferenceKeys.AA_MIC_GAIN, AA_MIC_GAIN_DEFAULT)
-
-    fun setAaMicGain(context: Context, value: Float) =
-        prefs(context).edit { putFloat(PreferenceKeys.AA_MIC_GAIN, value.coerceIn(AA_MIC_GAIN_MIN, AA_MIC_GAIN_MAX)) }
-
-
-    fun lastUpdateCheckMs(context: Context): Long =
-        prefs(context).getLong(PreferenceKeys.LAST_UPDATE_CHECK_MS, 0L)
-
-    fun changelogLastSeenVersion(context: Context): String =
-        prefs(context).getString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, "").orEmpty()
-
-    fun setChangelogLastSeenVersion(context: Context, value: String) =
-        prefs(context).edit { putString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, value) }
-    fun connectionModeOverride(context: Context): ConnectionMode =
-        enumPref(context, PreferenceKeys.CONNECTION_MODE_OVERRIDE, ConnectionMode.AUTO)
-
+    // ---- Network ----
+    fun wirelessCar(context: Context) = NetworkSettings.wirelessCar(context)
+    fun setWirelessCar(context: Context, car: dev.caraalink.wireless.RememberedCar?) =
+        NetworkSettings.setWirelessCar(context, car)
+    fun connectionModeOverride(context: Context): ConnectionMode = NetworkSettings.connectionModeOverride(context)
     fun setConnectionModeOverride(context: Context, mode: ConnectionMode) =
-        setEnum(context, PreferenceKeys.CONNECTION_MODE_OVERRIDE, mode)
+        NetworkSettings.setConnectionModeOverride(context, mode)
+    fun isWifiEnabled(context: Context): Boolean = NetworkSettings.isWifiEnabled(context)
+    fun isLanReady(context: Context): Boolean = NetworkSettings.isLanReady(context)
+    fun isBluetoothEnabled(context: Context): Boolean = NetworkSettings.isBluetoothEnabled(context)
+    fun openBluetoothSettings(context: Context) = NetworkSettings.openBluetoothSettings(context)
+    fun openWifiSettings(context: Context) = NetworkSettings.openWifiSettings(context)
+    fun openHotspotSettings(context: Context) = NetworkSettings.openHotspotSettings(context)
+    fun lastConnectedGateway(context: Context): String = NetworkSettings.lastConnectedGateway(context)
+    fun setLastConnectedGateway(context: Context, gw: String) = NetworkSettings.setLastConnectedGateway(context, gw)
+    fun lastSuccessNetworkSignature(context: Context): String = NetworkSettings.lastSuccessNetworkSignature(context)
+    fun setLastSuccessNetworkSignature(context: Context, value: String) =
+        NetworkSettings.setLastSuccessNetworkSignature(context, value)
 
-    /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
-    fun isWifiEnabled(context: Context): Boolean {
-        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return false
-        return runCatching { wifi.isWifiEnabled }
-            .logSwallowedFailure(context, "app-settings")
-            .getOrDefault(false)
-    }
+    // ---- Standby ----
+    fun standbyEnabled(context: Context): Boolean = StandbySettings.standbyEnabled(context)
+    fun setStandbyEnabled(context: Context, value: Boolean) = StandbySettings.setStandbyEnabled(context, value)
+    fun setStandbyEnabledCommitted(context: Context, value: Boolean) =
+        StandbySettings.setStandbyEnabledCommitted(context, value)
+    fun standbyLastAttemptMs(context: Context): Long = StandbySettings.standbyLastAttemptMs(context)
+    fun setStandbyLastAttemptMs(context: Context, value: Long) = StandbySettings.setStandbyLastAttemptMs(context, value)
+    fun standbyLastServerDeadNotifMs(context: Context): Long = StandbySettings.standbyLastServerDeadNotifMs(context)
+    fun setStandbyLastServerDeadNotifMs(context: Context, value: Long) =
+        StandbySettings.setStandbyLastServerDeadNotifMs(context, value)
+    fun standbyFailures(context: Context): Int = StandbySettings.standbyFailures(context)
+    fun setStandbyFailures(context: Context, value: Int) = StandbySettings.setStandbyFailures(context, value)
+    fun standbyFailureSignature(context: Context): String = StandbySettings.standbyFailureSignature(context)
+    fun setStandbyFailureSignature(context: Context, value: String) =
+        StandbySettings.setStandbyFailureSignature(context, value)
 
-    /**
-     * True when a LAN path exists: joined to Wi-Fi or hosting a hotspot.
-     * Delegates to [LanNetworkModeDetector] so the UI and the transport
-     * always agree on what "ready" means (single source of truth).
-     */
-    fun isLanReady(context: Context): Boolean =
-        LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
+    // ---- Debug ----
+    fun verboseLogging(context: Context): Boolean = DebugSettings.verboseLogging(context)
+    fun setVerboseLogging(context: Context, value: Boolean) = DebugSettings.setVerboseLogging(context, value)
+    fun debugOverlay(context: Context): Boolean = DebugSettings.debugOverlay(context)
+    fun setDebugOverlay(context: Context, value: Boolean) = DebugSettings.setDebugOverlay(context, value)
+    fun autoSaveCrashLog(context: Context): Boolean = DebugSettings.autoSaveCrashLog(context)
+    fun setAutoSaveCrashLog(context: Context, value: Boolean) = DebugSettings.setAutoSaveCrashLog(context, value)
+    fun mockMode(context: Context): Boolean = DebugSettings.mockMode(context)
+    fun setMockMode(context: Context, on: Boolean) = DebugSettings.setMockMode(context, on)
+    fun isLowEndDevice(context: Context): Boolean = DebugSettings.isLowEndDevice(context)
 
-    /**
-     * Debug-only mock mode: simulate the head-unit link so Home's connect
-     * flow can be exercised without a real head unit. Only the link itself
-     * is faked; prerequisites, tiles, hints and gating stay real.
-     */
-    fun mockMode(context: Context): Boolean =
-        BuildConfig.DEBUG && prefs(context).getBoolean(PreferenceKeys.MOCK_MODE, false)
+    // ---- Update ----
+    fun lastUpdateCheckMs(context: Context): Long = UpdateSettings.lastUpdateCheckMs(context)
+    fun setLastUpdateCheckMs(context: Context, value: Long) = UpdateSettings.setLastUpdateCheckMs(context, value)
+    fun changelogLastSeenVersion(context: Context): String = UpdateSettings.changelogLastSeenVersion(context)
+    fun setChangelogLastSeenVersion(context: Context, value: String) =
+        UpdateSettings.setChangelogLastSeenVersion(context, value)
+    fun migrateLegacyUpdateOptOut(context: Context) = UpdateSettings.migrateLegacyUpdateOptOut(context)
 
-    fun setMockMode(context: Context, on: Boolean) =
-        prefs(context).edit { putBoolean(PreferenceKeys.MOCK_MODE, on) }
+    // ---- Language ----
+    fun appLanguage(context: Context): String = LanguageSettings.appLanguage(context)
+    fun setAppLanguage(context: Context, lang: String) = LanguageSettings.setAppLanguage(context, lang)
+    internal fun normalizeLanguage(raw: String?): String = LanguageSettings.normalizeLanguage(raw)
+    fun effectiveLanguage(context: Context): String = LanguageSettings.effectiveLanguage(context)
+    fun contextWithLanguage(context: Context, lang: String): Context =
+        LanguageSettings.contextWithLanguage(context, lang)
 
-    /** True when Bluetooth is turned on. */
-    fun isBluetoothEnabled(context: Context): Boolean {
-        val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager
-        // On API 31+, adapter.isEnabled needs BLUETOOTH_CONNECT and throws
-        // SecurityException when it was never granted; treat that as "off".
-        return runCatching { bm?.adapter?.isEnabled == true }.getOrDefault(false)
-    }
-
-    /**
-     * Opens system Bluetooth settings. There is no public Settings Panel for
-     * Bluetooth, so this is the full settings activity; the caller relies on
-     * resuming afterwards to continue any setup flow.
-     */
-    fun openBluetoothSettings(context: Context) {
-        DiagnosticLogger(context, "ui").log("open system settings: bluetooth")
-        val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    }
-
-    /**
-     * Opens the Wi-Fi panel (an overlay the user dismisses back into this
-     * app) when the device exposes it, else the full Wi-Fi settings screen.
-     */
-    fun openWifiSettings(context: Context) {
-        DiagnosticLogger(context, "ui").log("open system settings: wifi")
-        val panel = Intent(Settings.Panel.ACTION_WIFI).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val intent = if (panel.resolveActivity(context.packageManager) != null) {
-            panel
-        } else {
-            Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        }
-        context.startActivity(intent)
-    }
-
-    /** Heuristic: low-end device (<=4GB RAM or <=4 cores). */
-    fun isLowEndDevice(context: Context): Boolean {
-        val cores = Runtime.getRuntime().availableProcessors()
-        val ramGb = readTotalRamGb(context)
-        return ramGb < LOW_RAM_GB || cores <= LOW_CPU_CORES
-    }
-
-    /** Reads total device RAM in GB, defaulting to 4.0 on failure. */
-    private fun readTotalRamGb(context: Context): Double =
-        runCatching {
-            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
-            val info = android.app.ActivityManager.MemoryInfo()
-            am?.getMemoryInfo(info)
-            info.totalMem / BYTES_PER_GB
-        }.logSwallowedFailure(context, "app-settings")
-        .getOrNull() ?: DEFAULT_RAM_GB
-
-    /** Persisted app language: "en", "in", or "" (follow system). */
-    fun appLanguage(context: Context): String =
-        normalizeLanguage(prefs(context).getString(PreferenceKeys.APP_LANGUAGE, ""))
-
-    fun setAppLanguage(context: Context, lang: String) =
-        prefs(context).edit { putString(PreferenceKeys.APP_LANGUAGE, normalizeLanguage(lang)) }
-
-    /**
-     * Map a stored/raw value onto the supported language tag. Both the modern
-     * "id" and the legacy "in" code resolve to "in" (Android's resource
-     * qualifier for Indonesian).
-     */
-    internal fun normalizeLanguage(raw: String?): String = when (raw?.lowercase()) {
-        "en" -> "en"
-        "id", "in" -> "in"
-        else -> ""
-    }
-
-    /** The stored language override, or "" when following the system. */
-    fun effectiveLanguage(context: Context): String {
-        val stored = appLanguage(context)
-        if (stored.isNotBlank()) return stored
-        // Follow the system: do not force a locale, so Android's own
-        // Indonesian configuration (stored under the "in" qualifier) is used.
-        // Forcing a Java Locale normalises "in" to "id", which does not
-        // match values-in/.
-        return ""
-    }
-
-    fun themeMode(context: Context): ThemeMode = themeMode(prefs(context))
-
-    /** Same mapping as [themeMode], for callers that already hold the preferences. */
-    fun themeMode(preferences: SharedPreferences): ThemeMode =
-        enumValue(preferences.getString(PreferenceKeys.THEME_MODE, null), ThemeMode.SYSTEM)
-
-    fun setThemeMode(context: Context, value: ThemeMode) =
-        setEnum(context, PreferenceKeys.THEME_MODE, value)
-
-    /**
-     * A context whose resources use [lang] ("en" or "in").
-     *
-     * Applied to the Compose content context rather than through
-     * AppCompatDelegate.setApplicationLocales(): that API recreates the whole
-     * activity (visible black flash) and on some OEM skins never swaps the
-     * resources at all. The tag is passed through LocaleList; Android resolves
-     * "in" to values-in/.
-     */
-    fun contextWithLanguage(context: Context, lang: String): Context {
-        if (lang.isBlank()) return context
-        val config = android.content.res.Configuration(context.resources.configuration)
-        config.setLocales(android.os.LocaleList.forLanguageTags(lang))
-        return context.createConfigurationContext(config)
-    }
-
-    /** Opens the system hotspot / tethering settings so the user can turn the phone hotspot on manually. */
-    fun openHotspotSettings(context: Context) {
-        DiagnosticLogger(context, "ui").log("open system settings: hotspot")
-        // Settings.Panel has no dedicated hotspot action, so use the tethering
-        // settings intent; fall back to the Internet connectivity panel (API 29+)
-        // on devices where the OEM doesn't expose that activity.
-        val intent = Intent("android.settings.TETHER_SETTINGS").apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        if (intent.resolveActivity(context.packageManager) == null) {
-            intent.action = Settings.Panel.ACTION_INTERNET_CONNECTIVITY
-        }
-        context.startActivity(intent)
-    }
 }
 
-/** The [android.content.pm.ActivityInfo] orientation this mode locks the app to. */
-fun AppSettings.UiOrientation.activityInfoOrientation(): Int = when (this) {
-    AppSettings.UiOrientation.AUTO -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    AppSettings.UiOrientation.LANDSCAPE -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-    AppSettings.UiOrientation.PORTRAIT -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-}

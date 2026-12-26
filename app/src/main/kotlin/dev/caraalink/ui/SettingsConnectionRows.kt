@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.AudioSettings
 import dev.caraalink.settings.CarBluetoothSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.ui.theme.Dash
@@ -425,8 +426,8 @@ internal fun MicGainRow() {
                     gain = v
                     AppSettings.setAaMicGain(context, v)
                 },
-                valueRange = AppSettings.AA_MIC_GAIN_MIN..AppSettings.AA_MIC_GAIN_MAX,
-                steps = ((AppSettings.AA_MIC_GAIN_MAX - AppSettings.AA_MIC_GAIN_MIN) / MIC_GAIN_STEP).toInt(),
+                valueRange = AudioSettings.AA_MIC_GAIN_MIN..AudioSettings.AA_MIC_GAIN_MAX,
+                steps = ((AudioSettings.AA_MIC_GAIN_MAX - AudioSettings.AA_MIC_GAIN_MIN) / MIC_GAIN_STEP).toInt(),
                 colors = SliderDefaults.colors(
                     thumbColor = MaterialTheme.colorScheme.primary,
                     activeTrackColor = MaterialTheme.colorScheme.primary,
