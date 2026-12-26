@@ -36,9 +36,9 @@ import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppearanceSettings
 import dev.caraalink.settings.LanguageSettings
+import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.QiblaSettings
-import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.settings.SetupSettings
 import dev.caraalink.settings.UpdateSettings
 import dev.caraalink.settings.activityInfoOrientation
@@ -49,16 +49,16 @@ import dev.caraalink.ui.KeepScreenOnEffect
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.MainNavigation
 import dev.caraalink.ui.MainNavigationArgs
-import dev.caraalink.ui.PrimaryScreens
+import dev.caraalink.ui.PRIMARY_SCREENS
 import dev.caraalink.ui.Screen
 import dev.caraalink.ui.backDestination
-import dev.caraalink.ui.theme.isDarkTheme
 import dev.caraalink.ui.isRepeatedAttach
 import dev.caraalink.ui.permissionsGranted
+import dev.caraalink.ui.rememberConnection
 import dev.caraalink.ui.shouldKeepScreenOn
 import dev.caraalink.ui.theme.AaBridgeTheme
+import dev.caraalink.ui.theme.isDarkTheme
 import dev.caraalink.ui.WhatsNewDialog
-import dev.caraalink.ui.rememberConnection
 import dev.caraalink.update.ChangelogRepository
 import dev.caraalink.update.ReleaseNote
 import dev.caraalink.update.UpdateChecker
@@ -177,7 +177,7 @@ class MainActivity : AppCompatActivity() {
             // Home, dashboard and Qibla are root siblings: system Back on any
             // of them minimizes the app instead of navigating between them.
             // In-app switcher buttons still use onScreenChange to switch modes.
-            val isRootScreen = screen in PrimaryScreens || screen == Screen.SETUP
+            val isRootScreen = screen in PRIMARY_SCREENS || screen == Screen.SETUP
             val back = {
                 val (destination, staysFromSettings) = backDestination(
                     fromSettings,
@@ -201,7 +201,10 @@ class MainActivity : AppCompatActivity() {
                     connectCommandRequested = activity.connectCommandRequested.value,
                     connectCommandRequestedAtMs = activity.connectCommandRequestedAtMs.longValue,
                     onConnectConsumed = { activity.connectCommandRequested.value = false },
-                    uiLog = { msg -> uiLog.log(msg) },
+                    onLanguageChanged = { lang ->
+                        LanguageSettings.setAppLanguage(this@MainActivity, lang)
+                        this@MainActivity.recreate()
+                    },
                 ),
             )
             if (showWhatsNew && whatsNewNote != null) {

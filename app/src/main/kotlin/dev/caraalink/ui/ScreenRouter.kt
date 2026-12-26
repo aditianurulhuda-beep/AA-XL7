@@ -10,14 +10,11 @@ enum class Screen {
     SETTINGS_CONNECTION, SETTINGS_VIDEO
 }
 
-private val PRIMARY_SCREENS = setOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA, Screen.MIRROR)
+internal val PRIMARY_SCREENS = setOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA, Screen.MIRROR)
 private val SETTINGS_BACK_SCREENS = setOf(
     Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS,
     Screen.SETTINGS_CONNECTION, Screen.SETTINGS_VIDEO,
 )
-
-/** Primary screens that behave as root siblings (system Back minimizes instead of navigating). */
-internal val PrimaryScreens: Set<Screen> = PRIMARY_SCREENS
 
 /**
  * Where Back from [screen] lands and whether the "came from Settings"
@@ -63,10 +60,10 @@ internal data class MainNavigationArgs(
     val mirrorEnabled: Boolean,
     val onMirrorEnabledChange: (Boolean) -> Unit,
     val onScreenChange: (Screen, Boolean) -> Unit,
+    val onLanguageChanged: (String) -> Unit,
     val connectCommandRequested: Boolean,
     val connectCommandRequestedAtMs: Long,
     val onConnectConsumed: () -> Unit,
-    val uiLog: (String) -> Unit,
 )
 
 private fun primaryScreen(page: PrimaryPage): Screen = when (page) {
@@ -95,7 +92,7 @@ internal fun MainNavigation(args: MainNavigationArgs) {
     val mirrorEnabled = args.mirrorEnabled
     val onMirrorEnabledChange = args.onMirrorEnabledChange
     val onScreenChange = args.onScreenChange
-    val uiLog = args.uiLog
+    val onLanguageChanged = args.onLanguageChanged
 
     val back = {
         val (destination, staysFromSettings) = backDestination(
@@ -138,7 +135,7 @@ internal fun MainNavigation(args: MainNavigationArgs) {
             actions = SettingsScreenActions(
                 onNavigateDestination = { onScreenChange(settingsScreen(it), true) },
                 onLanguageChange = { lang ->
-                    uiLog("language changed to $lang")
+                    onLanguageChanged(lang)
                 },
                 onQiblaEnabledChange = onQiblaEnabledChange,
                 onMirrorEnabledChange = onMirrorEnabledChange,
