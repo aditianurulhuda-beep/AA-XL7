@@ -90,6 +90,8 @@ internal class WirelessSessionController(
     private var tieredCachedAttempt = false
     /** Auto-reconnect budget for wireless: retry a few times after a sudden drop, then give up. */
     private val reconnectPolicy = ReconnectPolicy(ReconnectKind.WIRELESS)
+    /** Hello handshake helper (delegated). */
+    private val hello = WirelessHello(handler, wirelessLog, { carHost }, ::onAttemptFailed)
     private var wirelessTimeout: Runnable? = null
     private var wirelessReconnectRunnable: Runnable? = null
     /** Last known car address per network, so a DHCP move reconnects instead of re-searching. */
@@ -312,49 +314,10 @@ internal class WirelessSessionController(
         // mDNS (seen as 10931 in the wild), which may replace the fixed hello
         // port. Fresh discoveries keep the legacy 10930 fallback; the tier-1
         // cached-IP path passes legacyFallback=false (see there).
-        sendHello(host, local, UsbLinkForegroundService.helloPorts(port, legacyFallback))
+        hello.sendHello(host, local, UsbLinkForegroundService.helloPorts(port, legacyFallback))
     }
 
-    /** Our own name first; CarbitLink's only if the car hasn't connected back within 3 s. */
-    private fun sendHello(
-        host: String,
-        local: InetAddress?,
-        ports: List<Int> = listOf(CarHello.PORT),
-    ) {
-        Thread({
-            val before = SocketTransport.accepted
-            for (port in ports) {
-                for (
-                    (label, pkg) in listOf(
-                        "own" to CarHello.APP_PACKAGE,
-                        "carbitlink" to CarHello.CARBITLINK_PACKAGE,
-                    )
-                ) {
-                    val answered = CarHello.send(host, local, pkg, port) { e ->
-                        wirelessLog.log("hello to $host:$port failed: ${e.message}")
-                    }
-                    val until = SystemClock.elapsedRealtime() + HELLO_WAIT_MS
-                    while (
-                        SocketTransport.accepted == before &&
-                        SystemClock.elapsedRealtime() < until
-                    ) Thread.sleep(HELLO_POLL_MS)
-                    if (SocketTransport.accepted > before) {
-                        wirelessLog.log("hello answered: $label on $port (reply=$answered)")
-                        return@Thread
-                    }
-                    wirelessLog.log("hello as $label on $port: no connect-back (reply=$answered)")
-                }
-            }
-            // NOTE: an outbound fallback was tried here, but the head unit only
-            // accepts the first session and drops outbound streams after ~3 s.
-            // That produced a false "connected / AA on screen" state, so we do
-            // NOT open outbound streams: only a real connect-back counts.
-            handler.post {
-                if (carHost?.first != host) return@post
-                onAttemptFailed()
-            }
-        }, "car-hello").start()
-    }
+
 
     /** Connect or hello timed out — give up and let the user tap Connect again. */
     private fun onAttemptFailed() {
@@ -698,8 +661,6 @@ internal class WirelessSessionController(
 
     private companion object {
         private const val CONNECT_TIMEOUT_MS = 30_000L
-        private const val HELLO_WAIT_MS = 3_000L
-        private const val HELLO_POLL_MS = 100L
         /** Teardown timeout for the AA probe before a fresh wireless handshake. */
         private const val AA_PROBE_TEARDOWN_TIMEOUT_MS = 3_000L
 
