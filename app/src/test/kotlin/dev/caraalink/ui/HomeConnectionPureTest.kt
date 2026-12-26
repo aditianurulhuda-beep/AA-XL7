@@ -1,6 +1,7 @@
 package dev.caraalink.ui
 
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.NetworkSettings
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,24 +24,24 @@ class HomeConnectionPureTest {
     @Test
     fun resolveConnectionModeAutoCableIsUsb() {
         assertEquals(
-            AppSettings.ConnectionMode.USB,
-            resolveConnectionMode(AppSettings.ConnectionMode.AUTO, dev.caraalink.connection.CarLink.CABLE),
+            NetworkSettings.ConnectionMode.USB,
+            resolveConnectionMode(NetworkSettings.ConnectionMode.AUTO, dev.caraalink.connection.CarLink.CABLE),
         )
     }
 
     @Test
     fun resolveConnectionModeAutoWirelessIsWireless() {
         assertEquals(
-            AppSettings.ConnectionMode.WIRELESS,
-            resolveConnectionMode(AppSettings.ConnectionMode.AUTO, dev.caraalink.connection.CarLink.WIRELESS),
+            NetworkSettings.ConnectionMode.WIRELESS,
+            resolveConnectionMode(NetworkSettings.ConnectionMode.AUTO, dev.caraalink.connection.CarLink.WIRELESS),
         )
     }
 
     @Test
     fun resolveConnectionModeOverrideWins() {
         assertEquals(
-            AppSettings.ConnectionMode.USB,
-            resolveConnectionMode(AppSettings.ConnectionMode.USB, dev.caraalink.connection.CarLink.WIRELESS),
+            NetworkSettings.ConnectionMode.USB,
+            resolveConnectionMode(NetworkSettings.ConnectionMode.USB, dev.caraalink.connection.CarLink.WIRELESS),
         )
     }
 }

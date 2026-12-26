@@ -1,5 +1,7 @@
 package dev.caraalink.link
 
+import dev.caraalink.settings.VideoSettings
+
 import android.content.Context
 
 import android.hardware.usb.UsbAccessory
@@ -20,7 +22,6 @@ import android.os.Looper
 import dev.caraalink.diagnostics.ConnectionHistory
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaReconnectBus
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.wireless.LanNetworkModeDetector
 
 /**
@@ -271,7 +272,7 @@ class CarSession(
         val bitRate = if (config.bitRate > 0) {
             config.bitRate
         } else {
-            AppSettings.videoBitrateKbps(context) * MS_PER_SECOND
+            VideoSettings.videoBitrateKbps(context) * MS_PER_SECOND
         }
         // The dongle re-sends this CONFIG_CAPTURE control message on its own
         // periodically -- not just on an actual resolution/orientation change

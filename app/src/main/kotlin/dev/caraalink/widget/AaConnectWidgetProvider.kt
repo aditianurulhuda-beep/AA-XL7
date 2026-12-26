@@ -1,5 +1,7 @@
 package dev.caraalink.widget
 
+import dev.caraalink.settings.NetworkSettings
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -9,7 +11,6 @@ import android.widget.RemoteViews
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.settings.AppSettings
 
 /** Widget 1×1 layar utama: tombol Connect/Disconnect link ke head unit. */
 class AaConnectWidgetProvider : AppWidgetProvider() {
@@ -54,7 +55,7 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
             val state = WidgetStateMapper.from(
                 ConnectionStateHolder.snapshot,
                 serverRunning,
-                AppSettings.isBluetoothEnabled(context),
+                NetworkSettings.isBluetoothEnabled(context),
             )
 
             val (connectBgRes, connectTextRes) = when (state.connectPhase) {

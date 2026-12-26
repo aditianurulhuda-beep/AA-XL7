@@ -1,12 +1,14 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+import dev.caraalink.settings.DebugSettings
+
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.aditixl7.R
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.AaBridgeTheme
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -44,13 +46,13 @@ class HomeMockModeTest {
     @Before
     fun seedEnv() {
         FlowTestSeed.apply(app, env, setupComplete = true, carConnectedOnce = true)
-        AppSettings.setMockMode(app, true)
-        AppSettings.setConnectionModeOverride(app, AppSettings.ConnectionMode.WIRELESS)
+        DebugSettings.setMockMode(app, true)
+        NetworkSettings.setConnectionModeOverride(app, NetworkSettings.ConnectionMode.WIRELESS)
     }
 
     @After
     fun clearState() {
-        AppSettings.setMockMode(app, false)
+        DebugSettings.setMockMode(app, false)
         MockLinkSessionHolder.state = null
         MockLinkSessionHolder.sawServerRunning = false
         LinkEnvironmentTestOverride.current = null

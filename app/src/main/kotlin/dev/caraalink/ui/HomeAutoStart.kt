@@ -23,7 +23,7 @@ import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.NetworkSettings
 import dev.caraalink.settings.CarBluetoothSettings
 
 private const val TAG = "AutoStartCarBt"
@@ -124,7 +124,7 @@ internal fun AutoStartOnCarBluetoothEffect(
                                     "phase=${snap.phase}, wireless=${snap.wireless}); " +
                                     "skipping auto-start"
                             }
-                            !AppSettings.isLanReady(ctx) -> "LAN/Wi-Fi not ready"
+                            !NetworkSettings.isLanReady(ctx) -> "LAN/Wi-Fi not ready"
                             !AndroidAutoServer.isRunning() -> "Android Auto server not running"
                             now - lastAutoStart < AUTO_START_COOLDOWN_MS -> "cooldown not elapsed"
                             else -> null

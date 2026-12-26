@@ -1,5 +1,7 @@
 package dev.caraalink.aa
 
+import dev.caraalink.settings.AudioSettings
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
@@ -7,7 +9,6 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import dev.caraalink.diagnostics.DiagnosticLogger
-import dev.caraalink.settings.AppSettings
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 
@@ -52,7 +53,7 @@ internal fun applyMicGain(buf: ByteArray, length: Int, gain: Float) {
 class AaMicCapture(
     private val context: Context,
     private val onChunk: (ByteArray) -> Unit,
-    private val micGain: Float = AppSettings.aaMicGain(context),
+    private val micGain: Float = AudioSettings.aaMicGain(context),
 ) {
 
     companion object {
@@ -106,7 +107,7 @@ class AaMicCapture(
     fun start() {
         if (!running.compareAndSet(false, true)) return
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        if (AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.DEVICE_ONLY) {
+        if (AudioSettings.aaAudioRoute(context) == AudioSettings.AaAudioRoute.DEVICE_ONLY) {
             runCatching { audioManager?.stopBluetoothSco() }
             runCatching { audioManager?.isBluetoothScoOn = false }
         }

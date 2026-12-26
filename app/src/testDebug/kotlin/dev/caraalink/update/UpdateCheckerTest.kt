@@ -2,7 +2,7 @@ package dev.caraalink.update
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.UpdateSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.edit
 import dev.caraalink.settings.prefs
@@ -84,8 +84,8 @@ class UpdateCheckerTest {
     @Test
     fun lastCheckTimeIsPersisted() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        AppSettings.setLastUpdateCheckMs(context, 42L)
-        assertEquals(42L, AppSettings.lastUpdateCheckMs(context))
+        UpdateSettings.setLastUpdateCheckMs(context, 42L)
+        assertEquals(42L, UpdateSettings.lastUpdateCheckMs(context))
     }
 
     @Test
@@ -95,8 +95,8 @@ class UpdateCheckerTest {
             remove(PreferenceKeys.LAST_UPDATE_CHECK_MS)
             putBoolean(PreferenceKeys.LEGACY_UPDATE_AUTO_CHECK, false)
         }
-        AppSettings.migrateLegacyUpdateOptOut(context)
-        val lastCheckMs = AppSettings.lastUpdateCheckMs(context)
+        UpdateSettings.migrateLegacyUpdateOptOut(context)
+        val lastCheckMs = UpdateSettings.lastUpdateCheckMs(context)
         assertEquals(Long.MAX_VALUE, lastCheckMs)
         assertFalse(UpdateChecker.isUpdateCheckDue(System.currentTimeMillis(), lastCheckMs))
     }

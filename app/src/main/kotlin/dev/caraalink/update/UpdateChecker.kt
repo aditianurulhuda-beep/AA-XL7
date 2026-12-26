@@ -1,5 +1,7 @@
 package dev.caraalink.update
 
+import dev.caraalink.settings.UpdateSettings
+
 import android.app.AlertDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -15,7 +17,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import dev.aditixl7.BuildConfig
 import dev.caraalink.diagnostics.DiagnosticLogger
-import dev.caraalink.settings.AppSettings
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -51,11 +52,11 @@ object UpdateChecker {
      * so the next cold start can retry.
      */
     fun checkIfDue(context: Context) {
-        AppSettings.migrateLegacyUpdateOptOut(context)
-        val lastCheckMs = AppSettings.lastUpdateCheckMs(context)
+        UpdateSettings.migrateLegacyUpdateOptOut(context)
+        val lastCheckMs = UpdateSettings.lastUpdateCheckMs(context)
         if (!isUpdateCheckDue(System.currentTimeMillis(), lastCheckMs)) return
         checkNow(context, manual = false) { completed ->
-            if (completed) AppSettings.setLastUpdateCheckMs(context, System.currentTimeMillis())
+            if (completed) UpdateSettings.setLastUpdateCheckMs(context, System.currentTimeMillis())
         }
     }
 

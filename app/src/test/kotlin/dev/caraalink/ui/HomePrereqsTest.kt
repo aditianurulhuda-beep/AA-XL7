@@ -1,9 +1,10 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+
 import dev.aditixl7.R
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.wireless.LanNetworkMode
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -80,28 +81,28 @@ class HomePrereqsTest {
     @Test
     fun connectionModeOverrideWinsOverLiveLink() {
         assertEquals(
-            AppSettings.ConnectionMode.USB,
-            resolveConnectionMode(AppSettings.ConnectionMode.USB, CarLink.WIRELESS),
+            NetworkSettings.ConnectionMode.USB,
+            resolveConnectionMode(NetworkSettings.ConnectionMode.USB, CarLink.WIRELESS),
         )
         assertEquals(
-            AppSettings.ConnectionMode.WIRELESS,
-            resolveConnectionMode(AppSettings.ConnectionMode.WIRELESS, CarLink.CABLE),
+            NetworkSettings.ConnectionMode.WIRELESS,
+            resolveConnectionMode(NetworkSettings.ConnectionMode.WIRELESS, CarLink.CABLE),
         )
     }
 
     @Test
     fun connectionModeAutoFollowsLiveLink() {
         assertEquals(
-            AppSettings.ConnectionMode.USB,
-            resolveConnectionMode(AppSettings.ConnectionMode.AUTO, CarLink.CABLE),
+            NetworkSettings.ConnectionMode.USB,
+            resolveConnectionMode(NetworkSettings.ConnectionMode.AUTO, CarLink.CABLE),
         )
         assertEquals(
-            AppSettings.ConnectionMode.WIRELESS,
-            resolveConnectionMode(AppSettings.ConnectionMode.AUTO, CarLink.WIRELESS),
+            NetworkSettings.ConnectionMode.WIRELESS,
+            resolveConnectionMode(NetworkSettings.ConnectionMode.AUTO, CarLink.WIRELESS),
         )
         assertEquals(
-            AppSettings.ConnectionMode.WIRELESS,
-            resolveConnectionMode(AppSettings.ConnectionMode.AUTO, CarLink.NONE),
+            NetworkSettings.ConnectionMode.WIRELESS,
+            resolveConnectionMode(NetworkSettings.ConnectionMode.AUTO, CarLink.NONE),
         )
     }
 

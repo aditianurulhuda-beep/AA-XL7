@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.NetworkSettings
 import dev.caraalink.settings.CarBluetoothSettings
 import dev.caraalink.wireless.WifiGateway
 
@@ -104,7 +104,7 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
             @Suppress("DEPRECATION")
             val g = wm?.dhcpInfo?.gateway ?: 0
             if (g != 0) {
-                AppSettings.setLastConnectedGateway(context, WifiGateway.format(g))
+                NetworkSettings.setLastConnectedGateway(context, WifiGateway.format(g))
             }
         }
     }

@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -26,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
 
@@ -189,7 +190,7 @@ internal fun RingTitleBlock(
         HomeHintText(hintRes)
     }
     SearchHint(p.displayState, searchElapsedSec)
-    if (p.hotspotHint && !AppSettings.isLanReady(context)) {
+    if (p.hotspotHint && !NetworkSettings.isLanReady(context)) {
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.home_hotspot_required_body),

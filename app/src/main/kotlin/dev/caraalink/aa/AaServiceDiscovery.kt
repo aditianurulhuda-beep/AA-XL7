@@ -1,7 +1,9 @@
 package dev.caraalink.aa
 
+import dev.caraalink.settings.VideoSettings
+import dev.caraalink.settings.AudioSettings
+
 import android.content.Context
-import dev.caraalink.settings.AppSettings
 
 /**
  * Builds the head unit's `SERVICE_DISCOVERY_RESPONSE` — the message that tells
@@ -178,15 +180,15 @@ object AaServiceDiscovery {
 
     /** Everything [resolveConfig] needs from Settings, read once by [configFromSettings]. */
     data class SettingsSnapshot(
-        val resolutionMode: AppSettings.ResolutionMode = AppSettings.ResolutionMode.AUTO,
+        val resolutionMode: VideoSettings.ResolutionMode = VideoSettings.ResolutionMode.AUTO,
         val customResolution: Pair<Int, Int>? = null,
-        val carOrientation: AppSettings.CarOrientation = AppSettings.CarOrientation.AUTO,
+        val carOrientation: VideoSettings.CarOrientation = VideoSettings.CarOrientation.AUTO,
         val downscale720p: Boolean = false,
         val frameRateSetting: Int = 30,
         val dpiAuto: Boolean = true,
         val manualDpi: Int = 160,
         val autoCrop: Boolean = true,
-        val fillMode: AppSettings.AaFillMode = AppSettings.AaFillMode.FIT,
+        val fillMode: VideoSettings.AaFillMode = VideoSettings.AaFillMode.FIT,
         val phoneMediaAudio: Boolean = false,
     )
 
@@ -226,7 +228,7 @@ object AaServiceDiscovery {
         phoneMetrics: PhoneMetrics,
         preview: Boolean = false,
     ): Config {
-        val customWh = if (snapshot.resolutionMode == AppSettings.ResolutionMode.CUSTOM) {
+        val customWh = if (snapshot.resolutionMode == VideoSettings.ResolutionMode.CUSTOM) {
             snapshot.customResolution
         } else {
             null
@@ -253,7 +255,7 @@ object AaServiceDiscovery {
         // combination double-crops ("fill made it worse"). They're mutually
         // exclusive: FIT relies on the margin for a clean no-letterbox fit;
         // FILL needs the full uncropped frame to crop from itself.
-        val autoCropFit = snapshot.autoCrop && snapshot.fillMode == AppSettings.AaFillMode.FIT
+        val autoCropFit = snapshot.autoCrop && snapshot.fillMode == VideoSettings.AaFillMode.FIT
         val (widthMargin, heightMargin) = if (autoCropFit) {
             autoMargin(resolution, carSize.width, carSize.height)
         } else 0 to 0
@@ -291,12 +293,12 @@ object AaServiceDiscovery {
             customWh.second > customWh.first
         } else {
             when (snapshot.carOrientation) {
-                AppSettings.CarOrientation.PORTRAIT -> true
-                AppSettings.CarOrientation.LANDSCAPE -> false
+                VideoSettings.CarOrientation.PORTRAIT -> true
+                VideoSettings.CarOrientation.LANDSCAPE -> false
                 // AUTO: go by what the car itself reported; unknown (no car
                 // connected yet) falls back to landscape, the overwhelmingly
                 // common case.
-                AppSettings.CarOrientation.AUTO -> carSize.isPortrait ?: false
+                VideoSettings.CarOrientation.AUTO -> carSize.isPortrait ?: false
             }
         }
     }
@@ -342,7 +344,7 @@ object AaServiceDiscovery {
         return if (preview && snapshot.dpiAuto) {
             phoneMetrics.densityDpi
         } else if (snapshot.dpiAuto) {
-            AppSettings.autoDpi(resolution.width, resolution.height)
+            VideoSettings.autoDpi(resolution.width, resolution.height)
         } else {
             snapshot.manualDpi
         }
@@ -352,16 +354,16 @@ object AaServiceDiscovery {
     fun configFromSettings(context: Context, preview: Boolean = false): Config {
         val metrics = context.resources.displayMetrics
         val snapshot = SettingsSnapshot(
-            resolutionMode = AppSettings.resolutionMode(context),
-            customResolution = AppSettings.customResolution(context),
-            carOrientation = AppSettings.carOrientation(context),
-            downscale720p = AppSettings.videoDownscale720p(context),
-            frameRateSetting = AppSettings.frameRate(context),
-            dpiAuto = AppSettings.videoDpiAuto(context),
-            manualDpi = AppSettings.manualVideoDpi(context),
-            autoCrop = AppSettings.aaAutoCrop(context),
-            fillMode = AppSettings.aaFillMode(context),
-            phoneMediaAudio = AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.PHONE_DIRECT,
+            resolutionMode = VideoSettings.resolutionMode(context),
+            customResolution = VideoSettings.customResolution(context),
+            carOrientation = VideoSettings.carOrientation(context),
+            downscale720p = VideoSettings.videoDownscale720p(context),
+            frameRateSetting = VideoSettings.frameRate(context),
+            dpiAuto = VideoSettings.videoDpiAuto(context),
+            manualDpi = VideoSettings.manualVideoDpi(context),
+            autoCrop = VideoSettings.aaAutoCrop(context),
+            fillMode = VideoSettings.aaFillMode(context),
+            phoneMediaAudio = AudioSettings.aaAudioRoute(context) == AudioSettings.AaAudioRoute.PHONE_DIRECT,
         )
         val carSize = CarSize(
             dev.caraalink.link.CarScreenInfo.width,

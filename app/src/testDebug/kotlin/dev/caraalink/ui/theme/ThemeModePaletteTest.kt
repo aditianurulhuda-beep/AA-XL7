@@ -1,12 +1,13 @@
 package dev.caraalink.ui.theme
 
+import dev.caraalink.settings.AppearanceSettings
+
 import android.content.res.Configuration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.createComposeRule
-import dev.caraalink.settings.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,40 +32,40 @@ class ThemeModePaletteTest {
 
     @Test
     fun lightModeInstallsIvoryPalette() {
-        AppSettings.setThemeMode(context, AppSettings.ThemeMode.LIGHT)
+        AppearanceSettings.setThemeMode(context, AppearanceSettings.ThemeMode.LIGHT)
         assertEquals(SavannaIvory.background, renderedBackground())
     }
 
     @Test
     fun darkModeInstallsNightPalette() {
-        AppSettings.setThemeMode(context, AppSettings.ThemeMode.DARK)
+        AppearanceSettings.setThemeMode(context, AppearanceSettings.ThemeMode.DARK)
         assertEquals(GoogleMapsNight.background, renderedBackground())
     }
 
     @Test
     fun systemModeFollowsSystemNightSetting() {
         // Robolectric's default configuration is day, so SYSTEM resolves to light.
-        AppSettings.setThemeMode(context, AppSettings.ThemeMode.SYSTEM)
+        AppearanceSettings.setThemeMode(context, AppearanceSettings.ThemeMode.SYSTEM)
         assertEquals(SavannaIvory.background, renderedBackground())
     }
 
     @Test
     @Config(qualifiers = "+night")
     fun systemModeFollowsNightConfiguration() {
-        AppSettings.setThemeMode(context, AppSettings.ThemeMode.SYSTEM)
+        AppearanceSettings.setThemeMode(context, AppearanceSettings.ThemeMode.SYSTEM)
         assertEquals(GoogleMapsNight.background, renderedBackground())
     }
 
     @Test
     fun switchingModeWhileComposedRepaintsWithoutRestart() {
-        AppSettings.setThemeMode(context, AppSettings.ThemeMode.LIGHT)
+        AppearanceSettings.setThemeMode(context, AppearanceSettings.ThemeMode.LIGHT)
         var background: Color? = null
         composeRule.setContent {
             AaBridgeTheme { background = Dash.background }
         }
         assertEquals(SavannaIvory.background, background)
 
-        composeRule.runOnIdle { AppSettings.setThemeMode(context, AppSettings.ThemeMode.DARK) }
+        composeRule.runOnIdle { AppearanceSettings.setThemeMode(context, AppearanceSettings.ThemeMode.DARK) }
         composeRule.waitForIdle()
 
         assertEquals(GoogleMapsNight.background, background)
@@ -78,7 +79,7 @@ class ThemeModePaletteTest {
      */
     @Test
     fun systemModeRepaintsWhenSystemTurnsToNight() {
-        AppSettings.setThemeMode(context, AppSettings.ThemeMode.SYSTEM)
+        AppearanceSettings.setThemeMode(context, AppearanceSettings.ThemeMode.SYSTEM)
         val dayConfig = Configuration(context.resources.configuration)
         val nightConfig = Configuration(dayConfig).apply {
             uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_YES

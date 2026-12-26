@@ -1,12 +1,13 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.SetupSettings
+
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.caraalink.MainActivity
-import dev.caraalink.settings.AppSettings
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -56,15 +57,15 @@ class OnboardingNavigationTest {
         env.running = true
         rule.mainClock.advanceTimeBy(SETUP_POLL_MS + 500)
         rule.waitForIdle()
-        assertTrue("developer mode must be remembered", AppSettings.devModeConfirmed(app))
+        assertTrue("developer mode must be remembered", SetupSettings.devModeConfirmed(app))
 
         // Step 4: the car connects once (normally written by CarSession).
-        AppSettings.setCarConnectedOnce(app)
+        SetupSettings.setCarConnectedOnce(app)
         rule.mainClock.advanceTimeBy(SETUP_POLL_MS + 500)
         rule.waitForIdle()
 
         rule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
-        assertTrue("setup must be persisted once the car step completes", AppSettings.setupComplete(app))
+        assertTrue("setup must be persisted once the car step completes", SetupSettings.setupComplete(app))
 
         rule.onNodeWithTag(UiTags.HOME_SETTINGS).performClick()
         rule.onNodeWithTag(UiTags.SETTINGS_SCREEN).assertIsDisplayed()

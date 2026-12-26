@@ -1,5 +1,7 @@
 package dev.caraalink.link
 
+import dev.caraalink.settings.DebugSettings
+
 import android.view.MotionEvent
 import dev.caraalink.diagnostics.DiagnosticLogger
 import java.nio.ByteBuffer
@@ -133,7 +135,7 @@ class MirrorControlChannel(
         // Protocol sniffer (Settings > Debug > "Verbose protocol logging"):
         // normally heartbeat/screen-event are too frequent to log, but when
         // the sniffer is on, log every message with a hex preview.
-        val sniffing = context != null && dev.caraalink.settings.AppSettings.verboseLogging(context)
+        val sniffing = context != null && dev.caraalink.settings.DebugSettings.verboseLogging(context)
         if (type != REQ_SCREEN_EVENT && type != REQ_HEARTBEAT) {
             val preview = if (sniffing) {
                 " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body)

@@ -24,8 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
-import dev.caraalink.settings.AppSettings
-import dev.caraalink.settings.AppSettings.ThemeMode
+import dev.caraalink.settings.LanguageSettings
+import dev.caraalink.settings.DebugSettings
+import dev.caraalink.settings.AppearanceSettings
+import dev.caraalink.settings.AppearanceSettings.ThemeMode
 import dev.caraalink.settings.HeadUnitDisplaySettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
@@ -36,8 +38,8 @@ internal fun LanguageRow(onLanguageChange: (String) -> Unit) {
     val context = LocalContext.current
     // Re-evaluate when the stored language preference changes so the button
     // visual states stay in sync after a user switch.
-    var isEnglish by remember(AppSettings.appLanguage(context)) {
-        val stored = AppSettings.appLanguage(context)
+    var isEnglish by remember(LanguageSettings.appLanguage(context)) {
+        val stored = LanguageSettings.appLanguage(context)
         val resolved = if (stored.isNotBlank()) stored else {
             val sys = context.resources.configuration.locales[0].language
             if (sys.equals("id", ignoreCase = true) || sys.equals("in", ignoreCase = true)) "in" else "en"
@@ -58,7 +60,7 @@ internal fun LanguageRow(onLanguageChange: (String) -> Unit) {
                     OutlinedButton(
                         onClick = {
                             isEnglish = true
-                            AppSettings.setAppLanguage(context, "en")
+                            LanguageSettings.setAppLanguage(context, "en")
                             onLanguageChange("en")
                         },
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -74,7 +76,7 @@ internal fun LanguageRow(onLanguageChange: (String) -> Unit) {
                     OutlinedButton(
                         onClick = {
                             isEnglish = false
-                            AppSettings.setAppLanguage(context, "in")
+                            LanguageSettings.setAppLanguage(context, "in")
                             onLanguageChange("in")
                         },
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -97,7 +99,7 @@ internal fun LanguageRow(onLanguageChange: (String) -> Unit) {
 @Composable
 internal fun ThemeModeRow() {
     val context = LocalContext.current
-    var mode by rememberPrefState { AppSettings.themeMode(context) }
+    var mode by rememberPrefState { AppearanceSettings.themeMode(context) }
     EnumSettingRow(
         titleRes = R.string.settings_theme_mode,
         value = mode,
@@ -117,7 +119,7 @@ internal fun ThemeModeRow() {
         },
         onSelect = { v ->
             mode = v
-            AppSettings.setThemeMode(context, v)
+            AppearanceSettings.setThemeMode(context, v)
         },
     )
 }
@@ -126,7 +128,7 @@ internal fun ThemeModeRow() {
 @Composable
 internal fun MockModeRow() {
     val context = LocalContext.current
-    var on by rememberPrefState { AppSettings.mockMode(context) }
+    var on by rememberPrefState { DebugSettings.mockMode(context) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -139,7 +141,7 @@ internal fun MockModeRow() {
             trailingContent = {
                 ThemedSwitch(checked = on, onCheckedChange = { v ->
                     on = v
-                    AppSettings.setMockMode(context, v)
+                    DebugSettings.setMockMode(context, v)
                 })
             },
         )

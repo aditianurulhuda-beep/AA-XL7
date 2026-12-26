@@ -1,5 +1,7 @@
 package dev.caraalink.service
 
+import dev.caraalink.settings.StandbySettings
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,7 +11,6 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import dev.aditixl7.R
 import dev.caraalink.MainActivity
-import dev.caraalink.settings.AppSettings
 
 /** The boot reminder is posted only on a real boot broadcast while standby was on. */
 internal fun shouldPostStandbyResume(action: String?, standbyEnabled: Boolean): Boolean =
@@ -39,7 +40,7 @@ internal const val REQUEST_STANDBY_RESUME = 44
 class StandbyBootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (shouldPostStandbyResume(intent.action, AppSettings.standbyEnabled(context))) {
+        if (shouldPostStandbyResume(intent.action, StandbySettings.standbyEnabled(context))) {
             postResumeReminder(context)
         }
     }

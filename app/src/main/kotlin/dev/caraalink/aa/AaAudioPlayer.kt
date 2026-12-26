@@ -1,5 +1,8 @@
 package dev.caraalink.aa
 
+import dev.caraalink.settings.DebugSettings
+import dev.caraalink.settings.AudioSettings
+
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
@@ -9,7 +12,6 @@ import android.media.AudioTrack
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.util.Log
-import dev.caraalink.settings.AppSettings
 import java.nio.ByteBuffer
 
 /**
@@ -91,7 +93,7 @@ class AaAudioPlayer(
             )
             .setBufferSizeInBytes(
                 minBuf.coerceAtLeast(MIN_BUFFER_BYTES) *
-                    if (AppSettings.isLowEndDevice(context)) LOW_END_BUFFER_MULTIPLIER else DEFAULT_BUFFER_MULTIPLIER,
+                    if (DebugSettings.isLowEndDevice(context)) LOW_END_BUFFER_MULTIPLIER else DEFAULT_BUFFER_MULTIPLIER,
             )
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
@@ -164,13 +166,13 @@ class AaAudioPlayer(
             // routing and going silent, even with the car paired over BT).
             val am = context.getSystemService(AudioManager::class.java)
             val devices = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            val route = AppSettings.aaAudioRoute(context)
+            val route = AudioSettings.aaAudioRoute(context)
             val realOutputs = devices?.joinToString { it.label() } ?: "none"
             logger.log(
                 "AA audio (real): route setting = $route; " +
                     "output devices = $realOutputs",
             )
-            val a2dp = if (route == AppSettings.AaAudioRoute.BT_PREFERRED) {
+            val a2dp = if (route == AudioSettings.AaAudioRoute.BT_PREFERRED) {
                 devices?.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
             } else null
             when {

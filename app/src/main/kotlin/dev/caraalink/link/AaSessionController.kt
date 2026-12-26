@@ -1,5 +1,7 @@
 package dev.caraalink.link
 
+import dev.caraalink.settings.VideoSettings
+
 import android.content.Context
 import android.os.Handler
 import android.view.Surface
@@ -10,7 +12,6 @@ import dev.caraalink.aa.AaVideoDecoder
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.PerfStats
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
 
@@ -330,12 +331,12 @@ class AaSessionController(
         AaReconnectBus.onVideoSettingsChanged = { onVideoSettingsChanged() }
         val config = AaServiceDiscovery.configFromSettings(context)
         aaResolution = config.resolution.width to config.resolution.height
-        val fillMode = AppSettings.aaFillMode(context)
+        val fillMode = VideoSettings.aaFillMode(context)
         logger.log(
             "AA config: resolution=${config.resolution.width}x${config.resolution.height} " +
                 "fps=${config.frameRate} density=${config.density} " +
                 "widthMargin=${config.widthMargin} heightMargin=${config.heightMargin} " +
-                "autoCrop=${AppSettings.aaAutoCrop(context)} fillMode=$fillMode " +
+                "autoCrop=${VideoSettings.aaAutoCrop(context)} fillMode=$fillMode " +
                 "carScreen=${CarScreenInfo.width}x${CarScreenInfo.height}",
         )
         // A restart dismisses the old presentation while staying in AA; only a real exit

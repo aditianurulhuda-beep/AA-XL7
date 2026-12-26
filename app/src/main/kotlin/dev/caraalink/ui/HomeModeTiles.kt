@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+
 import android.content.Context
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
@@ -36,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.wireless.LanNetworkMode
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -203,7 +204,7 @@ private fun ConnectivityToggles(
                 warning = !state.hotspot && mode != LanNetworkMode.WIFI,
                 modeActive = mode == LanNetworkMode.HOTSPOT && state.hotspot,
             ),
-            onClick = { AppSettings.openHotspotSettings(context) },
+            onClick = { NetworkSettings.openHotspotSettings(context) },
         )
         ConnectivityTile(
             spec = ConnectivityTileSpec(
@@ -213,7 +214,7 @@ private fun ConnectivityToggles(
                 warning = !state.bluetooth,
                 modeActive = false,
             ),
-            onClick = { AppSettings.openBluetoothSettings(context) },
+            onClick = { NetworkSettings.openBluetoothSettings(context) },
         )
         ConnectivityTile(
             spec = ConnectivityTileSpec(
@@ -223,7 +224,7 @@ private fun ConnectivityToggles(
                 warning = !state.wifi && mode != LanNetworkMode.HOTSPOT,
                 modeActive = mode == LanNetworkMode.WIFI && state.wifi,
             ),
-            onClick = { AppSettings.openWifiSettings(context) },
+            onClick = { NetworkSettings.openWifiSettings(context) },
         )
     }
 }

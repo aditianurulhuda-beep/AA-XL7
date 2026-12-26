@@ -1,5 +1,8 @@
 package dev.caraalink.service
 
+import dev.caraalink.settings.StandbySettings
+import dev.caraalink.settings.NetworkSettings
+
 import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -13,7 +16,6 @@ import android.os.Handler
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.WirelessPhase
-import dev.caraalink.settings.AppSettings
 import android.net.Network
 import android.net.NetworkRequest
 import dev.caraalink.wireless.LanNetworkModeDetector
@@ -143,13 +145,13 @@ internal class StandbyWatcher(
     fun maybeTrigger() {
         // A stale watcher (queued post after unregister, abnormal destroy)
         // must never start a search once standby is off or unregistered.
-        if (callback == null || !AppSettings.standbyEnabled(context)) return
+        if (callback == null || !StandbySettings.standbyEnabled(context)) return
         val snap = ConnectionStateHolder.snapshot
         val now = System.currentTimeMillis()
         val mode = LanNetworkModeDetector.detect(context)
         val currentSignature =
             LanNetworkModeDetector.signature(context)
-        val lastSignature = AppSettings.lastSuccessNetworkSignature(context)
+        val lastSignature = NetworkSettings.lastSuccessNetworkSignature(context)
         val gatewayMatches = lastSignature.isEmpty() || currentSignature == lastSignature
         // Attempt budget for the most recent network signature: failures
         // count only against the signature they happened on, so switching
@@ -157,8 +159,8 @@ internal class StandbyWatcher(
         // budget. This bounds the recheck loop instead of searching every
         // ~2 minutes forever.
         val failuresOnCurrentNetwork =
-            if (AppSettings.standbyFailureSignature(context) == currentSignature) {
-                AppSettings.standbyFailures(context)
+            if (StandbySettings.standbyFailureSignature(context) == currentSignature) {
+                StandbySettings.standbyFailures(context)
             } else {
                 0
             }
@@ -167,9 +169,9 @@ internal class StandbyWatcher(
             StandbyInputs(
                 linkNone = snap.link == CarLink.NONE,
                 wirelessIdle = snap.wireless == WirelessPhase.IDLE,
-                cooldownElapsed = now - AppSettings.standbyLastAttemptMs(context) >= STANDBY_COOLDOWN_MS,
+                cooldownElapsed = now - StandbySettings.standbyLastAttemptMs(context) >= STANDBY_COOLDOWN_MS,
                 serverRunning = AndroidAutoServer.isRunning(),
-                bluetoothEnabled = AppSettings.isBluetoothEnabled(context),
+                bluetoothEnabled = NetworkSettings.isBluetoothEnabled(context),
                 lanReady = mode != LanNetworkMode.NONE,
                 gatewayMatches = gatewayMatches,
                 withinAttemptBudget = withinAttemptBudget,
@@ -177,15 +179,15 @@ internal class StandbyWatcher(
         )
         when (decision) {
             StandbyDecision.TRIGGER -> {
-                AppSettings.setStandbyLastAttemptMs(context, now)
-                AppSettings.setStandbyFailures(context, failuresOnCurrentNetwork + 1)
-                AppSettings.setStandbyFailureSignature(context, currentSignature)
+                StandbySettings.setStandbyLastAttemptMs(context, now)
+                StandbySettings.setStandbyFailures(context, failuresOnCurrentNetwork + 1)
+                StandbySettings.setStandbyFailureSignature(context, currentSignature)
                 onTrigger()
             }
             StandbyDecision.SERVER_DEAD -> {
-                val lastNotified = AppSettings.standbyLastServerDeadNotifMs(context)
+                val lastNotified = StandbySettings.standbyLastServerDeadNotifMs(context)
                 if (now - lastNotified >= SERVER_DEAD_NOTIF_COOLDOWN_MS) {
-                    AppSettings.setStandbyLastServerDeadNotifMs(context, now)
+                    StandbySettings.setStandbyLastServerDeadNotifMs(context, now)
                     onServerDead()
                 }
             }

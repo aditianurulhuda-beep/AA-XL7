@@ -9,7 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import dev.caraalink.ui.theme.AaBridgeTheme
 import dev.aditixl7.BuildConfig
 import dev.caraalink.connection.ConnectionSnapshot
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.UpdateSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.edit
 import dev.caraalink.settings.prefs
@@ -40,7 +40,7 @@ internal object FlowTestSeed {
             putBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, setupComplete)
             putBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, carConnectedOnce)
         }
-        AppSettings.setChangelogLastSeenVersion(app, BuildConfig.VERSION_NAME)
+        UpdateSettings.setChangelogLastSeenVersion(app, BuildConfig.VERSION_NAME)
         shadowOf(app).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION,

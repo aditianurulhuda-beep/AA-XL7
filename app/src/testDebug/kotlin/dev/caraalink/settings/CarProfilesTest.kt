@@ -1,5 +1,7 @@
 package dev.caraalink.settings
 
+import dev.caraalink.settings.VideoSettings
+
 import android.content.Context
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,21 +33,21 @@ class CarProfilesTest {
 
     @Test
     fun saveLoadDeleteRoundTrip() {
-        AppSettings.setCarOrientation(app, AppSettings.CarOrientation.LANDSCAPE)
-        AppSettings.setFrameRate(app, 30)
-        AppSettings.setVideoDpiAuto(app, false)
+        VideoSettings.setCarOrientation(app, VideoSettings.CarOrientation.LANDSCAPE)
+        VideoSettings.setFrameRate(app, 30)
+        VideoSettings.setVideoDpiAuto(app, false)
         CarProfiles.saveProfile(app, "XL7")
         CarProfiles.saveProfile(app, "Avanza")
         assertEquals(listOf("Avanza", "XL7"), CarProfiles.listProfiles(app))
 
-        AppSettings.setCarOrientation(app, AppSettings.CarOrientation.PORTRAIT)
-        AppSettings.setFrameRate(app, 24)
-        AppSettings.setVideoDpiAuto(app, true)
+        VideoSettings.setCarOrientation(app, VideoSettings.CarOrientation.PORTRAIT)
+        VideoSettings.setFrameRate(app, 24)
+        VideoSettings.setVideoDpiAuto(app, true)
 
         assertTrue(CarProfiles.loadProfile(app, "XL7"))
-        assertEquals("LANDSCAPE", AppSettings.carOrientation(app).name)
-        assertEquals(30, AppSettings.frameRate(app))
-        assertFalse(AppSettings.videoDpiAuto(app))
+        assertEquals("LANDSCAPE", VideoSettings.carOrientation(app).name)
+        assertEquals(30, VideoSettings.frameRate(app))
+        assertFalse(VideoSettings.videoDpiAuto(app))
 
         CarProfiles.deleteProfile(app, "XL7")
         assertEquals(listOf("Avanza"), CarProfiles.listProfiles(app))

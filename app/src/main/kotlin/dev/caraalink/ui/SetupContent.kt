@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.SetupSettings
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -32,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import android.util.Log
 
@@ -85,7 +86,7 @@ fun SetupContent(
             if (step == STEP_SERVER) R.string.setup_server_waiting else R.string.setup_dev_body,
         ) {
             ServerStepContent(step = step, onOpenAa = { AndroidAutoServer.openSettings(context) }, onDevDone = {
-                AppSettings.setDevModeConfirmed(context, true)
+                SetupSettings.setDevModeConfirmed(context, true)
                 onStepChange(STEP_SERVER)
             })
         }
@@ -125,7 +126,7 @@ private fun SetupFooter(step: Int, context: Context, onDone: () -> Unit) {
     if (step > 1) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DashLink(stringResource(R.string.setup_skip), {
-                AppSettings.setSetupComplete(context, true)
+                SetupSettings.setSetupComplete(context, true)
                 onDone()
             })
         }

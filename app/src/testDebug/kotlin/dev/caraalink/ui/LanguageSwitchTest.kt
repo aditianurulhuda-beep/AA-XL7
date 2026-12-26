@@ -1,8 +1,9 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.LanguageSettings
+
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import dev.caraalink.settings.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -31,7 +32,7 @@ class LanguageSwitchTest : ComposeFlowTest() {
         composeRule.onNodeWithText("ID").performClick()
         composeRule.onNodeWithText("EN").performClick()
         assertEquals(listOf("in", "en"), changed)
-        assertEquals("en", AppSettings.appLanguage(appContext))
+        assertEquals("en", LanguageSettings.appLanguage(appContext))
     }
 
     /**
@@ -43,9 +44,9 @@ class LanguageSwitchTest : ComposeFlowTest() {
     @Test
     fun `localized contexts carry exact modern tags and differ`() {
         val appContext = RuntimeEnvironment.getApplication()
-        val idTags = AppSettings.contextWithLanguage(appContext, "in")
+        val idTags = LanguageSettings.contextWithLanguage(appContext, "in")
             .resources.configuration.locales[0].language
-        val enTags = AppSettings.contextWithLanguage(appContext, "en")
+        val enTags = LanguageSettings.contextWithLanguage(appContext, "en")
             .resources.configuration.locales[0].language
 
         assertEquals("id", idTags)

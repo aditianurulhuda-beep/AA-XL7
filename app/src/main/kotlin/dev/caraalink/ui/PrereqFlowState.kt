@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.Composable
@@ -16,7 +18,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.ConnectionMetrics
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
 import kotlinx.coroutines.CancellationException
@@ -93,7 +94,7 @@ internal class PrereqFlowState {
             LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
         }.logSwallowedFailure(context, "home").getOrDefault(false)
         val freshBluetooth = runCatching {
-            AppSettings.isBluetoothEnabled(context)
+            NetworkSettings.isBluetoothEnabled(context)
         }.logSwallowedFailure(context, "home").getOrDefault(false)
         return FreshPrereqs(freshServerRunning, freshModeReady, freshBluetooth)
     }

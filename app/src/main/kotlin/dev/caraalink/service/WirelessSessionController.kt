@@ -1,5 +1,8 @@
 package dev.caraalink.service
 
+import dev.caraalink.settings.StandbySettings
+import dev.caraalink.settings.NetworkSettings
+
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -18,7 +21,6 @@ import dev.caraalink.diagnostics.TransportKind
 import dev.caraalink.link.CarSession
 import dev.caraalink.link.SocketTransport
 import dev.caraalink.link.TransportEnd
-import dev.caraalink.settings.AppSettings
 import dev.caraalink.wireless.CarAddressCache
 import dev.caraalink.wireless.CarHello
 import dev.caraalink.wireless.CarMatch
@@ -363,14 +365,14 @@ internal class WirelessSessionController(
         if (lanMode) {
             val signature = LanNetworkModeDetector.signature(context)
             if (!signature.endsWith("|")) {
-                AppSettings.setLastSuccessNetworkSignature(context, signature)
+                NetworkSettings.setLastSuccessNetworkSignature(context, signature)
             }
             // A success refills the standby attempt budget for this network.
-            AppSettings.setStandbyFailures(context, 0)
+            StandbySettings.setStandbyFailures(context, 0)
         }
         // A LAN address is only valid for the current network; remembering it
         // would make the next drive scan Wi-Fi Direct for a stale IP.
-        if (!lanMode) AppSettings.setWirelessCar(context, target)
+        if (!lanMode) NetworkSettings.setWirelessCar(context, target)
         if (lanMode) {
             // Cache the address that actually worked, scoped to this network,
             // and watch for it changing while we stream.
@@ -406,7 +408,7 @@ internal class WirelessSessionController(
                 // Wi-Fi or the phone hotspot is still up. If the hotspot itself went down,
                 // scanning LAN will never find the car, so skip straight to FAILED and let
                 // the user turn the hotspot back on via the reconnect dialog.
-                val attempt = if (end.isIoFailure && AppSettings.isLanReady(context)) {
+                val attempt = if (end.isIoFailure && NetworkSettings.isLanReady(context)) {
                     reconnectPolicy.nextAttempt()
                 } else {
                     null
@@ -418,7 +420,7 @@ internal class WirelessSessionController(
                     )
                     scheduleWirelessReconnect(networkDrop = end.isNetworkUnreachable)
                 } else {
-                    logReconnectSkip(end, reason, AppSettings.isLanReady(context))
+                    logReconnectSkip(end, reason, NetworkSettings.isLanReady(context))
                     reconnectPolicy.reset()
                     endWireless(WirelessPhase.FAILED)
                 }

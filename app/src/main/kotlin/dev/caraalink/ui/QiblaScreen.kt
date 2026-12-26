@@ -66,7 +66,7 @@ import dev.caraalink.sensor.PrayerTimesCalculator
 import dev.caraalink.sensor.activePrayer
 import dev.caraalink.sensor.formatPrayerCountdown
 import dev.caraalink.sensor.nextPrayerTime
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.LanguageSettings
 import dev.caraalink.settings.QiblaSettings
 import dev.caraalink.sensor.qiblaAlignmentDeltaDegrees
 import dev.caraalink.sensor.magneticDeclinationDegrees
@@ -413,7 +413,7 @@ private fun QiblaReadout(
         val bearing = state.bearingDegrees
         val distanceKm = state.distanceKm
         if (bearing != null && distanceKm != null) {
-            val lang = AppSettings.effectiveLanguage(context)
+            val lang = LanguageSettings.effectiveLanguage(context)
             val locale = if (lang.isBlank()) {
                 Locale.getDefault()
             } else {

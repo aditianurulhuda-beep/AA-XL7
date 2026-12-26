@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.DebugSettings
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -13,7 +15,6 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import dev.aditixl7.BuildConfig
-import dev.caraalink.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -155,7 +156,7 @@ class SpeedProvider(
     }
 
     private fun mockSpeedEnabled(): Boolean =
-        BuildConfig.DEBUG && AppSettings.mockMode(context)
+        BuildConfig.DEBUG && DebugSettings.mockMode(context)
 
     private fun hasLocationPermission(): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||

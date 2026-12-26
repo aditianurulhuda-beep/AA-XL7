@@ -1,5 +1,8 @@
 package dev.caraalink
 
+import dev.caraalink.settings.VideoSettings
+import dev.caraalink.settings.DebugSettings
+
 import android.app.Application
 import android.os.Process
 import android.util.Log
@@ -28,9 +31,9 @@ class CarAALinkApplication : Application() {
         runCatching { startSelfLogcatCapture() }.onFailure { Log.w(TAG, "startSelfLogcatCapture failed", it) }
         // Language is applied in MainActivity.attachBaseContext from the persisted
         // preference, so no system-level locale change is needed here.
-        runCatching { dev.caraalink.settings.AppSettings.applyFastVideoDefaults(this) }
+        runCatching { dev.caraalink.settings.VideoSettings.applyFastVideoDefaults(this) }
             .onFailure { Log.w(TAG, "applyFastVideoDefaults failed", it) }
-        runCatching { dev.caraalink.settings.AppSettings.applyXl7VideoDefaults(this) }
+        runCatching { dev.caraalink.settings.VideoSettings.applyXl7VideoDefaults(this) }
             .onFailure { Log.w(TAG, "applyXl7VideoDefaults failed", it) }
         // Carry a previous crash's full trace into THIS launch's own log
         // file (a new file per launch -- see DiagnosticLogger.currentFile())
@@ -80,7 +83,7 @@ class CarAALinkApplication : Application() {
             // the process -- a single small file copy comfortably finishes
             // in that window.
             runCatching {
-                if (dev.caraalink.settings.AppSettings.autoSaveCrashLog(this)) {
+                if (dev.caraalink.settings.DebugSettings.autoSaveCrashLog(this)) {
                     logger.saveToDownloads(logger.latestLogFile())
                 }
             }

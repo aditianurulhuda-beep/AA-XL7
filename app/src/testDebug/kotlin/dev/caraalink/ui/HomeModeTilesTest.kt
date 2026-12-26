@@ -1,5 +1,7 @@
 package dev.caraalink.ui
 
+import dev.caraalink.settings.NetworkSettings
+
 import android.content.ComponentName
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -7,7 +9,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import dev.caraalink.settings.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,8 +26,8 @@ class HomeModeTilesTest : ComposeFlowTest() {
     private fun seed() {
         val app = RuntimeEnvironment.getApplication()
         FlowTestSeed.apply(app, fakeEnv, setupComplete = true, carConnectedOnce = true)
-        AppSettings.setConnectionModeOverride(app, AppSettings.ConnectionMode.WIRELESS)
-        AppSettings.setWirelessCar(app, null)
+        NetworkSettings.setConnectionModeOverride(app, NetworkSettings.ConnectionMode.WIRELESS)
+        NetworkSettings.setWirelessCar(app, null)
     }
 
     private fun setContent() {

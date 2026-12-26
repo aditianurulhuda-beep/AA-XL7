@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.AppearanceSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.prefs
 
@@ -113,10 +113,10 @@ private fun <T> rememberSharedPreference(
 }
 
 /** Whether [this] mode resolves to the dark palette under [configuration]. */
-fun AppSettings.ThemeMode.isDarkTheme(configuration: Configuration): Boolean = when (this) {
-    AppSettings.ThemeMode.DARK -> true
-    AppSettings.ThemeMode.LIGHT -> false
-    AppSettings.ThemeMode.SYSTEM ->
+fun AppearanceSettings.ThemeMode.isDarkTheme(configuration: Configuration): Boolean = when (this) {
+    AppearanceSettings.ThemeMode.DARK -> true
+    AppearanceSettings.ThemeMode.LIGHT -> false
+    AppearanceSettings.ThemeMode.SYSTEM ->
         configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 }
 
@@ -125,7 +125,7 @@ fun AppSettings.ThemeMode.isDarkTheme(configuration: Configuration): Boolean = w
  * (for example the activity's system bar style).
  */
 fun isDarkTheme(context: Context, configuration: Configuration): Boolean =
-    AppSettings.themeMode(context).isDarkTheme(configuration)
+    AppearanceSettings.themeMode(context).isDarkTheme(configuration)
 
 @Composable
 fun AaBridgeTheme(content: @Composable () -> Unit) {
@@ -136,7 +136,7 @@ fun AaBridgeTheme(content: @Composable () -> Unit) {
     val themeMode = rememberSharedPreference(
         context = context,
         key = PreferenceKeys.THEME_MODE,
-        read = { prefs -> AppSettings.themeMode(prefs) }
+        read = { prefs -> AppearanceSettings.themeMode(prefs) }
     )
     val useDark = themeMode.isDarkTheme(configuration)
     val scheme = if (useDark) DarkScheme else LightScheme

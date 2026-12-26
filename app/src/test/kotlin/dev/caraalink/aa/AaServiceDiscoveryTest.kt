@@ -1,10 +1,11 @@
 package dev.caraalink.aa
 
+import dev.caraalink.settings.VideoSettings
+
 import dev.caraalink.aa.AaServiceDiscovery.AaResolution
 import dev.caraalink.aa.AaServiceDiscovery.CarSize
 import dev.caraalink.aa.AaServiceDiscovery.PhoneMetrics
 import dev.caraalink.aa.AaServiceDiscovery.SettingsSnapshot
-import dev.caraalink.settings.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -12,7 +13,7 @@ import org.junit.Test
  * Headless coverage for the margin-autodetect geometry (claude/roadmap.md's
  * open per-side-vs-total question): this only tests the aspect-ratio math,
  * not which semantics AA actually gives `width_margin`/`height_margin` on
- * the wire -- that part still needs a live car (see AppSettings.aaAutoCrop).
+ * the wire -- that part still needs a live car (see VideoSettings.aaAutoCrop).
  */
 class AaServiceDiscoveryTest {
 
@@ -97,7 +98,7 @@ class AaServiceDiscoveryTest {
         assertEquals(AaResolution.R1280X720, landscape.resolution)
 
         val portrait = AaServiceDiscovery.resolveConfig(
-            SettingsSnapshot(downscale720p = true, carOrientation = AppSettings.CarOrientation.PORTRAIT),
+            SettingsSnapshot(downscale720p = true, carOrientation = VideoSettings.CarOrientation.PORTRAIT),
             unknownCar, phone,
         )
         assertEquals(AaResolution.R720X1280, portrait.resolution)
@@ -107,7 +108,7 @@ class AaServiceDiscoveryTest {
     fun `custom resolution picks the closest AA value in its own orientation`() {
         val config = AaServiceDiscovery.resolveConfig(
             SettingsSnapshot(
-                resolutionMode = AppSettings.ResolutionMode.CUSTOM,
+                resolutionMode = VideoSettings.ResolutionMode.CUSTOM,
                 customResolution = 1920 to 720,
             ),
             unknownCar, phone,
@@ -153,7 +154,7 @@ class AaServiceDiscoveryTest {
     @Test
     fun `auto-crop margin follows the car panel in FIT and is suppressed in FILL`() {
         val snapshot = SettingsSnapshot(
-            resolutionMode = AppSettings.ResolutionMode.CUSTOM,
+            resolutionMode = VideoSettings.ResolutionMode.CUSTOM,
             customResolution = 1920 to 1080,
         )
         val car = CarSize(1920, 720, isPortrait = false)
@@ -164,7 +165,7 @@ class AaServiceDiscoveryTest {
         assertEquals(1920 to 720, fit.touchWidth to fit.touchHeight)
 
         val fill = AaServiceDiscovery.resolveConfig(
-            snapshot.copy(fillMode = AppSettings.AaFillMode.FILL), car, phone,
+            snapshot.copy(fillMode = VideoSettings.AaFillMode.FILL), car, phone,
         )
         assertEquals(0 to 0, fill.widthMargin to fill.heightMargin)
     }

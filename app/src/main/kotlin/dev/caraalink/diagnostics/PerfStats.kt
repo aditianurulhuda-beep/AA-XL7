@@ -1,5 +1,7 @@
 package dev.caraalink.diagnostics
 
+import dev.caraalink.settings.DebugSettings
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -8,7 +10,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
-import dev.caraalink.settings.AppSettings
 
 /**
  * Lightweight, purely-local instrumentation of the two video pipelines this
@@ -79,7 +80,7 @@ object PerfStats {
      * ticking every 500ms while attached.
      */
     fun attachHud(context: Context, root: FrameLayout) {
-        if (!AppSettings.debugOverlay(context)) return
+        if (!DebugSettings.debugOverlay(context)) return
         val text = TextView(context).apply {
             setTextColor(0xFF9AFF9A.toInt())
             setBackgroundColor(0x99000000.toInt())
