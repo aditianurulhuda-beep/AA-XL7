@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
 import dev.aditixl7.R
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.ui.theme.Dash
@@ -81,6 +82,7 @@ internal fun HomeScreenContent(
                         .padding(end = 12.dp, top = 4.dp, bottom = 4.dp)
                         .testTag(UiTags.HOME_MIRROR_TOGGLE),
                     border = BorderStroke(1.dp, Dash.teal),
+                    shape = CircleShape,
                 ) {
                     Icon(
                         painter = painterResource(

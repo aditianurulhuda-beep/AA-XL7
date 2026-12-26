@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.aditixl7.R
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -144,10 +146,13 @@ private fun HeadUnitDisplayStatusRow(connected: Boolean) {
         OutlinedIconButton(
             onClick = { HeadUnitDisplayPresentation.current?.reload() },
             enabled = connected,
+            border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
+            shape = CircleShape,
         ) {
             Icon(
                 Icons.Rounded.Refresh,
                 contentDescription = stringResource(R.string.hud_reload),
+                tint = if (connected) Dash.teal else LocalContentColor.current,
             )
         }
     }
@@ -468,6 +473,11 @@ private fun KeyButton(
     }
 }
 
+/**
+ * Outlined icon button for the HUD nav pad. Intentionally keeps the default
+ * Material border and tint so the pad stays quieter than the top-bar icon
+ * buttons; only the circular shape is enforced.
+ */
 @Composable
 private fun NavButton(
     onClick: () -> Unit,
