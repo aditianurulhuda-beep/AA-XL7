@@ -1,23 +1,23 @@
 package dev.caraalink.ui
 
-import dev.caraalink.settings.NetworkSettings
-
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.content.ContextCompat
+
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
-import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.ServiceStartApi
 import dev.caraalink.service.UsbLinkForegroundService
+import dev.caraalink.settings.NetworkSettings
+import dev.caraalink.wireless.LanNetworkMode
 
 /** How long a deep-link CONNECT stays actionable after it arrives. */
 internal const val CONNECT_COMMAND_TTL_MS = 120_000L
@@ -98,7 +98,6 @@ internal fun openPrereqSettings(step: PrereqStep, context: Context): Boolean = w
         true
     }
 }
-
 
 internal data class HomeConnectivity(
     val detectedMode: LanNetworkMode,

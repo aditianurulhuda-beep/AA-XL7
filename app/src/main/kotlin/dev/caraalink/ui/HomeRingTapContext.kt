@@ -1,16 +1,17 @@
 package dev.caraalink.ui
 
+import android.content.Context
+import android.util.Log
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.NetworkSettings
-
-import android.content.Context
-import android.util.Log
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 
 internal data class HomeRingTapContext(
     val context: Context,
