@@ -1,17 +1,22 @@
 package dev.caraalink
 
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
+import android.graphics.Color
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,169 +25,45 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaTlsReceiver
 import dev.caraalink.aa.AaVersionProbe
 import dev.caraalink.aa.AndroidAutoServer
-import dev.caraalink.connection.ConnectionSnapshot
+import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.diagnostics.ConnectionMetrics
+import dev.caraalink.diagnostics.CrashMarker
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
-import dev.caraalink.settings.UpdateSettings
-import dev.caraalink.settings.SetupSettings
-import dev.caraalink.settings.LanguageSettings
 import dev.caraalink.settings.AppearanceSettings
-import dev.caraalink.settings.HeadUnitDisplaySettings
-import dev.caraalink.settings.QiblaSettings
+import dev.caraalink.settings.LanguageSettings
 import dev.caraalink.settings.PreferenceKeys
+import dev.caraalink.settings.QiblaSettings
+import dev.caraalink.settings.HeadUnitDisplaySettings
+import dev.caraalink.settings.SetupSettings
+import dev.caraalink.settings.UpdateSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.settings.prefs
-import dev.caraalink.ui.AboutScreen
-import dev.caraalink.ui.ChangelogScreen
-import dev.caraalink.ui.DeveloperToolsScreen
-import dev.caraalink.ui.HelpScreen
-import dev.caraalink.ui.ConnectCommand
-import dev.caraalink.ui.HomeConnectedPage
-import dev.caraalink.ui.HomeScreen
-import dev.caraalink.ui.HomeScreenArgs
-import dev.caraalink.ui.HeadUnitDisplayScreen
-import dev.caraalink.ui.PrimaryModeActions
-import dev.caraalink.ui.SettingsScreenActions
-import dev.caraalink.ui.PrimaryPage
-import dev.caraalink.ui.QiblaScreen
-import dev.caraalink.ui.LaunchSourceHolder
-import dev.caraalink.ui.SettingsConnectionScreen
-import dev.caraalink.ui.SettingsScreen
-import dev.caraalink.ui.SettingsVideoScreen
 import dev.caraalink.ui.AutoCloseOnConnect
-import dev.caraalink.ui.SetupScreen
-import dev.caraalink.ui.rememberConnection
-import dev.caraalink.ui.theme.AaBridgeTheme
+import dev.caraalink.ui.BackContext
+import dev.caraalink.ui.KeepScreenOnEffect
+import dev.caraalink.ui.LaunchSourceHolder
+import dev.caraalink.ui.MainNavigation
+import dev.caraalink.ui.MainNavigationArgs
+import dev.caraalink.ui.PrimaryScreens
+import dev.caraalink.ui.Screen
+import dev.caraalink.ui.backDestination
 import dev.caraalink.ui.theme.isDarkTheme
-import dev.caraalink.ui.SettingsDestination
-import dev.caraalink.ui.WhatsNewDialog
 import dev.caraalink.ui.isRepeatedAttach
 import dev.caraalink.ui.permissionsGranted
+import dev.caraalink.ui.shouldKeepScreenOn
+import dev.caraalink.ui.theme.AaBridgeTheme
+import dev.caraalink.ui.WhatsNewDialog
+import dev.caraalink.ui.rememberConnection
 import dev.caraalink.update.ChangelogRepository
 import dev.caraalink.update.ReleaseNote
 import dev.caraalink.update.UpdateChecker
-import dev.caraalink.diagnostics.CrashMarker
-import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.ui.KeepScreenOnEffect
-import dev.caraalink.ui.shouldKeepScreenOn
 import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
-import android.content.Context
-import android.content.pm.ApplicationInfo
-import android.graphics.Color
-import android.os.SystemClock
-import androidx.activity.SystemBarStyle
-
-enum class Screen {
-    SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT,
-    CHANGELOG, DEV_TOOLS, QIBLA, MIRROR,
-    SETTINGS_CONNECTION, SETTINGS_VIDEO
-}
-
-private val PRIMARY_SCREENS = setOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA, Screen.MIRROR)
-private val SETTINGS_BACK_SCREENS = setOf(
-    Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS,
-    Screen.SETTINGS_CONNECTION, Screen.SETTINGS_VIDEO,
-)
-
-/**
- * Where Back from [screen] lands and whether the "came from Settings"
- * flag survives it: the Settings sub-pages return to Settings keeping
- * the flag; Settings itself returns to whichever primary screen opened it
- * ([settingsOrigin]); everything else (Changelog included -- it is reached via
- * About but was never a Settings sub-page in this model) goes Home
- * and clears it. Pure so navigation can be characterized without an
- * Activity.
- */
-internal data class BackContext(
-    val fromSettings: Boolean,
-    val settingsOrigin: Screen,
-)
-
-/**
- * Where Back from [screen] lands. [fromSettings] is true while inside a
- * Settings sub-page (Help/About/DeveloperTools/Connection/Video) so Back
- * returns to Settings. [settingsOrigin] is the primary screen Settings was
- * opened from, so Back from Settings returns to Home, Dashboard or Qibla.
- */
-internal fun backDestination(
-    fromSettings: Boolean,
-    screen: Screen,
-    settingsOrigin: Screen = Screen.HOME,
-): Pair<Screen, Boolean> =
-    if (fromSettings && screen in SETTINGS_BACK_SCREENS) {
-        Screen.SETTINGS to true
-    } else if (screen == Screen.SETTINGS && settingsOrigin in PRIMARY_SCREENS) {
-        settingsOrigin to false
-    } else {
-        Screen.HOME to false
-    }
-
-/** Dependencies passed from [MainActivity.MainContent] to the screen router. */
-private data class MainNavigationArgs(
-    val activity: MainActivity,
-    val screen: Screen,
-    val backContext: BackContext,
-    val connection: ConnectionSnapshot,
-    val qiblaEnabled: Boolean,
-    val onQiblaEnabledChange: (Boolean) -> Unit,
-    val mirrorEnabled: Boolean,
-    val onMirrorEnabledChange: (Boolean) -> Unit,
-    val onScreenChange: (Screen, Boolean) -> Unit,
-)
-
-private fun primaryScreen(page: PrimaryPage): Screen = when (page) {
-    PrimaryPage.HOME -> Screen.HOME
-    PrimaryPage.DASHBOARD -> Screen.HOME_CONNECTED
-    PrimaryPage.QIBLA -> Screen.QIBLA
-    PrimaryPage.MIRROR -> Screen.MIRROR
-}
-
-private fun settingsScreen(destination: SettingsDestination): Screen = when (destination) {
-    SettingsDestination.HELP -> Screen.HELP
-    SettingsDestination.ABOUT -> Screen.ABOUT
-    SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
-    SettingsDestination.CONNECTION -> Screen.SETTINGS_CONNECTION
-    SettingsDestination.VIDEO -> Screen.SETTINGS_VIDEO
-}
-
-@Composable
-private fun rememberWhatsNewNote(activity: MainActivity, launchedByCar: () -> Boolean): ReleaseNote? {
-    return remember {
-        val launchedByCarFlag = launchedByCar()
-        val seenVersion = UpdateSettings.changelogLastSeenVersion(activity)
-        if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
-            ChangelogRepository.current(activity)
-        } else {
-            null
-        }
-    }
-}
-
-@Composable
-private fun MainContentEffects(
-    qiblaEnabled: Boolean,
-    mirrorEnabled: Boolean,
-    screen: Screen,
-    onScreenChange: (Screen, Boolean) -> Unit,
-) {
-    LaunchedEffect(qiblaEnabled, screen) {
-        if (!qiblaEnabled && screen == Screen.QIBLA) {
-            onScreenChange(Screen.HOME, false)
-        }
-    }
-    LaunchedEffect(mirrorEnabled, screen) {
-        if (!mirrorEnabled && screen == Screen.MIRROR) {
-            onScreenChange(Screen.HOME, false)
-        }
-    }
-}
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
@@ -293,6 +174,10 @@ class MainActivity : AppCompatActivity() {
             val markChangelogSeen = {
                 UpdateSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
             }
+            // Home, dashboard and Qibla are root siblings: system Back on any
+            // of them minimizes the app instead of navigating between them.
+            // In-app switcher buttons still use onScreenChange to switch modes.
+            val isRootScreen = screen in PrimaryScreens || screen == Screen.SETUP
             val back = {
                 val (destination, staysFromSettings) = backDestination(
                     fromSettings,
@@ -301,10 +186,6 @@ class MainActivity : AppCompatActivity() {
                 )
                 onScreenChange(destination, staysFromSettings)
             }
-            // Home, dashboard and Qibla are root siblings: system Back on any
-            // of them minimizes the app instead of navigating between them.
-            // In-app switcher buttons still use onScreenChange to switch modes.
-            val isRootScreen = screen in PRIMARY_SCREENS || screen == Screen.SETUP
             BackHandler(enabled = !isRootScreen) { back() }
             MainNavigation(
                 MainNavigationArgs(
@@ -317,6 +198,10 @@ class MainActivity : AppCompatActivity() {
                     mirrorEnabled = mirrorEnabled,
                     onMirrorEnabledChange = onMirrorEnabledChange,
                     onScreenChange = onScreenChange,
+                    connectCommandRequested = activity.connectCommandRequested.value,
+                    connectCommandRequestedAtMs = activity.connectCommandRequestedAtMs.longValue,
+                    onConnectConsumed = { activity.connectCommandRequested.value = false },
+                    uiLog = { msg -> uiLog.log(msg) },
                 ),
             )
             if (showWhatsNew && whatsNewNote != null) {
@@ -337,93 +222,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     @Composable
-    private fun MainNavigation(args: MainNavigationArgs) {
-        val activity = args.activity
-        val screen = args.screen
-        val backContext = args.backContext
-        val connection = args.connection
-        val qiblaEnabled = args.qiblaEnabled
-        val onQiblaEnabledChange = args.onQiblaEnabledChange
-        val mirrorEnabled = args.mirrorEnabled
-        val onMirrorEnabledChange = args.onMirrorEnabledChange
-        val onScreenChange = args.onScreenChange
-        val back = {
-            val (destination, staysFromSettings) = backDestination(
-                backContext.fromSettings,
-                screen,
-                backContext.settingsOrigin,
-            )
-            onScreenChange(destination, staysFromSettings)
+    private fun MainContentEffects(
+        qiblaEnabled: Boolean,
+        mirrorEnabled: Boolean,
+        screen: Screen,
+        onScreenChange: (Screen, Boolean) -> Unit,
+    ) {
+        LaunchedEffect(qiblaEnabled, screen) {
+            if (!qiblaEnabled && screen == Screen.QIBLA) {
+                onScreenChange(Screen.HOME, false)
+            }
         }
-        val primaryActions = PrimaryModeActions(
-            onOpenDashboard = { onScreenChange(Screen.HOME_CONNECTED, false) },
-            qiblaEnabled = qiblaEnabled,
-            onOpenQibla = { onScreenChange(Screen.QIBLA, false) },
-            mirrorEnabled = mirrorEnabled,
-            onOpenMirror = { onScreenChange(Screen.MIRROR, false) },
-        )
-        when (screen) {
-            Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME, false) }, activity = activity)
-            Screen.HOME -> HomeScreen(
-                args = HomeScreenArgs(
-                    onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
-                    onPermissionsRevoked = { onScreenChange(Screen.SETUP, false) },
-                    primaryModeActions = primaryActions,
-                    onMirrorEnabledChange = onMirrorEnabledChange,
-                    connectCommand = ConnectCommand(
-                        requested = activity.connectCommandRequested.value,
-                        atMs = activity.connectCommandRequestedAtMs.longValue,
-                    ),
-                    onConnectConsumed = { activity.connectCommandRequested.value = false },
-                ),
-            )
-            Screen.HOME_CONNECTED -> HomeConnectedPage(
-                connection = connection,
-                onBack = { onScreenChange(Screen.HOME, false) },
-                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
-                primaryModeActions = primaryActions,
-            )
-            Screen.SETTINGS -> SettingsScreen(
-                onBack = back,
-                actions = SettingsScreenActions(
-                    onNavigateDestination = { onScreenChange(settingsScreen(it), true) },
-                    onLanguageChange = { lang ->
-                        activity.uiLog.log("language changed to $lang")
-                        LanguageSettings.setAppLanguage(activity, lang)
-                        activity.recreate()
-                    },
-                    onQiblaEnabledChange = onQiblaEnabledChange,
-                    onMirrorEnabledChange = onMirrorEnabledChange,
-                ),
-            )
-            Screen.HELP -> HelpScreen(
-                onBack = back,
-                onRunSetup = { onScreenChange(Screen.SETUP, false) },
-            )
-            Screen.ABOUT -> AboutScreen(
-                onBack = back,
-                onChangelog = { onScreenChange(Screen.CHANGELOG, true) },
-            )
-            Screen.CHANGELOG -> ChangelogScreen(onBack = back)
-            Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
-            Screen.SETTINGS_CONNECTION -> SettingsConnectionScreen(
-                activity = activity,
-                onBack = back,
-            )
-            Screen.SETTINGS_VIDEO -> SettingsVideoScreen(onBack = back)
-            Screen.QIBLA -> QiblaScreen(
-                onSelectPage = { onScreenChange(primaryScreen(it), false) },
-                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
-                qiblaEnabled = qiblaEnabled,
-                mirrorEnabled = mirrorEnabled,
-            )
-            Screen.MIRROR -> HeadUnitDisplayScreen(
-                onSelectPage = { onScreenChange(primaryScreen(it), false) },
-                onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },
-                onBack = { onScreenChange(Screen.HOME, false) },
-                qiblaEnabled = qiblaEnabled,
-                mirrorEnabled = mirrorEnabled,
-            )
+        LaunchedEffect(mirrorEnabled, screen) {
+            if (!mirrorEnabled && screen == Screen.MIRROR) {
+                onScreenChange(Screen.HOME, false)
+            }
+        }
+    }
+
+    @Composable
+    private fun rememberWhatsNewNote(activity: MainActivity, launchedByCar: () -> Boolean): ReleaseNote? {
+        return remember {
+            val launchedByCarFlag = launchedByCar()
+            val seenVersion = UpdateSettings.changelogLastSeenVersion(activity)
+            if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
+                ChangelogRepository.current(activity)
+            } else {
+                null
+            }
         }
     }
 
