@@ -203,6 +203,8 @@ fun DashTopBar(
             OutlinedIconButton(
                 onClick = onOpenSettings,
                 modifier = Modifier.testTag(UiTags.HOME_SETTINGS),
+                border = BorderStroke(1.dp, Dash.teal),
+                shape = CircleShape,
             ) {
                 Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
             }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -144,10 +145,13 @@ private fun HeadUnitDisplayStatusRow(connected: Boolean) {
         OutlinedIconButton(
             onClick = { HeadUnitDisplayPresentation.current?.reload() },
             enabled = connected,
+            border = BorderStroke(1.dp, Dash.teal),
+            shape = CircleShape,
         ) {
             Icon(
                 Icons.Rounded.Refresh,
                 contentDescription = stringResource(R.string.hud_reload),
+                tint = Dash.teal,
             )
         }
     }

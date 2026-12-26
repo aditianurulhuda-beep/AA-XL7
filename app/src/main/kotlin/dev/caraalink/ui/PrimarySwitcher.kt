@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
 import dev.aditixl7.R
 import dev.caraalink.ui.theme.Dash
 
@@ -54,6 +55,7 @@ internal fun PrimaryModeSwitcher(
         onClick = { onSelectPage(nextPage) },
         modifier = Modifier.testTag(UiTags.HOME_OPEN_CONNECTED),
         border = BorderStroke(1.dp, Dash.teal),
+        shape = CircleShape,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_launcher_foreground),

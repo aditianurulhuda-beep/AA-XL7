@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
@@ -160,6 +162,8 @@ fun HomeConnectedScreen(
                 modifier = Modifier
                     .padding(end = 12.dp, top = 4.dp, bottom = 4.dp)
                     .testTag(UiTags.HOME_CLINO_ZERO),
+                border = BorderStroke(1.dp, Dash.teal),
+                shape = CircleShape,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_zero_wheel),
