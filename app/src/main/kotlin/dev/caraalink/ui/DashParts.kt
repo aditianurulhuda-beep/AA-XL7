@@ -104,8 +104,8 @@ fun DashTopBar(
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
     connectDisconnectOnClick: (() -> Unit)? = null,
-    connectDisconnectCd: Int? = null,
-    connectDisconnectTags: List<String> = emptyList(),
+    connectDisconnectContentDescription: Int? = null,
+    connectDisconnectTag: String = "",
 ) {
     val qiblaEnabled = modes.qiblaEnabled
     val mirrorEnabled = modes.mirrorEnabled
@@ -127,16 +127,20 @@ fun DashTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (connectDisconnectOnClick != null && connectDisconnectCd != null) {
-                OutlinedIconButtonWithTags(
-                    tags = connectDisconnectTags,
+            if (connectDisconnectOnClick != null && connectDisconnectContentDescription != null) {
+                OutlinedIconButton(
                     onClick = connectDisconnectOnClick,
+                    modifier = if (connectDisconnectTag.isNotEmpty()) {
+                        Modifier.testTag(connectDisconnectTag)
+                    } else {
+                        Modifier
+                    },
                     border = BorderStroke(1.dp, Dash.teal),
                     shape = CircleShape,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_start_stop),
-                        contentDescription = stringResource(connectDisconnectCd),
+                        contentDescription = stringResource(connectDisconnectContentDescription),
                         tint = Dash.teal,
                     )
                 }
@@ -239,50 +243,6 @@ fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
 }
 
 // ==================== Dashboard Ring (shared shell) ====================
-
-/** Outlined icon button that is reachable under several test tags at once. */
-@Suppress("LongParameterList")
-@Composable
-internal fun OutlinedIconButtonWithTags(
-    tags: List<String>,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier,
-    border: BorderStroke? = BorderStroke(1.dp, Dash.teal),
-    shape: Shape = CircleShape,
-    content: @Composable () -> Unit,
-) {
-    if (tags.isEmpty()) {
-        OutlinedIconButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier,
-            border = border,
-            shape = shape,
-        ) { content() }
-        return
-    }
-    Box(
-        Modifier
-            .testTag(tags.first())
-            .clickable(
-                enabled = enabled,
-                onClick = onClick,
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-            ),
-    ) {
-        OutlinedIconButtonWithTags(
-            tags = tags.drop(1),
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier,
-            border = border,
-            shape = shape,
-            content = content,
-        )
-    }
-}
 
 /** Outer shell shared by every dashboard ring: metal bezel background,
  * gradient border, circle clip, press-down scale animation, long-press

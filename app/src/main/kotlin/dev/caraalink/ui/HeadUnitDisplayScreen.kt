@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import dev.caraalink.connection.ConnectionPhase
-import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.settings.DebugSettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
@@ -71,7 +70,6 @@ private const val PORTRAIT_NAV_FIRST_ROW_COUNT = 4
 
 /** On-screen virtual keyboard that types directly into the car WebView. */
 @Composable
-@Suppress("CyclomaticComplexMethod")
 fun HeadUnitDisplayScreen(
     onSelectPage: (PrimaryPage) -> Unit,
     onOpenSettings: () -> Unit,
@@ -82,49 +80,9 @@ fun HeadUnitDisplayScreen(
     val context = LocalContext.current
     val mockMode = BuildConfig.DEBUG && DebugSettings.mockMode(context)
     val connection = rememberConnection()
-    val startConnect = rememberStartConnect(context, mockMode)
-    val connectDisconnectOnClick: () -> Unit = {
-        val mockActive = mockMode && MockLinkSessionHolder.state != null
-        if (mockActive) {
-            val s = MockLinkSessionHolder.state
-            if (s == HomeState.SEARCHING || s == HomeState.CONNECTING || s == HomeState.CONNECTED) {
-                MockLinkSessionHolder.state = null
-            } else {
-                MockLinkSessionHolder.state = HomeState.SEARCHING
-            }
-        } else {
-            val active = connection.phase.isCarConnected() ||
-                connection.wireless in setOf(
-                    WirelessPhase.SEARCHING,
-                    WirelessPhase.CONNECTING,
-                    WirelessPhase.RECONNECTING,
-                )
-            if (active) {
-                stopLink(context, keepAa = connection.phase.isCarConnected())
-            } else {
-                startConnect()
-            }
-        }
-    }
-    val connectDisconnectCd = if (mockMode && MockLinkSessionHolder.state != null) {
-        when (MockLinkSessionHolder.state) {
-            HomeState.SEARCHING, HomeState.CONNECTING -> R.string.ring_searching
-            HomeState.CONNECTED -> R.string.ring_connected
-            else -> R.string.ring_ready
-        }
-    } else if (connection.phase.isCarConnected()) {
-        R.string.ring_connected
-    } else if (
-        connection.wireless in setOf(
-            WirelessPhase.SEARCHING,
-            WirelessPhase.CONNECTING,
-            WirelessPhase.RECONNECTING,
-        )
-    ) {
-        R.string.ring_searching
-    } else {
-        R.string.ring_ready
-    }
+    val control = rememberConnectDisconnectControl(context, mockMode, connection)
+    val connectDisconnectOnClick = control.onClick
+    val connectDisconnectContentDescription = control.contentDescriptionRes
     LaunchedEffect(mockMode) {
         if (mockMode && HeadUnitDisplayPresentation.current == null) {
             HeadUnitDisplayPresentation.mock(context)
@@ -161,16 +119,8 @@ fun HeadUnitDisplayScreen(
                 }
             },
             connectDisconnectOnClick = if (isLandscape) connectDisconnectOnClick else null,
-            connectDisconnectCd = if (isLandscape) connectDisconnectCd else null,
-            connectDisconnectTags = if (isLandscape) listOf(
-                UiTags.HEAD_UNIT_DISPLAY_CONNECT,
-                UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT,
-                UiTags.HEAD_UNIT_DISPLAY_DISCONNECT,
-                UiTags.HUD_CONNECT_DISCONNECT,
-                UiTags.HUD_CONNECT_TOGGLE,
-                UiTags.HUD_DISCONNECT,
-                UiTags.MIRROR_CONNECT_DISCONNECT,
-            ) else emptyList(),
+            connectDisconnectContentDescription = if (isLandscape) connectDisconnectContentDescription else null,
+            connectDisconnectTag = if (isLandscape) UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT else "",
         ),
     ) {
         Column(
@@ -184,7 +134,7 @@ fun HeadUnitDisplayScreen(
                 connected = connected,
                 showConnect = !isLandscape,
                 onConnectDisconnect = connectDisconnectOnClick,
-                connectDisconnectCd = connectDisconnectCd,
+                connectDisconnectContentDescription = connectDisconnectContentDescription,
             )
             Column(
                 Modifier
@@ -204,7 +154,7 @@ private fun HeadUnitDisplayStatusRow(
     connected: Boolean,
     showConnect: Boolean,
     onConnectDisconnect: () -> Unit,
-    connectDisconnectCd: Int,
+    connectDisconnectContentDescription: Int,
 ) {
     Row(
         Modifier.fillMaxWidth(),
@@ -226,26 +176,18 @@ private fun HeadUnitDisplayStatusRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showConnect) {
-                OutlinedIconButtonWithTags(
-                tags = listOf(
-                    UiTags.HEAD_UNIT_DISPLAY_CONNECT,
-                    UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT,
-                    UiTags.HEAD_UNIT_DISPLAY_DISCONNECT,
-                    UiTags.HUD_CONNECT_DISCONNECT,
-                    UiTags.HUD_CONNECT_TOGGLE,
-                    UiTags.HUD_DISCONNECT,
-                    UiTags.MIRROR_CONNECT_DISCONNECT,
-                ),
-                onClick = onConnectDisconnect,
-                border = BorderStroke(1.dp, Dash.teal),
-                shape = CircleShape,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_start_stop),
-                    contentDescription = stringResource(connectDisconnectCd),
-                    tint = Dash.teal,
-                )
-            }
+                OutlinedIconButton(
+                    onClick = onConnectDisconnect,
+                    modifier = Modifier.testTag(UiTags.HUD_CONNECT_DISCONNECT),
+                    border = BorderStroke(1.dp, Dash.teal),
+                    shape = CircleShape,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_start_stop),
+                        contentDescription = stringResource(connectDisconnectContentDescription),
+                        tint = Dash.teal,
+                    )
+                }
             }
             OutlinedIconButton(
                 onClick = { HeadUnitDisplayPresentation.current?.reload() },
