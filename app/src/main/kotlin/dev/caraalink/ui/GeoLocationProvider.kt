@@ -1,7 +1,6 @@
 package dev.caraalink.ui
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
@@ -42,9 +41,23 @@ class GeoLocationProvider(private val context: Context) {
     private var registered = false
     private var lastSaved: GeoPoint? = null
 
-    @SuppressLint("MissingPermission")
     fun start() {
-        if (registered || !hasLocationPermission(context)) return
+        if (registered) return
+
+        // Inline permission check so Android Lint (MissingPermission) can
+        // track that ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION is granted
+        // before lastLocation / requestLocationUpdates is called.
+        val hasFineLocation =
+            context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        val hasCoarseLocation =
+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!hasFineLocation && !hasCoarseLocation) {
+            Log.i(TAG, "location permission not granted; location stays cached")
+            return
+        }
+
         val client = fusedClient
         if (client != null) {
             val request = LocationRequest.Builder(
