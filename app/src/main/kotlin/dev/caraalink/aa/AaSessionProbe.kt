@@ -288,6 +288,23 @@ class AaSessionProbe(
         )
     }
 
+    private val sessionObserver by lazy {
+        AaSessionObserver(
+            AaSessionObserver.Deps(
+                running = { running.get() },
+                draining = { draining },
+                everEstablished = { everEstablished },
+                maxMessages = config.maxMessages,
+                pingIntervalMs = PING_INTERVAL_MS,
+                touchSender = touchSender,
+                nightModeSender = nightModeSender,
+                onChannelMessage = { channel, message -> handleChannelMessage(channel, message) },
+                onControlMessage = { channel, message -> handleControlMessage(channel, message) },
+                onMessageReceived = { lastMessageAt = System.currentTimeMillis() },
+            ),
+        )
+    }
+
     /**
      * Sends one touch event on the INPUT_SOURCE channel: `InputReport{
      * timestamp=1, touch_event=3 {touch_location=1 (repeated) [{x,y,
@@ -546,7 +563,7 @@ class AaSessionProbe(
                     videoThisConnection = false
                     setConnectionActive(true)
 
-                    observeSession(channel)
+                    sessionObserver.observe(channel)
                 } else {
                     true
                 }
@@ -616,42 +633,6 @@ class AaSessionProbe(
             beginHandshake()
         }
 
-    private fun observeSession(channel: AaTlsChannel): Boolean {
-        var index = 0
-        // Confirmed from mrmees/open-android-auto's own protocol docs
-        // (docs/interactions/05-session-maintenance-teardown.md,
-        // GPL-3.0 -- paraphrased field layout only): "Either side may
-        // initiate a ping", with sample head-unit code sending periodic
-        // PingRequests proactively, not just replying to the phone's
-        // own. We previously only ever replied -- never initiated.
-        // Plausible, doc-supported explanation for the long-standing,
-        // never-fully-explained ~30s periodic AA disconnect: gearhead
-        // may expect to hear from the head unit periodically to confirm
-        // it's alive, same as the sample code's own timeout-detection
-        // pattern implies. Not confirmed to be the actual cause -- worth
-        // specifically watching whether that disconnect cadence changes on
-        // the next live test.
-        var lastPingSentAt = System.currentTimeMillis()
-        val keepGoing: () -> Boolean = {
-            (running.get() || draining) && (everEstablished || index < config.maxMessages)
-        }
-        while (keepGoing()) {
-            index++
-            if (System.currentTimeMillis() - lastPingSentAt > PING_INTERVAL_MS) {
-                lastPingSentAt = System.currentTimeMillis()
-                touchSender.sendPing(channel)
-                nightModeSender.sendIfChanged()
-            }
-            val message = channel.receiveMessage()
-            lastMessageAt = System.currentTimeMillis()
-            if (message.channelId != AaFraming.CHANNEL_CONTROL) {
-                handleChannelMessage(channel, message)
-                continue
-            }
-            handleControlMessage(channel, message)
-        }
-        return true
-    }
 
     /**
      * Drives [SSLEngine] over AA frames. Each `wrap()` output becomes the body
