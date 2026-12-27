@@ -10,7 +10,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Looper
 import dev.caraalink.diagnostics.logSwallowedFailure
-import kotlin.Suppress
 import org.json.JSONObject
 
 private const val LOCATION_MIN_TIME_MS = 1000L
@@ -38,9 +37,13 @@ class CarFeatures(private val context: Context) {
         }
     }
 
-    @Suppress("MissingPermission")
-    // start() already verifies location permission via hasLocation() before calling this.
     private fun updateLastKnownLocation(lm: LocationManager, provider: String) {
+        val locationGranted =
+            context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED ||
+                context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!locationGranted) return
         lm.getLastKnownLocation(provider)?.let { knownLoc ->
             val current = last
             if (current == null || knownLoc.time > current.time) last = knownLoc

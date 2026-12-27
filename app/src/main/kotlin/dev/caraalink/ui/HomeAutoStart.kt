@@ -63,7 +63,6 @@ internal fun AutoStartOnCarBluetoothEffect(
         } else {
             val receiver = object : BroadcastReceiver() {
                 // Diagnostic reads use runCatching; gate checks permission below.
-                @SuppressLint("MissingPermission")
                 override fun onReceive(ctx: Context, intent: Intent?) {
                     val action = intent?.action
                     val device = intent?.let {
@@ -71,11 +70,19 @@ internal fun AutoStartOnCarBluetoothEffect(
                     }
                     val state = intent?.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) ?: -1
                     val prevState = intent?.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_STATE, -1) ?: -1
+                    val canReadDevice =
+                        android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+                            ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                    val deviceAddressForLog =
+                        if (canReadDevice) runCatching { device?.address }.getOrNull() else null
+                    val deviceNameForLog =
+                        if (canReadDevice) runCatching { device?.name }.getOrNull() else null
                     Log.d(
                         TAG,
                         "onReceive action=$action state=$state prevState=$prevState deviceNull=${device == null} " +
-                            "deviceAddress=${runCatching { device?.address }.getOrNull()} " +
-                            "deviceName=${runCatching { device?.name }.getOrNull()}",
+                            "deviceAddress=$deviceAddressForLog " +
+                            "deviceName=$deviceNameForLog",
                     )
 
                     val isConnected = when (action) {

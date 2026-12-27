@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.util.TypedValue
 import android.widget.LinearLayout
 import android.widget.TextView
+import dev.aditixl7.R
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import kotlinx.coroutines.Job
@@ -33,7 +34,6 @@ class ConnectionDiagnosticsActivity : Activity() {
     private val mainScope = MainScope()
     private var collectJob: Job? = null
 
-    @Suppress("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         statusView = TextView(this).apply {
@@ -47,7 +47,7 @@ class ConnectionDiagnosticsActivity : Activity() {
             setPadding(pad, pad, pad, pad)
             setBackgroundColor(Color.parseColor("#0E1116"))
             addView(TextView(this@ConnectionDiagnosticsActivity).apply {
-                text = "Connection diagnostics"
+                text = getString(R.string.dev_tools_connection_diagnostics)
                 setTextColor(Color.parseColor("#F2F5F7"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_TEXT_SP)
                 setPadding(0, 0, 0, dp(TITLE_BOTTOM_PADDING_DP))

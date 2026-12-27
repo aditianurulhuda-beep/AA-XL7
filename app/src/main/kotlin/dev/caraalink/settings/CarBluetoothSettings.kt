@@ -1,6 +1,5 @@
 package dev.caraalink.settings
 
-import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -50,7 +49,6 @@ object CarBluetoothSettings {
      * Below API 31 the permission is treated as granted (legacy BLUETOOTH covers reads).
      */
     // hasBluetoothConnect() guards BLUETOOTH_CONNECT / legacy BLUETOOTH below API 31.
-    @SuppressLint("MissingPermission")
     fun pairedDevices(context: Context): List<PairedDevice> {
         val hasPermission = hasBluetoothConnect(context)
         val adapter = if (hasPermission) {
@@ -61,6 +59,15 @@ object CarBluetoothSettings {
         return if (!hasPermission || adapter == null || !adapter.isEnabled) {
             emptyList()
         } else {
+            // hasBluetoothConnect() verified BLUETOOTH_CONNECT (API 31+) or that the legacy
+            // BLUETOOTH permission applies (pre-31); revoke between the check and here is
+            // the only residual case, handled by the runCatching below.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return emptyList()
+            }
             runCatching {
                 adapter.bondedDevices.toList()
                     .mapNotNull { d ->

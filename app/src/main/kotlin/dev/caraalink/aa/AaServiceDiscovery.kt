@@ -261,8 +261,18 @@ object AaServiceDiscovery {
             .build()
     }
 
+    /** Field numbers in the phone's discovery request (`aa_request.proto`); only these are logged. */
+    const val REQUEST_FIELD_LABEL_TEXT = 4
+    const val REQUEST_FIELD_DEVICE_NAME = 5
+    const val REQUEST_FIELD_PHONE_INFO = 6
+    /** Icon slots: 1 = icon, 2 = icon id, 3 = icon bitmap. */
+    const val REQUEST_FIELD_ICON = 1
+    const val REQUEST_FIELD_ICON_ID = 2
+    const val REQUEST_FIELD_ICON_BITMAP = 3
+    /** Absent/empty byte payload, reported as 0 bytes. */
+    const val REQUEST_EMPTY_BYTES = 0
+
     /** Decode and log a discovery request body (phone -> head unit). */
-    @Suppress("MagicNumber")
     fun decodeDiscoveryRequest(body: ByteArray, logger: dev.caraalink.diagnostics.DiagnosticLogger) {
         val fields = runCatching { AaProtobuf.parse(body) }.getOrElse {
             logger.log("  could not parse discovery request: ${it.message}")
@@ -270,10 +280,12 @@ object AaServiceDiscovery {
         }
         for (f in fields) {
             when (f.number) {
-                4 -> logger.log("  label_text='${AaProtobuf.utf8(f)}'")
-                5 -> logger.log("  device_name='${AaProtobuf.utf8(f)}'")
-                6 -> logger.log("  phone_info (${f.bytes?.size ?: 0}B)")
-                1, 2, 3 -> logger.log("  icon field ${f.number} (${f.bytes?.size ?: 0}B)")
+                REQUEST_FIELD_LABEL_TEXT -> logger.log("  label_text='${AaProtobuf.utf8(f)}'")
+                REQUEST_FIELD_DEVICE_NAME -> logger.log("  device_name='${AaProtobuf.utf8(f)}'")
+                REQUEST_FIELD_PHONE_INFO -> logger.log("  phone_info (${f.bytes?.size ?: REQUEST_EMPTY_BYTES}B)")
+                REQUEST_FIELD_ICON, REQUEST_FIELD_ICON_ID, REQUEST_FIELD_ICON_BITMAP -> {
+                    logger.log("  icon field ${f.number} (${f.bytes?.size ?: REQUEST_EMPTY_BYTES}B)")
+                }
             }
         }
     }

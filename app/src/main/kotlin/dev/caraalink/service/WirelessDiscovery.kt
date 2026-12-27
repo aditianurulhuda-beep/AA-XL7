@@ -10,24 +10,37 @@ import dev.caraalink.wireless.WirelessLink
  * scans. Extracted from [WirelessSessionController], which keeps ownership of
  * the shared state (link instances) and delegates scan (re)start here.
  */
-@Suppress("LongParameterList")
+
+/** The LAN half of [WirelessDiscovery]'s collaborators. */
+internal class LanDeps(
+    val context: Context,
+    val wirelessLog: DiagnosticLogger,
+    val lanLinkProvider: () -> LanLink?,
+    val setLanLink: (LanLink?) -> Unit,
+    val lanListenerFactory: () -> LanLink.Listener,
+)
+
+/** The Wi-Fi Direct half of [WirelessDiscovery]'s collaborators. */
+internal class WirelessDeps(
+    val wirelessLinkProvider: () -> WirelessLink?,
+    val setWirelessLink: (WirelessLink?) -> Unit,
+    val wirelessListenerFactory: () -> WirelessLink.Listener,
+)
+
 internal class WirelessDiscovery(
-    private val context: Context,
-    private val wirelessLog: DiagnosticLogger,
-    private val lanLinkProvider: () -> LanLink?,
-    private val setLanLink: (LanLink?) -> Unit,
-    private val wirelessLinkProvider: () -> WirelessLink?,
-    private val setWirelessLink: (WirelessLink?) -> Unit,
-    private val lanListenerFactory: () -> LanLink.Listener,
-    private val wirelessListenerFactory: () -> WirelessLink.Listener,
+    private val lan: LanDeps,
+    private val wireless: WirelessDeps,
 ) {
     fun restartLanScan() {
-        lanLinkProvider()?.close()
-        setLanLink(LanLink(context, wirelessLog, lanListenerFactory()).also { it.scan() })
+        lan.lanLinkProvider()?.close()
+        lan.setLanLink(LanLink(lan.context, lan.wirelessLog, lan.lanListenerFactory()).also { it.scan() })
     }
 
     fun restartWirelessScan() {
-        wirelessLinkProvider()?.close()
-        setWirelessLink(WirelessLink(context, wirelessLog, wirelessListenerFactory()).also { it.scan() })
+        wireless.wirelessLinkProvider()?.close()
+        wireless.setWirelessLink(
+            WirelessLink(lan.context, lan.wirelessLog, wireless.wirelessListenerFactory()).also { it.scan() },
+        )
     }
 }
+
