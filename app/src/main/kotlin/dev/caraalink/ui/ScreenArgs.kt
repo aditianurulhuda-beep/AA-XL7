@@ -33,6 +33,7 @@ data class HomeScreenArgs(
     val onMirrorEnabledChange: (Boolean) -> Unit = {},
     val connectCommand: ConnectCommand = ConnectCommand(),
     val onConnectConsumed: () -> Unit = {},
+    val serverRunningState: Boolean? = null,
 )
 
 /** Grouped options for [CompassIndicator]. */
