@@ -127,12 +127,6 @@ fun DashTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            PrimaryModeSwitcher(
-                activePage = activePage,
-                qiblaEnabled = qiblaEnabled,
-                mirrorEnabled = mirrorEnabled,
-                onSelectPage = onSelectPage,
-            )
             if (connectDisconnectOnClick != null && connectDisconnectCd != null) {
                 OutlinedIconButtonWithTags(
                     tags = connectDisconnectTags,
@@ -147,6 +141,12 @@ fun DashTopBar(
                     )
                 }
             }
+            PrimaryModeSwitcher(
+                activePage = activePage,
+                qiblaEnabled = qiblaEnabled,
+                mirrorEnabled = mirrorEnabled,
+                onSelectPage = onSelectPage,
+            )
             OutlinedIconButton(
                 onClick = onOpenSettings,
                 modifier = Modifier.testTag(UiTags.HOME_SETTINGS),

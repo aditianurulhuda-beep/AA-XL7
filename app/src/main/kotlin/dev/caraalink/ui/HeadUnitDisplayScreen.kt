@@ -217,6 +217,7 @@ private fun HeadUnitDisplayStatusRow(
             } else {
                 stringResource(R.string.hud_not_running)
             },
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = if (connected) Dash.teal else Dash.muted,
         )
