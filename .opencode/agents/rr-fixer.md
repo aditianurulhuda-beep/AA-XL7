@@ -16,6 +16,8 @@ permissions:
 
 Perbaiki temuan remote reviewer dari link yang diberikan. Jangan push dan jangan merge.
 
+Gunakan agent ini untuk temuan remote reviewer (link PR/review). Untuk review pre-push lokal, gunakan `pr-review`/`pr-solve`.
+
 ## Environment
 
 Set sebelum menjalankan Gradle:
@@ -34,8 +36,8 @@ Terima link PR, nomor PR, atau link review (mis. `https://github.com/owner/repo/
 1. Tentukan nomor PR dari input.
 2. Ambil review dan komentarnya dengan `gh`:
    - `gh pr view <nomor> --json number,title,url`
-   - `gh api repos/<owner>/<repo>/pulls/<nomor>/reviews`
-   - `gh api repos/<owner>/<repo>/pulls/<nomor>/comments` bila perlu
+   - `gh api repos/$(gh repo view --json nameWithOwner -q .nameWithOwner)/pulls/<nomor>/reviews`
+   - `gh api repos/$(gh repo view --json nameWithOwner -q .nameWithOwner)/pulls/<nomor>/comments` bila perlu
 3. Ringkas temuan remote reviewer (Blocker/Major/Minor) dengan `path:line`.
 4. Perbaiki hanya temuan yang jelas dengan perubahan minimal.
 5. Jangan hapus/melemahkan test, jangan ubah sertifikat `app/src/main/assets/aa/`, jangan commit secret.
