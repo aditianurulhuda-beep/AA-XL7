@@ -161,8 +161,8 @@ internal fun rememberConnectDisconnectControl(
     connection: ConnectionSnapshot,
 ): ConnectDisconnectControl {
     val startConnect = rememberStartConnect(context, mockMode)
-    return remember(context, mockMode, connection.phase, connection.wireless) {
-        val connectDisconnectOnClick: () -> Unit = {
+    val onClick = remember(context, mockMode, connection.phase, connection.wireless) {
+        {
             if (mockMode && MockLinkSessionHolder.state != null) {
                 val s = MockLinkSessionHolder.state
                 if (s == HomeState.SEARCHING || s == HomeState.CONNECTING || s == HomeState.CONNECTED) {
@@ -176,14 +176,14 @@ internal fun rememberConnectDisconnectControl(
                 startConnect()
             }
         }
-        ConnectDisconnectControl(
-            onClick = connectDisconnectOnClick,
-            contentDescriptionRes = connectDisconnectContentDescriptionRes(mockMode, connection),
-        )
     }
+    return ConnectDisconnectControl(
+        onClick = onClick,
+        contentDescriptionRes = connectDisconnectContentDescriptionRes(mockMode, connection),
+    )
 }
 
-/** Content description untuk tombol connect/putuskan menurut fase mock dan sambungan nyata. */
+/** Content description for the connect/disconnect button by mock and real connection phase. */
 private fun connectDisconnectContentDescriptionRes(mockMode: Boolean, connection: ConnectionSnapshot): Int =
     if (mockMode && MockLinkSessionHolder.state != null) {
         when (MockLinkSessionHolder.state) {
