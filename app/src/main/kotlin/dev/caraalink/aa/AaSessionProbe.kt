@@ -501,26 +501,22 @@ class AaSessionProbe(
                 else "--- attempt $attempt/${config.maxAttempts}",
             )
             attemptOnce()
-            if (running.get()) {
-                when (AaSessionProbe.retryActionAfterAttempt(
-                    running = true,
-                    everEstablished = everEstablished,
-                    elapsedMs = System.currentTimeMillis() - startedAt,
-                    giveUpAfterMs = config.giveUpAfterMs,
-                )) {
-                    Companion.RetryAction.RESET_AND_CONTINUE -> attempt = 0
-                    Companion.RetryAction.GIVE_UP -> {
-                        logger.log(
-                            "no handshake after ${config.giveUpAfterMs}ms -- giving up " +
-                                "(attempt $attempt/${config.maxAttempts})",
-                        )
-                        shouldStop = true
-                    }
-                    Companion.RetryAction.SLEEP -> shouldStop = !sleepBetweenAttempts()
-                    Companion.RetryAction.STOP -> shouldStop = true
+            when (AaSessionProbe.retryActionAfterAttempt(
+                running = running.get(),
+                everEstablished = everEstablished,
+                elapsedMs = System.currentTimeMillis() - startedAt,
+                giveUpAfterMs = config.giveUpAfterMs,
+            )) {
+                Companion.RetryAction.RESET_AND_CONTINUE -> attempt = 0
+                Companion.RetryAction.GIVE_UP -> {
+                    logger.log(
+                        "no handshake after ${config.giveUpAfterMs}ms -- giving up " +
+                            "(attempt $attempt/${config.maxAttempts})",
+                    )
+                    shouldStop = true
                 }
-            } else {
-                shouldStop = true
+                Companion.RetryAction.SLEEP -> shouldStop = !sleepBetweenAttempts()
+                Companion.RetryAction.STOP -> shouldStop = true
             }
         }
         logger.log("gave up after $attempt attempt(s)")

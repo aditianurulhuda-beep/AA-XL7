@@ -39,7 +39,7 @@ yang membaca finding, memperbaikinya di branch yang sama, lalu push ulang.
 
 - Fokus: Kotlin/Compose di `app/src/main/kotlin/` (`dev.caraalink.ui`,
   `MainActivity`, `CarAALinkApplication`); koneksi `dev.caraalink.usb`,
-  `dev.caraalink.link` (QdTransport, AdbTransport, CarSession),
+  `dev.caraalink.link` (AdbTransport, CarSession), `dev.caraalink.link.qd` (QdTransport),
   `dev.caraalink.wireless` (LanLink, mDNS `_EasyConn._tcp.`); sesi Android
   Auto `dev.caraalink.aa` (TLS, framing, protobuf, audio/video); test di
   `app/src/test/kotlin/dev/caraalink/` bila perilaku berubah.
