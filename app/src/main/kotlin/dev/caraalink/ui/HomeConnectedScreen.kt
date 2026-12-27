@@ -65,6 +65,7 @@ fun HomeConnectedPage(
     val context = LocalContext.current
     val speedProvider = remember(context) { SpeedProvider(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     DisposableEffect(speedProvider, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -81,6 +82,51 @@ fun HomeConnectedPage(
             lifecycle.removeObserver(observer)
             speedProvider.stop()
         }
+    }
+
+    val mockMode = DebugSettings.mockMode(context)
+    val startConnect = rememberStartConnect(context, mockMode)
+    val connectDisconnectOnClick: () -> Unit = {
+        val mockActive = mockMode && MockLinkSessionHolder.state != null
+        if (mockActive) {
+            val st = MockLinkSessionHolder.state
+            if (st == HomeState.SEARCHING || st == HomeState.CONNECTING || st == HomeState.CONNECTED) {
+                MockLinkSessionHolder.state = null
+            } else {
+                MockLinkSessionHolder.state = HomeState.SEARCHING
+            }
+        } else {
+            val active = connection.phase.isCarConnected() ||
+                connection.wireless in setOf(
+                    WirelessPhase.SEARCHING,
+                    WirelessPhase.CONNECTING,
+                    WirelessPhase.RECONNECTING,
+                )
+            if (active) {
+                stopLink(context, keepAa = connection.phase.isCarConnected())
+            } else {
+                startConnect()
+            }
+        }
+    }
+    val connectDisconnectCd = if (mockMode && MockLinkSessionHolder.state != null) {
+        when (MockLinkSessionHolder.state) {
+            HomeState.SEARCHING, HomeState.CONNECTING -> R.string.ring_searching
+            HomeState.CONNECTED -> R.string.ring_connected
+            else -> R.string.ring_ready
+        }
+    } else if (connection.phase.isCarConnected()) {
+        R.string.ring_connected
+    } else if (
+        connection.wireless in setOf(
+            WirelessPhase.SEARCHING,
+            WirelessPhase.CONNECTING,
+            WirelessPhase.RECONNECTING,
+        )
+    ) {
+        R.string.ring_searching
+    } else {
+        R.string.ring_ready
     }
 
     Column(
@@ -104,6 +150,18 @@ fun HomeConnectedPage(
                     PrimaryPage.MIRROR -> primaryModeActions.onOpenMirror()
                 }
             },
+            connectDisconnectOnClick = if (isLandscape) connectDisconnectOnClick else null,
+            connectDisconnectCd = if (isLandscape) connectDisconnectCd else null,
+            connectDisconnectTags = if (isLandscape) listOf(
+                UiTags.HOME_DISCONNECT,
+                UiTags.HOME_CONNECT_DISCONNECT,
+                UiTags.HOME_CONNECT_TOGGLE,
+                UiTags.HOME_CONNECTED_DISCONNECT,
+                UiTags.HOME_CONNECTED_CONNECT_DISCONNECT,
+                UiTags.DASHBOARD_CONNECT_DISCONNECT,
+                UiTags.DASHBOARD_CONNECT_TOGGLE,
+                UiTags.DASHBOARD_DISCONNECT,
+            ) else emptyList(),
         )
         HomeConnectedScreen(
             connection = connection,
@@ -207,28 +265,30 @@ fun HomeConnectedScreen(
             horizontalAlignment = Alignment.End,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedIconButtonWithTags(
-                    tags = listOf(
-                        UiTags.HOME_DISCONNECT,
-                        UiTags.HOME_CONNECT_DISCONNECT,
-                        UiTags.HOME_CONNECT_TOGGLE,
-                        UiTags.HOME_CONNECTED_DISCONNECT,
-                        UiTags.HOME_CONNECTED_CONNECT_DISCONNECT,
-                        UiTags.DASHBOARD_CONNECT_DISCONNECT,
-                        UiTags.DASHBOARD_CONNECT_TOGGLE,
-                        UiTags.DASHBOARD_DISCONNECT,
-                    ),
-                    onClick = connectDisconnectOnClick,
-                    modifier = Modifier
-                        .padding(end = 0.dp, top = 4.dp, bottom = 4.dp),
-                    border = BorderStroke(1.dp, Dash.teal),
-                    shape = CircleShape,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_start_stop),
-                        contentDescription = stringResource(connectDisconnectCd),
-                        tint = Dash.teal,
-                    )
+                if (!isLandscape) {
+                    OutlinedIconButtonWithTags(
+                        tags = listOf(
+                            UiTags.HOME_DISCONNECT,
+                            UiTags.HOME_CONNECT_DISCONNECT,
+                            UiTags.HOME_CONNECT_TOGGLE,
+                            UiTags.HOME_CONNECTED_DISCONNECT,
+                            UiTags.HOME_CONNECTED_CONNECT_DISCONNECT,
+                            UiTags.DASHBOARD_CONNECT_DISCONNECT,
+                            UiTags.DASHBOARD_CONNECT_TOGGLE,
+                            UiTags.DASHBOARD_DISCONNECT,
+                        ),
+                        onClick = connectDisconnectOnClick,
+                        modifier = Modifier
+                            .padding(end = 0.dp, top = 4.dp, bottom = 4.dp),
+                        border = BorderStroke(1.dp, Dash.teal),
+                        shape = CircleShape,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_start_stop),
+                            contentDescription = stringResource(connectDisconnectCd),
+                            tint = Dash.teal,
+                        )
+                    }
                 }
                 OutlinedIconButton(
                 onClick = { gyroSensor.zero() },

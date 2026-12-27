@@ -145,6 +145,7 @@ fun HeadUnitDisplayScreen(
     }
     val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
     val connected = presentation != null
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     PrimaryPageScaffold(
         topBar = PrimaryPageTopBar(
@@ -159,6 +160,17 @@ fun HeadUnitDisplayScreen(
                     PrimaryPage.MIRROR -> Unit
                 }
             },
+            connectDisconnectOnClick = if (isLandscape) connectDisconnectOnClick else null,
+            connectDisconnectCd = if (isLandscape) connectDisconnectCd else null,
+            connectDisconnectTags = if (isLandscape) listOf(
+                UiTags.HEAD_UNIT_DISPLAY_CONNECT,
+                UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT,
+                UiTags.HEAD_UNIT_DISPLAY_DISCONNECT,
+                UiTags.HUD_CONNECT_DISCONNECT,
+                UiTags.HUD_CONNECT_TOGGLE,
+                UiTags.HUD_DISCONNECT,
+                UiTags.MIRROR_CONNECT_DISCONNECT,
+            ) else emptyList(),
         ),
     ) {
         Column(
@@ -171,6 +183,7 @@ fun HeadUnitDisplayScreen(
         ) {
             HeadUnitDisplayStatusRow(
                 connected = connected,
+                showConnect = !isLandscape,
                 onConnectDisconnect = connectDisconnectOnClick,
                 connectDisconnectCd = connectDisconnectCd,
             )
@@ -182,6 +195,7 @@ fun HeadUnitDisplayScreen(
 @Composable
 private fun HeadUnitDisplayStatusRow(
     connected: Boolean,
+    showConnect: Boolean,
     onConnectDisconnect: () -> Unit,
     connectDisconnectCd: Int,
 ) {
@@ -203,7 +217,8 @@ private fun HeadUnitDisplayStatusRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedIconButtonWithTags(
+            if (showConnect) {
+                OutlinedIconButtonWithTags(
                 tags = listOf(
                     UiTags.HEAD_UNIT_DISPLAY_CONNECT,
                     UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT,
@@ -222,6 +237,7 @@ private fun HeadUnitDisplayStatusRow(
                     contentDescription = stringResource(connectDisconnectCd),
                     tint = Dash.teal,
                 )
+            }
             }
             OutlinedIconButton(
                 onClick = { HeadUnitDisplayPresentation.current?.reload() },
