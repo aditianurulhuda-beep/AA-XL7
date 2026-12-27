@@ -1,29 +1,26 @@
 package dev.caraalink.link
 
-import dev.caraalink.link.qd.QdTransport
-
-import dev.caraalink.settings.VideoSettings
-
 import android.content.Context
-
 import android.hardware.usb.UsbAccessory
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import org.json.JSONObject
+
 import dev.caraalink.aa.AndroidAutoServer
+import dev.caraalink.aa.AaReconnectBus
+import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionStateHolder
-
+import dev.caraalink.diagnostics.ConnectionHistory
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.link.qd.QdTransport
+import dev.caraalink.settings.VideoSettings
 import dev.caraalink.usb.UsbAccessoryConnection
 import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
 import dev.caraalink.video.CarVideoEncoder
-import org.json.JSONObject
-import android.os.Handler
-import android.os.Looper
-import dev.caraalink.diagnostics.ConnectionHistory
-import dev.caraalink.aa.AaSessionProbe
-import dev.caraalink.aa.AaReconnectBus
 import dev.caraalink.wireless.LanNetworkModeDetector
 
 /**
