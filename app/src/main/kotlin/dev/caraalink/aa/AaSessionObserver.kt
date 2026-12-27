@@ -2,7 +2,7 @@ package dev.caraalink.aa
 
 /**
  * Owns the "observe a live AA session" receive loop that used to live inside
- * [AaSessionProbe.observeSession]: periodic pings, message dispatch, and the
+ * AaSessionProbe: periodic pings, message dispatch, and the
  * keep-going predicate. Extracted so [AaSessionProbe] stays focused on
  * connection setup/teardown and the loop can be reasoned about on its own.
  *
@@ -40,7 +40,20 @@ class AaSessionObserver(deps: Deps) {
      * before the first successful session, [maxMessages] is reached.
      * Returns true when the loop exits normally.
      */
-    fun observe(channel: AaTlsChannel): Boolean {
+    fun observe(channel: AaTlsChannel) {
+        // Confirmed from mrmees/open-android-auto's own protocol docs
+        // (docs/interactions/05-session-maintenance-teardown.md,
+        // GPL-3.0 -- paraphrased field layout only): "Either side may
+        // initiate a ping", with sample head-unit code sending periodic
+        // PingRequests proactively, not just replying to the phone's
+        // own. We previously only ever replied -- never initiated.
+        // Plausible, doc-supported explanation for the long-standing,
+        // never-fully-explained ~30s periodic AA disconnect: gearhead
+        // may expect to hear from the head unit periodically to confirm
+        // it's alive, same as the sample code's own timeout-detection
+        // pattern implies. Not confirmed to be the actual cause -- worth
+        // specifically watching whether that disconnect cadence changes on
+        // the next live test.
         var index = 0
         var lastPingSentAt = System.currentTimeMillis()
         val keepGoing: () -> Boolean = {
@@ -61,6 +74,5 @@ class AaSessionObserver(deps: Deps) {
             }
             onControlMessage(channel, message)
         }
-        return true
     }
 }

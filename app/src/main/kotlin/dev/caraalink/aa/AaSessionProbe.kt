@@ -298,8 +298,8 @@ class AaSessionProbe(
                 pingIntervalMs = PING_INTERVAL_MS,
                 touchSender = touchSender,
                 nightModeSender = nightModeSender,
-                onChannelMessage = { channel, message -> handleChannelMessage(channel, message) },
-                onControlMessage = { channel, message -> handleControlMessage(channel, message) },
+                onChannelMessage = this::handleChannelMessage,
+                onControlMessage = this::handleControlMessage,
                 onMessageReceived = { lastMessageAt = System.currentTimeMillis() },
             ),
         )
@@ -564,6 +564,7 @@ class AaSessionProbe(
                     setConnectionActive(true)
 
                     sessionObserver.observe(channel)
+                    true
                 } else {
                     true
                 }
