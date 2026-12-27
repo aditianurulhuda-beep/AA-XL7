@@ -42,8 +42,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarDisplayNames
 import dev.caraalink.connection.ConnectionSnapshot
+import dev.caraalink.connection.ConnectionPhase
+import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GyroSensor
+import dev.caraalink.settings.DebugSettings
 import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
 
@@ -113,12 +116,57 @@ fun HomeConnectedPage(
  * + nama mobil di bawah speedometer. Portrait = atas ke bawah, landscape = kiri ke kanan.
  */
 @Composable
+@Suppress("CyclomaticComplexMethod")
 fun HomeConnectedScreen(
     connection: ConnectionSnapshot,
     speedKmhFlow: StateFlow<Float>,
 ) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val mockMode = DebugSettings.mockMode(context)
+    val startConnect = rememberStartConnect(context, mockMode)
+    val connectDisconnectOnClick: () -> Unit = {
+        val mockActive = mockMode && MockLinkSessionHolder.state != null
+        if (mockActive) {
+            val s = MockLinkSessionHolder.state
+            if (s == HomeState.SEARCHING || s == HomeState.CONNECTING || s == HomeState.CONNECTED) {
+                MockLinkSessionHolder.state = null
+            } else {
+                MockLinkSessionHolder.state = HomeState.SEARCHING
+            }
+        } else {
+            val active = connection.phase.isCarConnected() ||
+                connection.wireless in setOf(
+                    WirelessPhase.SEARCHING,
+                    WirelessPhase.CONNECTING,
+                    WirelessPhase.RECONNECTING,
+                )
+            if (active) {
+                stopLink(context, keepAa = connection.phase.isCarConnected())
+            } else {
+                startConnect()
+            }
+        }
+    }
+    val connectDisconnectCd = if (mockMode && MockLinkSessionHolder.state != null) {
+        when (MockLinkSessionHolder.state) {
+            HomeState.SEARCHING, HomeState.CONNECTING -> R.string.ring_searching
+            HomeState.CONNECTED -> R.string.ring_connected
+            else -> R.string.ring_ready
+        }
+    } else if (connection.phase.isCarConnected()) {
+        R.string.ring_connected
+    } else if (
+        connection.wireless in setOf(
+            WirelessPhase.SEARCHING,
+            WirelessPhase.CONNECTING,
+            WirelessPhase.RECONNECTING,
+        )
+    ) {
+        R.string.ring_searching
+    } else {
+        R.string.ring_ready
+    }
 
     val gyroSensor = remember(context) { GyroSensor(context, smoothingFactor = 0.5f, deadbandDegrees = 1f) }
     val compassSensor = remember(context) { CompassSensor(context) }
@@ -157,6 +205,29 @@ fun HomeConnectedScreen(
             modifier = Modifier.align(Alignment.TopEnd),
             horizontalAlignment = Alignment.End,
         ) {
+            OutlinedIconButtonWithTags(
+                tags = listOf(
+                    UiTags.HOME_DISCONNECT,
+                    UiTags.HOME_CONNECT_DISCONNECT,
+                    UiTags.HOME_CONNECT_TOGGLE,
+                    UiTags.HOME_CONNECTED_DISCONNECT,
+                    UiTags.HOME_CONNECTED_CONNECT_DISCONNECT,
+                    UiTags.DASHBOARD_CONNECT_DISCONNECT,
+                    UiTags.DASHBOARD_CONNECT_TOGGLE,
+                    UiTags.DASHBOARD_DISCONNECT,
+                ),
+                onClick = connectDisconnectOnClick,
+                modifier = Modifier
+                    .padding(end = 12.dp, top = 4.dp, bottom = 4.dp),
+                border = BorderStroke(1.dp, Dash.teal),
+                shape = CircleShape,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_start_stop),
+                    contentDescription = stringResource(connectDisconnectCd),
+                    tint = Dash.teal,
+                )
+            }
             OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier

@@ -56,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import dev.caraalink.connection.ConnectionPhase
+import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.settings.DebugSettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
@@ -68,6 +70,7 @@ private const val PORTRAIT_NAV_FIRST_ROW_COUNT = 4
 
 /** On-screen virtual keyboard that types directly into the car WebView. */
 @Composable
+@Suppress("CyclomaticComplexMethod")
 fun HeadUnitDisplayScreen(
     onSelectPage: (PrimaryPage) -> Unit,
     onOpenSettings: () -> Unit,
@@ -77,6 +80,50 @@ fun HeadUnitDisplayScreen(
 ) {
     val context = LocalContext.current
     val mockMode = BuildConfig.DEBUG && DebugSettings.mockMode(context)
+    val connection = rememberConnection()
+    val startConnect = rememberStartConnect(context, mockMode)
+    val connectDisconnectOnClick: () -> Unit = {
+        val mockActive = mockMode && MockLinkSessionHolder.state != null
+        if (mockActive) {
+            val s = MockLinkSessionHolder.state
+            if (s == HomeState.SEARCHING || s == HomeState.CONNECTING || s == HomeState.CONNECTED) {
+                MockLinkSessionHolder.state = null
+            } else {
+                MockLinkSessionHolder.state = HomeState.SEARCHING
+            }
+        } else {
+            val active = connection.phase.isCarConnected() ||
+                connection.wireless in setOf(
+                    WirelessPhase.SEARCHING,
+                    WirelessPhase.CONNECTING,
+                    WirelessPhase.RECONNECTING,
+                )
+            if (active) {
+                stopLink(context, keepAa = connection.phase.isCarConnected())
+            } else {
+                startConnect()
+            }
+        }
+    }
+    val connectDisconnectCd = if (mockMode && MockLinkSessionHolder.state != null) {
+        when (MockLinkSessionHolder.state) {
+            HomeState.SEARCHING, HomeState.CONNECTING -> R.string.ring_searching
+            HomeState.CONNECTED -> R.string.ring_connected
+            else -> R.string.ring_ready
+        }
+    } else if (connection.phase.isCarConnected()) {
+        R.string.ring_connected
+    } else if (
+        connection.wireless in setOf(
+            WirelessPhase.SEARCHING,
+            WirelessPhase.CONNECTING,
+            WirelessPhase.RECONNECTING,
+        )
+    ) {
+        R.string.ring_searching
+    } else {
+        R.string.ring_ready
+    }
     LaunchedEffect(mockMode) {
         if (mockMode && HeadUnitDisplayPresentation.current == null) {
             HeadUnitDisplayPresentation.mock(context)
@@ -121,14 +168,22 @@ fun HeadUnitDisplayScreen(
                 .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            HeadUnitDisplayStatusRow(connected = connected)
+            HeadUnitDisplayStatusRow(
+                connected = connected,
+                onConnectDisconnect = connectDisconnectOnClick,
+                connectDisconnectCd = connectDisconnectCd,
+            )
             VirtualKeyboard(connected = connected)
         }
     }
 }
 
 @Composable
-private fun HeadUnitDisplayStatusRow(connected: Boolean) {
+private fun HeadUnitDisplayStatusRow(
+    connected: Boolean,
+    onConnectDisconnect: () -> Unit,
+    connectDisconnectCd: Int,
+) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -143,17 +198,42 @@ private fun HeadUnitDisplayStatusRow(connected: Boolean) {
             style = MaterialTheme.typography.bodyMedium,
             color = if (connected) Dash.teal else Dash.muted,
         )
-        OutlinedIconButton(
-            onClick = { HeadUnitDisplayPresentation.current?.reload() },
-            enabled = connected,
-            border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
-            shape = CircleShape,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Rounded.Refresh,
-                contentDescription = stringResource(R.string.hud_reload),
-                tint = if (connected) Dash.teal else LocalContentColor.current,
-            )
+            OutlinedIconButtonWithTags(
+                tags = listOf(
+                    UiTags.HEAD_UNIT_DISPLAY_CONNECT,
+                    UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT,
+                    UiTags.HEAD_UNIT_DISPLAY_DISCONNECT,
+                    UiTags.HUD_CONNECT_DISCONNECT,
+                    UiTags.HUD_CONNECT_TOGGLE,
+                    UiTags.HUD_DISCONNECT,
+                    UiTags.MIRROR_CONNECT_DISCONNECT,
+                ),
+                onClick = onConnectDisconnect,
+                border = BorderStroke(1.dp, Dash.teal),
+                shape = CircleShape,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_start_stop),
+                    contentDescription = stringResource(connectDisconnectCd),
+                    tint = Dash.teal,
+                )
+            }
+            OutlinedIconButton(
+                onClick = { HeadUnitDisplayPresentation.current?.reload() },
+                enabled = connected,
+                border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
+                shape = CircleShape,
+            ) {
+                Icon(
+                    Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.hud_reload),
+                    tint = if (connected) Dash.teal else LocalContentColor.current,
+                )
+            }
         }
     }
 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -219,6 +220,50 @@ fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
 }
 
 // ==================== Dashboard Ring (shared shell) ====================
+
+/** Outlined icon button that is reachable under several test tags at once. */
+@Suppress("LongParameterList")
+@Composable
+internal fun OutlinedIconButtonWithTags(
+    tags: List<String>,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    border: BorderStroke? = BorderStroke(1.dp, Dash.teal),
+    shape: Shape = CircleShape,
+    content: @Composable () -> Unit,
+) {
+    if (tags.isEmpty()) {
+        OutlinedIconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            border = border,
+            shape = shape,
+        ) { content() }
+        return
+    }
+    Box(
+        Modifier
+            .testTag(tags.first())
+            .clickable(
+                enabled = enabled,
+                onClick = onClick,
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() },
+            ),
+    ) {
+        OutlinedIconButtonWithTags(
+            tags = tags.drop(1),
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            border = border,
+            shape = shape,
+            content = content,
+        )
+    }
+}
 
 /** Outer shell shared by every dashboard ring: metal bezel background,
  * gradient border, circle clip, press-down scale animation, long-press
