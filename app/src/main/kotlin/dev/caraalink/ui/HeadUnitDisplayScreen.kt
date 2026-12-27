@@ -1,6 +1,7 @@
 package dev.caraalink.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.settings.DebugSettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.video.HeadUnitDisplayPresentation
@@ -77,6 +79,10 @@ fun HeadUnitDisplayScreen(
 ) {
     val context = LocalContext.current
     val mockMode = BuildConfig.DEBUG && DebugSettings.mockMode(context)
+    val connection = rememberConnection()
+    val control = rememberConnectDisconnectControl(context, mockMode, connection)
+    val connectDisconnectOnClick = control.onClick
+    val connectDisconnectContentDescription = control.contentDescriptionRes
     LaunchedEffect(mockMode) {
         if (mockMode && HeadUnitDisplayPresentation.current == null) {
             HeadUnitDisplayPresentation.mock(context)
@@ -97,6 +103,7 @@ fun HeadUnitDisplayScreen(
     }
     val presentation by HeadUnitDisplayPresentation.currentFlow.collectAsState()
     val connected = presentation != null
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     PrimaryPageScaffold(
         topBar = PrimaryPageTopBar(
@@ -111,24 +118,44 @@ fun HeadUnitDisplayScreen(
                     PrimaryPage.MIRROR -> Unit
                 }
             },
+            connectDisconnectOnClick = if (isLandscape) connectDisconnectOnClick else null,
+            connectDisconnectContentDescription = if (isLandscape) connectDisconnectContentDescription else null,
+            connectDisconnectTag = if (isLandscape) UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT else "",
         ),
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            HeadUnitDisplayStatusRow(connected = connected)
-            VirtualKeyboard(connected = connected)
+            HeadUnitDisplayStatusRow(
+                connected = connected,
+                showConnect = !isLandscape,
+                onConnectDisconnect = connectDisconnectOnClick,
+                connectDisconnectContentDescription = connectDisconnectContentDescription,
+            )
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                VirtualKeyboard(connected = connected)
+            }
         }
     }
 }
 
 @Composable
-private fun HeadUnitDisplayStatusRow(connected: Boolean) {
+private fun HeadUnitDisplayStatusRow(
+    connected: Boolean,
+    showConnect: Boolean,
+    onConnectDisconnect: () -> Unit,
+    connectDisconnectContentDescription: Int,
+) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -140,20 +167,40 @@ private fun HeadUnitDisplayStatusRow(connected: Boolean) {
             } else {
                 stringResource(R.string.hud_not_running)
             },
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = if (connected) Dash.teal else Dash.muted,
         )
-        OutlinedIconButton(
-            onClick = { HeadUnitDisplayPresentation.current?.reload() },
-            enabled = connected,
-            border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
-            shape = CircleShape,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Rounded.Refresh,
-                contentDescription = stringResource(R.string.hud_reload),
-                tint = if (connected) Dash.teal else LocalContentColor.current,
-            )
+            if (showConnect) {
+                OutlinedIconButton(
+                    onClick = onConnectDisconnect,
+                    modifier = Modifier.testTag(UiTags.HUD_CONNECT_DISCONNECT),
+                    border = BorderStroke(1.dp, Dash.teal),
+                    shape = CircleShape,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_start_stop),
+                        contentDescription = stringResource(connectDisconnectContentDescription),
+                        tint = Dash.teal,
+                    )
+                }
+            }
+            OutlinedIconButton(
+                onClick = { HeadUnitDisplayPresentation.current?.reload() },
+                enabled = connected,
+                border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
+                shape = CircleShape,
+            ) {
+                Icon(
+                    Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.hud_reload),
+                    tint = if (connected) Dash.teal else LocalContentColor.current,
+                )
+            }
         }
     }
 }

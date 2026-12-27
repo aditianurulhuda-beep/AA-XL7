@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 
+import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
@@ -138,4 +139,60 @@ internal fun rememberStartConnect(context: Context, mockMode: Boolean): () -> Un
                 startLan(context)
             }
         }
+    }
+
+/** Hasil pembantu tombol connect/putuskan: aksi klik + resource content description. */
+internal data class ConnectDisconnectControl(
+    val onClick: () -> Unit,
+    val contentDescriptionRes: Int,
+)
+
+/** Membuat aksi connect/putuskan yang sama untuk layar Home, dasbor, dan HUD remote.
+ *
+ * Fase sibuk wireless menggunakan [CONNECT_BUSY_PHASES]. Dalam mock mode aksi
+ * mulai melalui [rememberStartConnect] agar `MockLinkSessionHolder.sawServerRunning`
+ * direset dengan benar (tidak ditugaskan langsung ke `state`, yang bisa akhiri
+ * sesi mock berikutnya secara tidak sengaja).
+ */
+@Composable
+internal fun rememberConnectDisconnectControl(
+    context: Context,
+    mockMode: Boolean,
+    connection: ConnectionSnapshot,
+): ConnectDisconnectControl {
+    val startConnect = rememberStartConnect(context, mockMode)
+    val connectDisconnectOnClick: () -> Unit = {
+        if (mockMode && MockLinkSessionHolder.state != null) {
+            val s = MockLinkSessionHolder.state
+            if (s == HomeState.SEARCHING || s == HomeState.CONNECTING || s == HomeState.CONNECTED) {
+                MockLinkSessionHolder.state = null
+            } else {
+                startConnect()
+            }
+        } else if (connection.phase.isCarConnected() || connection.wireless in CONNECT_BUSY_PHASES) {
+            stopLink(context, keepAa = connection.phase.isCarConnected())
+        } else {
+            startConnect()
+        }
+    }
+    return ConnectDisconnectControl(
+        onClick = connectDisconnectOnClick,
+        contentDescriptionRes = connectDisconnectContentDescriptionRes(mockMode, connection),
+    )
+}
+
+/** Content description untuk tombol connect/putuskan menurut fase mock dan sambungan nyata. */
+private fun connectDisconnectContentDescriptionRes(mockMode: Boolean, connection: ConnectionSnapshot): Int =
+    if (mockMode && MockLinkSessionHolder.state != null) {
+        when (MockLinkSessionHolder.state) {
+            HomeState.SEARCHING, HomeState.CONNECTING -> R.string.ring_searching
+            HomeState.CONNECTED -> R.string.ring_connected
+            else -> R.string.ring_ready
+        }
+    } else if (connection.phase.isCarConnected()) {
+        R.string.ring_connected
+    } else if (connection.wireless in CONNECT_BUSY_PHASES) {
+        R.string.ring_searching
+    } else {
+        R.string.ring_ready
     }

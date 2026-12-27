@@ -94,6 +94,9 @@ internal fun PrimaryPageScaffold(
                 modes = topBar.modes,
                 onOpenSettings = topBar.onOpenSettings,
                 onSelectPage = topBar.onSelectPage,
+                connectDisconnectOnClick = topBar.connectDisconnectOnClick,
+                connectDisconnectContentDescription = topBar.connectDisconnectContentDescription,
+                connectDisconnectTag = topBar.connectDisconnectTag,
             )
             Column(
                 Modifier.weight(1f),

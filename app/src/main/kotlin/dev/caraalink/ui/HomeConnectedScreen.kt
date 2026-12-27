@@ -42,8 +42,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarDisplayNames
 import dev.caraalink.connection.ConnectionSnapshot
+import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GyroSensor
+import dev.caraalink.settings.DebugSettings
 import dev.caraalink.ui.theme.Dash
 import kotlinx.coroutines.flow.StateFlow
 
@@ -61,6 +63,7 @@ fun HomeConnectedPage(
     val context = LocalContext.current
     val speedProvider = remember(context) { SpeedProvider(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     DisposableEffect(speedProvider, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -78,6 +81,11 @@ fun HomeConnectedPage(
             speedProvider.stop()
         }
     }
+
+    val mockMode = DebugSettings.mockMode(context)
+    val control = rememberConnectDisconnectControl(context, mockMode, connection)
+    val connectDisconnectOnClick = control.onClick
+    val connectDisconnectContentDescription = control.contentDescriptionRes
 
     Column(
         Modifier
@@ -100,6 +108,9 @@ fun HomeConnectedPage(
                     PrimaryPage.MIRROR -> primaryModeActions.onOpenMirror()
                 }
             },
+            connectDisconnectOnClick = if (isLandscape) connectDisconnectOnClick else null,
+            connectDisconnectContentDescription = if (isLandscape) connectDisconnectContentDescription else null,
+            connectDisconnectTag = if (isLandscape) UiTags.DASHBOARD_CONNECT_DISCONNECT else "",
         )
         HomeConnectedScreen(
             connection = connection,
@@ -119,6 +130,10 @@ fun HomeConnectedScreen(
 ) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val mockMode = DebugSettings.mockMode(context)
+    val control = rememberConnectDisconnectControl(context, mockMode, connection)
+    val connectDisconnectOnClick = control.onClick
+    val connectDisconnectContentDescription = control.contentDescriptionRes
 
     val gyroSensor = remember(context) { GyroSensor(context, smoothingFactor = 0.5f, deadbandDegrees = 1f) }
     val compassSensor = remember(context) { CompassSensor(context) }
@@ -157,7 +172,24 @@ fun HomeConnectedScreen(
             modifier = Modifier.align(Alignment.TopEnd),
             horizontalAlignment = Alignment.End,
         ) {
-            OutlinedIconButton(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!isLandscape) {
+                    OutlinedIconButton(
+                        onClick = connectDisconnectOnClick,
+                        modifier = Modifier
+                            .padding(top = 4.dp, bottom = 4.dp)
+                            .testTag(UiTags.HOME_CONNECTED_DISCONNECT),
+                        border = BorderStroke(1.dp, Dash.teal),
+                        shape = CircleShape,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_start_stop),
+                            contentDescription = stringResource(connectDisconnectContentDescription),
+                            tint = Dash.teal,
+                        )
+                    }
+                }
+                OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier
                     .padding(end = 12.dp, top = 4.dp, bottom = 4.dp)
@@ -170,6 +202,7 @@ fun HomeConnectedScreen(
                     contentDescription = stringResource(R.string.clino_zero),
                     tint = Dash.teal,
                 )
+            }
             }
         }
 

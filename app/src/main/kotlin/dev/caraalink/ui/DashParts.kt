@@ -43,10 +43,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -95,11 +97,15 @@ fun Byline(modifier: Modifier = Modifier) {
  *  on the right. Both right-side groups share the same Row so they stay
  *  perfectly aligned vertically. */
 @Composable
+@Suppress("LongParameterList")
 fun DashTopBar(
     activePage: PrimaryPage,
     modes: TopBarModes,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
+    connectDisconnectOnClick: (() -> Unit)? = null,
+    connectDisconnectContentDescription: Int? = null,
+    connectDisconnectTag: String = "",
 ) {
     val qiblaEnabled = modes.qiblaEnabled
     val mirrorEnabled = modes.mirrorEnabled
@@ -121,6 +127,24 @@ fun DashTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (connectDisconnectOnClick != null && connectDisconnectContentDescription != null) {
+                OutlinedIconButton(
+                    onClick = connectDisconnectOnClick,
+                    modifier = if (connectDisconnectTag.isNotEmpty()) {
+                        Modifier.testTag(connectDisconnectTag)
+                    } else {
+                        Modifier
+                    },
+                    border = BorderStroke(1.dp, Dash.teal),
+                    shape = CircleShape,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_start_stop),
+                        contentDescription = stringResource(connectDisconnectContentDescription),
+                        tint = Dash.teal,
+                    )
+                }
+            }
             PrimaryModeSwitcher(
                 activePage = activePage,
                 qiblaEnabled = qiblaEnabled,
