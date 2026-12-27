@@ -219,13 +219,6 @@ fun HomeConnectedScreen(
             modifier = Modifier.align(Alignment.TopEnd),
             horizontalAlignment = Alignment.End,
         ) {
-            // Keep the zeroing button in its original position after the
-            // connect/disconnect button moved to the top bar.
-            Box(
-                Modifier
-                    .padding(end = 12.dp, top = 4.dp, bottom = 4.dp)
-                    .size(48.dp),
-            )
             OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier

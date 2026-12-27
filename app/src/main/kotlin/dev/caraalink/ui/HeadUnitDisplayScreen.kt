@@ -206,29 +206,17 @@ private fun HeadUnitDisplayStatusRow(
             style = MaterialTheme.typography.bodyMedium,
             color = if (connected) Dash.teal else Dash.muted,
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        OutlinedIconButton(
+            onClick = { HeadUnitDisplayPresentation.current?.reload() },
+            enabled = connected,
+            border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
+            shape = CircleShape,
         ) {
-            // Keep the reload button in its original position after the
-            // connect/disconnect button moved to the top bar.
-            Box(
-                Modifier
-                    .padding(end = 0.dp, top = 4.dp, bottom = 4.dp)
-                    .size(48.dp),
+            Icon(
+                Icons.Rounded.Refresh,
+                contentDescription = stringResource(R.string.hud_reload),
+                tint = if (connected) Dash.teal else LocalContentColor.current,
             )
-            OutlinedIconButton(
-                onClick = { HeadUnitDisplayPresentation.current?.reload() },
-                enabled = connected,
-                border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
-                shape = CircleShape,
-            ) {
-                Icon(
-                    Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.hud_reload),
-                    tint = if (connected) Dash.teal else LocalContentColor.current,
-                )
-            }
         }
     }
 }
