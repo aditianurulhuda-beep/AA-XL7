@@ -159,17 +159,6 @@ fun HeadUnitDisplayScreen(
                     PrimaryPage.MIRROR -> Unit
                 }
             },
-            connectDisconnectOnClick = connectDisconnectOnClick,
-            connectDisconnectCd = connectDisconnectCd,
-            connectDisconnectTags = listOf(
-                UiTags.HEAD_UNIT_DISPLAY_CONNECT,
-                UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT,
-                UiTags.HEAD_UNIT_DISPLAY_DISCONNECT,
-                UiTags.HUD_CONNECT_DISCONNECT,
-                UiTags.HUD_CONNECT_TOGGLE,
-                UiTags.HUD_DISCONNECT,
-                UiTags.MIRROR_CONNECT_DISCONNECT,
-            ),
         ),
     ) {
         Column(
@@ -182,6 +171,8 @@ fun HeadUnitDisplayScreen(
         ) {
             HeadUnitDisplayStatusRow(
                 connected = connected,
+                onConnectDisconnect = connectDisconnectOnClick,
+                connectDisconnectCd = connectDisconnectCd,
             )
             VirtualKeyboard(connected = connected)
         }
@@ -191,6 +182,8 @@ fun HeadUnitDisplayScreen(
 @Composable
 private fun HeadUnitDisplayStatusRow(
     connected: Boolean,
+    onConnectDisconnect: () -> Unit,
+    connectDisconnectCd: Int,
 ) {
     Row(
         Modifier.fillMaxWidth(),
@@ -206,17 +199,42 @@ private fun HeadUnitDisplayStatusRow(
             style = MaterialTheme.typography.bodyMedium,
             color = if (connected) Dash.teal else Dash.muted,
         )
-        OutlinedIconButton(
-            onClick = { HeadUnitDisplayPresentation.current?.reload() },
-            enabled = connected,
-            border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
-            shape = CircleShape,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Rounded.Refresh,
-                contentDescription = stringResource(R.string.hud_reload),
-                tint = if (connected) Dash.teal else LocalContentColor.current,
-            )
+            OutlinedIconButtonWithTags(
+                tags = listOf(
+                    UiTags.HEAD_UNIT_DISPLAY_CONNECT,
+                    UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT,
+                    UiTags.HEAD_UNIT_DISPLAY_DISCONNECT,
+                    UiTags.HUD_CONNECT_DISCONNECT,
+                    UiTags.HUD_CONNECT_TOGGLE,
+                    UiTags.HUD_DISCONNECT,
+                    UiTags.MIRROR_CONNECT_DISCONNECT,
+                ),
+                onClick = onConnectDisconnect,
+                border = BorderStroke(1.dp, Dash.teal),
+                shape = CircleShape,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_start_stop),
+                    contentDescription = stringResource(connectDisconnectCd),
+                    tint = Dash.teal,
+                )
+            }
+            OutlinedIconButton(
+                onClick = { HeadUnitDisplayPresentation.current?.reload() },
+                enabled = connected,
+                border = if (connected) BorderStroke(1.dp, Dash.teal) else null,
+                shape = CircleShape,
+            ) {
+                Icon(
+                    Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.hud_reload),
+                    tint = if (connected) Dash.teal else LocalContentColor.current,
+                )
+            }
         }
     }
 }

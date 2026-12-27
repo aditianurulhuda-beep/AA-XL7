@@ -83,13 +83,54 @@ fun HomeConnectedPage(
         }
     }
 
+    Column(
+        Modifier
+            .fillMaxSize()
+            .dashGlow()
+            .systemBarsPadding(),
+    ) {
+        DashTopBar(
+            activePage = PrimaryPage.DASHBOARD,
+            modes = TopBarModes(
+                qiblaEnabled = primaryModeActions.qiblaEnabled,
+                mirrorEnabled = primaryModeActions.mirrorEnabled,
+            ),
+            onOpenSettings = onOpenSettings,
+            onSelectPage = { page ->
+                when (page) {
+                    PrimaryPage.HOME -> onBack()
+                    PrimaryPage.DASHBOARD -> Unit
+                    PrimaryPage.QIBLA -> primaryModeActions.onOpenQibla()
+                    PrimaryPage.MIRROR -> primaryModeActions.onOpenMirror()
+                }
+            },
+        )
+        HomeConnectedScreen(
+            connection = connection,
+            speedKmhFlow = speedProvider.speedKmh,
+        )
+    }
+}
+
+/**
+ * Halaman home saat connected: 4 indikator lingkaran (tilt LR, tilt FB, kompas, speedometer)
+ * + nama mobil di bawah speedometer. Portrait = atas ke bawah, landscape = kiri ke kanan.
+ */
+@Composable
+@Suppress("CyclomaticComplexMethod")
+fun HomeConnectedScreen(
+    connection: ConnectionSnapshot,
+    speedKmhFlow: StateFlow<Float>,
+) {
+    val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val mockMode = DebugSettings.mockMode(context)
     val startConnect = rememberStartConnect(context, mockMode)
     val connectDisconnectOnClick: () -> Unit = {
         val mockActive = mockMode && MockLinkSessionHolder.state != null
         if (mockActive) {
-            val s = MockLinkSessionHolder.state
-            if (s == HomeState.SEARCHING || s == HomeState.CONNECTING || s == HomeState.CONNECTED) {
+            val st = MockLinkSessionHolder.state
+            if (st == HomeState.SEARCHING || st == HomeState.CONNECTING || st == HomeState.CONNECTED) {
                 MockLinkSessionHolder.state = null
             } else {
                 MockLinkSessionHolder.state = HomeState.SEARCHING
@@ -128,60 +169,6 @@ fun HomeConnectedPage(
         R.string.ring_ready
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .dashGlow()
-            .systemBarsPadding(),
-    ) {
-        DashTopBar(
-            activePage = PrimaryPage.DASHBOARD,
-            modes = TopBarModes(
-                qiblaEnabled = primaryModeActions.qiblaEnabled,
-                mirrorEnabled = primaryModeActions.mirrorEnabled,
-            ),
-            onOpenSettings = onOpenSettings,
-            onSelectPage = { page ->
-                when (page) {
-                    PrimaryPage.HOME -> onBack()
-                    PrimaryPage.DASHBOARD -> Unit
-                    PrimaryPage.QIBLA -> primaryModeActions.onOpenQibla()
-                    PrimaryPage.MIRROR -> primaryModeActions.onOpenMirror()
-                }
-            },
-            connectDisconnectOnClick = connectDisconnectOnClick,
-            connectDisconnectCd = connectDisconnectCd,
-            connectDisconnectTags = listOf(
-                UiTags.HOME_DISCONNECT,
-                UiTags.HOME_CONNECT_DISCONNECT,
-                UiTags.HOME_CONNECT_TOGGLE,
-                UiTags.HOME_CONNECTED_DISCONNECT,
-                UiTags.HOME_CONNECTED_CONNECT_DISCONNECT,
-                UiTags.DASHBOARD_CONNECT_DISCONNECT,
-                UiTags.DASHBOARD_CONNECT_TOGGLE,
-                UiTags.DASHBOARD_DISCONNECT,
-            ),
-        )
-        HomeConnectedScreen(
-            connection = connection,
-            speedKmhFlow = speedProvider.speedKmh,
-        )
-    }
-}
-
-/**
- * Halaman home saat connected: 4 indikator lingkaran (tilt LR, tilt FB, kompas, speedometer)
- * + nama mobil di bawah speedometer. Portrait = atas ke bawah, landscape = kiri ke kanan.
- */
-@Composable
-@Suppress("CyclomaticComplexMethod")
-fun HomeConnectedScreen(
-    connection: ConnectionSnapshot,
-    speedKmhFlow: StateFlow<Float>,
-) {
-    val context = LocalContext.current
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-
     val gyroSensor = remember(context) { GyroSensor(context, smoothingFactor = 0.5f, deadbandDegrees = 1f) }
     val compassSensor = remember(context) { CompassSensor(context) }
     StartSensors(gyroSensor, compassSensor)
@@ -219,7 +206,31 @@ fun HomeConnectedScreen(
             modifier = Modifier.align(Alignment.TopEnd),
             horizontalAlignment = Alignment.End,
         ) {
-            OutlinedIconButton(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedIconButtonWithTags(
+                    tags = listOf(
+                        UiTags.HOME_DISCONNECT,
+                        UiTags.HOME_CONNECT_DISCONNECT,
+                        UiTags.HOME_CONNECT_TOGGLE,
+                        UiTags.HOME_CONNECTED_DISCONNECT,
+                        UiTags.HOME_CONNECTED_CONNECT_DISCONNECT,
+                        UiTags.DASHBOARD_CONNECT_DISCONNECT,
+                        UiTags.DASHBOARD_CONNECT_TOGGLE,
+                        UiTags.DASHBOARD_DISCONNECT,
+                    ),
+                    onClick = connectDisconnectOnClick,
+                    modifier = Modifier
+                        .padding(end = 0.dp, top = 4.dp, bottom = 4.dp),
+                    border = BorderStroke(1.dp, Dash.teal),
+                    shape = CircleShape,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_start_stop),
+                        contentDescription = stringResource(connectDisconnectCd),
+                        tint = Dash.teal,
+                    )
+                }
+                OutlinedIconButton(
                 onClick = { gyroSensor.zero() },
                 modifier = Modifier
                     .padding(end = 12.dp, top = 4.dp, bottom = 4.dp)
@@ -232,6 +243,7 @@ fun HomeConnectedScreen(
                     contentDescription = stringResource(R.string.clino_zero),
                     tint = Dash.teal,
                 )
+            }
             }
         }
 
