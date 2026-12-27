@@ -32,10 +32,9 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val prereqFlow = args.prereqFlow
     val onConnectConsumed = args.onConnectConsumed
 
-    AutoStartOnCarBluetoothEffect(
-        enabled = CarBluetoothSettings.autoStartOnCarBluetooth(context),
-        displayState = displayState,
-    ) { currentStartConnect() }
+    // Auto-start on car Bluetooth is hoisted to MainContent so it keeps
+    // running on every screen (including the head unit display / Mirror
+    // screen), not only while Home is composed.
 
     val savedAddress = CarBluetoothSettings.carBluetoothAddress(context)
     val savedName = CarBluetoothSettings.carBluetoothName(context)
