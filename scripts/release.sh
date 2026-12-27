@@ -10,7 +10,14 @@
 set -e
 VERSION="$1"
 if [ -z "$VERSION" ]; then echo "Usage: $0 <version>"; exit 1; fi
-if [ -n "$(git status --porcelain)" ]; then echo "Working tree is dirty — commit or stash first."; exit 1; fi
+# Release-train exception: the changelog entry may be prepared in place (uncommitted)
+# before this script runs, so we only block changes to OTHER files.
+_other_dirty="$(git status --porcelain | grep -v 'app/src/main/assets/changelog.json' || true)"
+if [ -n "$_other_dirty" ]; then
+  echo "Working tree is dirty (files other than changelog.json) — commit or stash first." >&2
+  printf '%s\n' "$_other_dirty" >&2
+  exit 1
+fi
 if [ "$(git branch --show-current)" != "main" ]; then echo "Releases are cut from main."; exit 1; fi
 # Ensure local main is in sync with origin/main before cutting a release.
 if ! git fetch origin main >/dev/null 2>&1; then
@@ -22,7 +29,11 @@ if [ "$(git rev-parse main)" != "$(git rev-parse origin/main)" ]; then
   exit 1
 fi
 if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then echo "Tag v$VERSION already exists."; exit 1; fi
-# Ensure changelog entry exists; if missing, ask an agent to add it.
+# Ensure changelog entry exists (prepared beforehand, on main, as part of the
+# release-train exception — no worktree). We do NOT auto-invoke an agent here:
+# doing so made the agent create a worktree, which deviates from the single-flow
+# release. If missing, abort with instructions and let the owner/agent add it
+# in place on main, then re-run this script.
 # Guard against duplicate entries for the same version (idempotency).
 _dup_count() { grep -oE "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json | wc -l | tr -d ' '; }
 if [ "$(_dup_count)" -gt 1 ]; then
@@ -30,15 +41,12 @@ if [ "$(_dup_count)" -gt 1 ]; then
   exit 1
 fi
 if ! grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json; then
-  echo "changelog.json missing entry for $VERSION — invoking agent to add it."
-  opencode run --auto "Add a changelog entry for version $VERSION to app/src/main/assets/changelog.json based on commits since the previous tag. Use English only. Keep JSON valid and keep the existing compact single-line format (no spaces after colons/commas)."
-  if ! grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json; then
-    echo "Agent did not add changelog entry. Aborting."; exit 1
-  fi
-  if [ "$(_dup_count)" -gt 1 ]; then
-    echo "Agent created duplicate changelog entries for $VERSION. Aborting." >&2
-    exit 1
-  fi
+  echo "changelog.json missing entry for $VERSION." >&2
+  echo "Add it on main directly (release-train exception, no worktree), then re-run:" >&2
+  echo "  - English only; compact single-line format (no spaces after colons/commas)." >&2
+  echo "  - Insert as the first array element: {\"version\":\"$VERSION\",\"date\":\"YYYY-MM-DD\",\"notes\":\"...\"}" >&2
+  echo "  scripts/release.sh $VERSION" >&2
+  exit 1
 fi
 
 CODE=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | head -1 | grep -oE '[0-9]+')

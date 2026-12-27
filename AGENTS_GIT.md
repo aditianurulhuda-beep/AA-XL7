@@ -13,7 +13,7 @@ Implementasi: `scripts/git.sh` (shell script, tidak ada source Android yang diub
 |--------|------------------------|---------------------------------|
 | Remote ↔ Lokal | `fetch`, `push`, cek commit belum di-push, cek merge ke `main` | Force-push / refspec destruktif (G-02), merge lokal ke `main` (G-01) |
 | Worktree | `add`, `list`, `cleanup`, `link`, `path`, deteksi folder yatim | `rm -rf` pada worktree dengan WIP, `git clean -fdx` di primary |
-| GitHub Issue & PR | Lihat issue/PR, buka PR (atau reuse PR yang sudah ada), cek state PR (`MERGED`/`OPEN`/`CLOSED`) | Merge PR, jalankan `scripts/release.sh` |
+| GitHub Issue & PR | Lihat issue/PR, buka PR (atau reuse PR yang sudah ada), cek state PR (`MERGED`/`OPEN`/`CLOSED`) | Merge PR, jalankan `scripts/release.sh` (entri changelog disiapkan di `main` sebelumnya, release-train exception, tanpa worktree; script tidak auto-memanggil agen) |
 | Build Gate | Delegasi ke subagent `build-verifier` (`test`, `detektMain`, `assembleDebug`) | Tidak boleh push tanpa build-verifier hijau (V-01) |
 
 ## Perintah yang Diterima
