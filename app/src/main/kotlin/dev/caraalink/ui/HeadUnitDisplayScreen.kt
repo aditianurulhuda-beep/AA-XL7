@@ -176,7 +176,6 @@ fun HeadUnitDisplayScreen(
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .testTag(UiTags.HEAD_UNIT_DISPLAY_SCREEN),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -187,7 +186,15 @@ fun HeadUnitDisplayScreen(
                 onConnectDisconnect = connectDisconnectOnClick,
                 connectDisconnectCd = connectDisconnectCd,
             )
-            VirtualKeyboard(connected = connected)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                VirtualKeyboard(connected = connected)
+            }
         }
     }
 }
