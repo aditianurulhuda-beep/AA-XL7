@@ -478,7 +478,15 @@ class QdTransport(
     private fun videoBitRate() = bitRate.takeIf { it > 0 } ?: DEFAULT_BITRATE
 
     /** Phone long and short side, and the car-shaped mirror area that fits in them. */
-    private fun phoneSizes(): QdPhoneSizes = qdPhoneSizes(carW, carH)
+    private fun phoneSizes(): QdPhoneSizes {
+        val dm = android.content.res.Resources.getSystem().displayMetrics
+        return qdPhoneSizes(
+            maxOf(dm.widthPixels, dm.heightPixels),
+            minOf(dm.widthPixels, dm.heightPixels),
+            carW,
+            carH,
+        )
+    }
 
     private fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject =
         qdPhoneInfo(w, h, mirrorType, phoneSizes())
