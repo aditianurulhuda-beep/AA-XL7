@@ -110,7 +110,7 @@ fun HomeConnectedPage(
             },
             connectDisconnectOnClick = if (isLandscape) connectDisconnectOnClick else null,
             connectDisconnectContentDescription = if (isLandscape) connectDisconnectContentDescription else null,
-            connectDisconnectTag = if (isLandscape) UiTags.DASHBOARD_CONNECT_DISCONNECT else "",
+            connectDisconnectTag = if (isLandscape) UiTags.DASHBOARD_CONNECT_DISCONNECT else null,
         )
         HomeConnectedScreen(
             connection = connection,

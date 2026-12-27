@@ -141,18 +141,18 @@ internal fun rememberStartConnect(context: Context, mockMode: Boolean): () -> Un
         }
     }
 
-/** Hasil pembantu tombol connect/putuskan: aksi klik + resource content description. */
+/** Helper result for the connect/disconnect button: click action + content description resource. */
 internal data class ConnectDisconnectControl(
     val onClick: () -> Unit,
     val contentDescriptionRes: Int,
 )
 
-/** Membuat aksi connect/putuskan yang sama untuk layar Home, dasbor, dan HUD remote.
+/** Builds the shared connect/disconnect action for the Home, dashboard, and HUD remote screens.
  *
- * Fase sibuk wireless menggunakan [CONNECT_BUSY_PHASES]. Dalam mock mode aksi
- * mulai melalui [rememberStartConnect] agar `MockLinkSessionHolder.sawServerRunning`
- * direset dengan benar (tidak ditugaskan langsung ke `state`, yang bisa akhiri
- * sesi mock berikutnya secara tidak sengaja).
+ * Busy wireless phases use [CONNECT_BUSY_PHASES]. In mock mode the start action
+ * goes through [rememberStartConnect] so `MockLinkSessionHolder.sawServerRunning`
+ * is reset correctly (it is not assigned to `state` directly, which could end the
+ * next mock session by accident).
  */
 @Composable
 internal fun rememberConnectDisconnectControl(
@@ -161,27 +161,29 @@ internal fun rememberConnectDisconnectControl(
     connection: ConnectionSnapshot,
 ): ConnectDisconnectControl {
     val startConnect = rememberStartConnect(context, mockMode)
-    val connectDisconnectOnClick: () -> Unit = {
-        if (mockMode && MockLinkSessionHolder.state != null) {
-            val s = MockLinkSessionHolder.state
-            if (s == HomeState.SEARCHING || s == HomeState.CONNECTING || s == HomeState.CONNECTED) {
-                MockLinkSessionHolder.state = null
+    val onClick = remember(context, mockMode, connection.phase, connection.wireless) {
+        {
+            if (mockMode && MockLinkSessionHolder.state != null) {
+                val s = MockLinkSessionHolder.state
+                if (s == HomeState.SEARCHING || s == HomeState.CONNECTING || s == HomeState.CONNECTED) {
+                    MockLinkSessionHolder.state = null
+                } else {
+                    startConnect()
+                }
+            } else if (connection.phase.isCarConnected() || connection.wireless in CONNECT_BUSY_PHASES) {
+                stopLink(context, keepAa = connection.phase.isCarConnected())
             } else {
                 startConnect()
             }
-        } else if (connection.phase.isCarConnected() || connection.wireless in CONNECT_BUSY_PHASES) {
-            stopLink(context, keepAa = connection.phase.isCarConnected())
-        } else {
-            startConnect()
         }
     }
     return ConnectDisconnectControl(
-        onClick = connectDisconnectOnClick,
+        onClick = onClick,
         contentDescriptionRes = connectDisconnectContentDescriptionRes(mockMode, connection),
     )
 }
 
-/** Content description untuk tombol connect/putuskan menurut fase mock dan sambungan nyata. */
+/** Content description for the connect/disconnect button by mock and real connection phase. */
 private fun connectDisconnectContentDescriptionRes(mockMode: Boolean, connection: ConnectionSnapshot): Int =
     if (mockMode && MockLinkSessionHolder.state != null) {
         when (MockLinkSessionHolder.state) {
