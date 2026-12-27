@@ -53,3 +53,10 @@ yang membaca finding, memperbaikinya di branch yang sama, lalu push ulang.
   dan `README.md` — fokus XL7 / CarbitLink LAN, bukan QDLink.
 - Lingkup `build-verifier`: build, test, detekt, serta penamaan/tanda tangan
   APK. Review kode bukan tugasnya.
+## Review lokal (pre-push)
+
+Sebelum push, jalankan review lokal sebagai tahap awal:
+- `scripts/pr-review.sh` — temukan temuan (read-only).
+- `scripts/pr-solve.sh` — review dan perbaikan dalam satu sesi, lalu verifikasi build.
+
+Setelah itu, remote reviewer GitHub tetap mereview PR. Alur: review lokal → perbaikan → remote review di PR.
