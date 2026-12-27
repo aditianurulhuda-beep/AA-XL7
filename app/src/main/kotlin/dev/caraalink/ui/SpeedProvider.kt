@@ -3,7 +3,6 @@ package dev.caraalink.ui
 import dev.caraalink.settings.DebugSettings
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -67,7 +66,6 @@ class SpeedProvider(
         const val MS_TO_KMH = 3.6f
     }
 
-    @SuppressLint("MissingPermission")
     fun start() {
         // Already running (real updates or the mock loop): nothing to do.
         if (registered || scope != null) return
@@ -99,8 +97,16 @@ class SpeedProvider(
         _speedKmh.value = 0f
     }
 
-    @SuppressLint("MissingPermission")
     private fun requestLocationUpdates(scope: CoroutineScope) {
+        // Explicit check right here so lint sees it; start() already guards and a
+        // revoke between check and call is handled by the failure listener below.
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED &&
+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, LOCATION_UPDATE_INTERVAL_MS)
             .setMinUpdateIntervalMillis(LOCATION_MIN_UPDATE_INTERVAL_MS)
             .setMaxUpdateDelayMillis(LOCATION_MAX_UPDATE_DELAY_MS)

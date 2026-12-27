@@ -1,6 +1,5 @@
 package dev.caraalink.ui
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
@@ -19,7 +18,6 @@ import dev.caraalink.wireless.WifiGateway
 
 
 @Composable
-@SuppressLint("InlinedApi")
 internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
     val context = args.context
     val env = args.env
