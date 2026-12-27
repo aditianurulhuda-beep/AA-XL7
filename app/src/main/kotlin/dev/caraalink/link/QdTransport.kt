@@ -1,6 +1,5 @@
 package dev.caraalink.link
 
-import android.content.res.Resources
 import android.os.Build
 import android.os.Process
 import android.view.MotionEvent
@@ -235,8 +234,8 @@ class QdTransport(
         val w = para.optInt("CarWidth")
         val h = para.optInt("CarHeight")
         if (w > 0 || h > 0) {
-            carW = even(maxOf(w, h))
-            carH = even(minOf(w, h))
+            carW = evenInt(maxOf(w, h))
+            carH = evenInt(minOf(w, h))
         }
         whitelistWanted = para.optJSONObject("CarFeature")?.optInt("legal_app_watch") == 1
         sendCmd("PHONE_INFO", phoneInfo(w, h, para.optInt("MirrorTypeReq")))
@@ -333,8 +332,8 @@ class QdTransport(
                 val typeText = String(b, OFF_VERSION_TYPE, VERSION_TYPE_LEN).trim('\u0000', ' ')
                 logger.log("QD car: ${w}x$h version='$versionText' type='$typeText'")
                 if (w > 0 && h > 0) {
-                    carW = even(maxOf(w, h))
-                    carH = even(minOf(w, h))
+                    carW = evenInt(maxOf(w, h))
+                    carH = evenInt(minOf(w, h))
                 }
                 sendVersionReply(b)
             }
@@ -401,8 +400,8 @@ class QdTransport(
         val w = bb.getInt(OFF_SCREEN_W)
         val h = bb.getInt(OFF_SCREEN_H)
         if (w > 0 && h > 0) {
-            carW = even(maxOf(w, h))
-            carH = even(minOf(w, h))
+            carW = evenInt(maxOf(w, h))
+            carH = evenInt(minOf(w, h))
         }
         encodingType = bb.getInt(OFF_SCREEN_ENCODING).takeIf { it > 0 } ?: DEFAULT_ENCODING_TYPE
         fps = bb.getInt(OFF_SCREEN_FPS)
@@ -479,35 +478,10 @@ class QdTransport(
     private fun videoBitRate() = bitRate.takeIf { it > 0 } ?: DEFAULT_BITRATE
 
     /** Phone long and short side, and the car-shaped mirror area that fits in them. */
-    private data class PhoneSizes(
-        val long: Int,
-        val short: Int,
-        val mirrorWidth: Int,
-        val mirrorHeight: Int,
-    )
+    private fun phoneSizes(): QdPhoneSizes = qdPhoneSizes(carW, carH)
 
-    private fun phoneSizes(): PhoneSizes {
-        val dm = Resources.getSystem().displayMetrics
-        val long = maxOf(dm.widthPixels, dm.heightPixels)
-        val short = minOf(dm.widthPixels, dm.heightPixels)
-        val phoneAspect = long.toFloat() / short
-        val (mw, mh) = if (carW.toFloat() / carH > phoneAspect) even((carH * phoneAspect).toInt()) to carH
-            else carW to even((carW / phoneAspect).toInt())
-        return PhoneSizes(long, short, mw, mh)
-    }
-
-    private fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject {
-        val sizes = phoneSizes()
-        return JSONObject()
-            .put("PhoneWidth", sizes.long).put("PhoneHeight", sizes.short)
-            .put("MirrorWidth", sizes.mirrorWidth).put("MirrorHeight", sizes.mirrorHeight)
-            .put("PhoneWidthInApp", w).put("PhoneHeightInApp", h).put("MirrorWidthInApp", w).put("MirrorHeightInApp", h)
-            .put("MirrorTypeSupport", mirrorType).put("Platform", 0)
-            .put("PlatformVersion", Build.VERSION.SDK_INT.toString())
-            .put("Version", QDLINK_VERSION).put("PhoneBrand", Build.MANUFACTURER).put("PhoneModel", Build.MODEL)
-            .put("PhoneUUID", "").put("PhoneName", "").put("PhoneFeature", JSONObject().put("PassistMobileNum", ""))
-            .put("PhoneSystemTime", 0)
-    }
+    private fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject =
+        qdPhoneInfo(w, h, mirrorType, phoneSizes())
 
     private fun onTouch(p: ByteArray) {
         if (p.size < TOUCH_MIN_BYTES) {
@@ -612,7 +586,6 @@ class QdTransport(
         @Volatile private var lastCapture: Capture? = null
 
         const val MANUFACTURER = "Neusoft"
-        private const val QDLINK_VERSION = "1.9.8"
         private const val RAW_READS_LOGGED = 12
         private const val TOUCHES_LOGGED = 200
         private const val SILENCE_MS = 5_000L
@@ -709,6 +682,5 @@ class QdTransport(
         private const val LENGTH_PREFIX_BYTES = 4
         private const val NAL_SPS_PPS = 7
         private const val FRAMES_LOGGED = 3
-        private fun even(v: Int) = if (v % 2 != 0) v + 1 else v
     }
 }
