@@ -57,7 +57,6 @@ yang membaca finding, memperbaikinya di branch yang sama, lalu push ulang.
 ## Review lokal (pre-push)
 
 Sebelum push, jalankan review lokal sebagai tahap awal:
-- `scripts/pr-review.sh` — temukan temuan (read-only).
 - `scripts/rr-fix.sh <pr-or-review-link>` — perbaiki temuan remote reviewer.
 
 Setelah itu, remote reviewer GitHub tetap mereview PR. Alur: review lokal → perbaikan → remote review di PR.
