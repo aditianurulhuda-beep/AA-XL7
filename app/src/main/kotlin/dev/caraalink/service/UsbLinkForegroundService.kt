@@ -108,14 +108,16 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host, UsbA
         )
     }
 
-    private val accessoryStarter = UsbAccessoryStarter(
-        context = this,
-        handler = handler,
-        host = this,
-        usbMetrics = usbMetrics,
-        foregroundPolicy = foregroundPolicy,
-        receivers = receivers,
-    )
+    private val accessoryStarter by lazy {
+        UsbAccessoryStarter(
+            context = this,
+            handler = handler,
+            host = this,
+            usbMetrics = usbMetrics,
+            foregroundPolicy = foregroundPolicy,
+            receivers = receivers,
+        )
+    }
 
     /** Wireless discovery/hello/reconnect lifecycle; this service stays its Host. */
     private val standbyArming by lazy {
@@ -162,9 +164,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host, UsbA
     override fun createUsbSession(
         accessory: UsbAccessory,
         onEnded: (CarSession, String, TransportEnd) -> Unit,
-    ): CarSession = newSession(accessory, keepAndroidAuto = false) { endedSession, reason, end ->
-        onEnded(endedSession, reason, end)
-    }
+    ): CarSession = newSession(accessory, keepAndroidAuto = false, onEnded)
 
     override fun startForegroundWireless() = foregroundPolicy.startSession(wireless = true)
 
@@ -519,23 +519,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host, UsbA
         /** Drop the car link but keep the local AA session and this service alive for a handover. */
         const val ACTION_DISCONNECT = "dev.caraalink.service.action.DISCONNECT"
         const val ACTION_START_SESSION = "dev.caraalink.service.action.START_SESSION"
-        /** A session that just failed stops the service; a leftover ERROR seen by a later update must not. */
-        internal fun shouldStopOnError(previous: ConnectionPhase?, snapshot: ConnectionSnapshot): Boolean =
-            snapshot.phase == ConnectionPhase.ERROR &&
-                previous != ConnectionPhase.ERROR &&
-                snapshot.link != CarLink.WIRELESS
-
-        /**
-         * Pure terminal rule: a fresh non-wireless ERROR stops the service only
-         * when no live session can reopen it. Split out so the snapshot callback
-         * stays a thin state-machine wrapper and the rule is unit-testable.
-         */
-        internal fun shouldStopService(
-            previous: ConnectionPhase?,
-            snapshot: ConnectionSnapshot,
-            hasSession: Boolean,
-        ): Boolean = shouldStopOnError(previous, snapshot) && !hasSession
-
         /**
          * Hello ports to try for [primaryPort]: the advertised/last port first,
          * then legacy 10930 -- unless [legacyFallback] is off (tier-1 cached-IP

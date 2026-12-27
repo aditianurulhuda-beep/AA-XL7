@@ -223,7 +223,7 @@ internal class UsbAccessoryStarter(
         lastPhase = snapshot.phase
         // Wireless runs its own reconnect window; a cable session's end callback
         // reopens or stops, so stopping here must not preempt a live reopen.
-        if (!UsbLinkForegroundService.shouldStopService(previous, snapshot, host.currentSession != null)) return
+        if (!shouldStopService(previous, snapshot, host.currentSession != null)) return
         host.stopSelfCleanly()
     }
 
@@ -241,7 +241,24 @@ internal class UsbAccessoryStarter(
         host.currentSession = null
     }
 
-    private companion object {
+    companion object {
         private const val TAG = "UsbAccessoryStarter"
+
+        /** A session that just failed stops the service; a leftover ERROR seen by a later update must not. */
+        internal fun shouldStopOnError(previous: ConnectionPhase?, snapshot: ConnectionSnapshot): Boolean =
+            snapshot.phase == ConnectionPhase.ERROR &&
+                previous != ConnectionPhase.ERROR &&
+                snapshot.link != CarLink.WIRELESS
+
+        /**
+         * Pure terminal rule: a fresh non-wireless ERROR stops the service only
+         * when no live session can reopen it. Split out so the snapshot callback
+         * stays a thin state-machine wrapper and the rule is unit-testable.
+         */
+        internal fun shouldStopService(
+            previous: ConnectionPhase?,
+            snapshot: ConnectionSnapshot,
+            hasSession: Boolean,
+        ): Boolean = shouldStopOnError(previous, snapshot) && !hasSession
     }
 }

@@ -13,24 +13,34 @@ import dev.caraalink.diagnostics.TransportKind
  *
  * The gate must not be credited by a cable session replacing a streaming
  * wireless one that briefly retains STREAMING (~0 ms), so it is armed only
- * when the attempt starts from a non-STREAMING snapshot. It is written from
- * snapshot listeners on arbitrary caller threads.
+ * when the attempt starts from a non-STREAMING snapshot -- and only for real
+ * USB attempts (recordAttempt = true), not diagnostics-only starts
+ * (sniffer / ADB probe). It is written from snapshot listeners on arbitrary
+ * caller threads.
  *
  * The pure transition decision lives in [ConnectionSnapshotProcessor]; this
- * class only owns the flag and the [ConnectionMetrics] writes.
+ * class only owns the flag and the [ConnectionMetrics] writes. The metric
+ * calls are injected as lambdas so the class is JVM-testable without
+ * Robolectric.
  */
 internal class UsbMetrics(
     private val context: Context,
     private val processor: ConnectionSnapshotProcessor = ConnectionSnapshotProcessor(),
+    private val onAttemptStarted: () -> Unit = {
+        ConnectionMetrics.recordAttemptStarted(context, TransportKind.USB, viaStandby = false)
+    },
+    private val onStreaming: () -> Unit = { ConnectionMetrics.recordStreaming(context) },
+    private val onRetryAttempt: () -> Unit = { ConnectionMetrics.recordRetryAttempt(context) },
+    private val onAttemptEnded: () -> Unit = { ConnectionMetrics.recordAttemptEnded(context) },
 ) {
     @Volatile
     private var armed = false
 
     /** Starts a USB attempt; [recordAttempt] is false for diagnostics-only starts. */
     fun beginAttempt(snapshot: ConnectionSnapshot, recordAttempt: Boolean) {
-        armed = snapshot.phase != ConnectionPhase.STREAMING
         if (recordAttempt) {
-            ConnectionMetrics.recordAttemptStarted(context, TransportKind.USB, viaStandby = false)
+            armed = snapshot.phase != ConnectionPhase.STREAMING
+            onAttemptStarted()
         }
     }
 
@@ -46,14 +56,14 @@ internal class UsbMetrics(
     }
 
     fun recordStreaming() {
-        ConnectionMetrics.recordStreaming(context)
+        onStreaming()
     }
 
     fun recordRetryAttempt() {
-        ConnectionMetrics.recordRetryAttempt(context)
+        onRetryAttempt()
     }
 
     fun recordAttemptEnded() {
-        ConnectionMetrics.recordAttemptEnded(context)
+        onAttemptEnded()
     }
 }

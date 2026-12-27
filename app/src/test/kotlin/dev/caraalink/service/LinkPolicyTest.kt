@@ -14,17 +14,17 @@ class LinkPolicyTest {
 
     @Test
     fun stopsOnlyOnTheChangeIntoError() {
-        assertTrue(UsbLinkForegroundService.shouldStopOnError(ConnectionPhase.STREAMING, error))
+        assertTrue(UsbAccessoryStarter.shouldStopOnError(ConnectionPhase.STREAMING, error))
         // A leftover ERROR must not stop a new cable session's first update.
-        assertFalse(UsbLinkForegroundService.shouldStopOnError(ConnectionPhase.ERROR, error.copy(link = CarLink.CABLE)))
+        assertFalse(UsbAccessoryStarter.shouldStopOnError(ConnectionPhase.ERROR, error.copy(link = CarLink.CABLE)))
         assertFalse(
-            UsbLinkForegroundService.shouldStopOnError(
+            UsbAccessoryStarter.shouldStopOnError(
                 ConnectionPhase.STREAMING,
                 error.copy(link = CarLink.WIRELESS),
             ),
         )
         assertFalse(
-            UsbLinkForegroundService.shouldStopOnError(
+            UsbAccessoryStarter.shouldStopOnError(
                 ConnectionPhase.ATTACHED,
                 ConnectionSnapshot(phase = ConnectionPhase.STREAMING),
             ),
@@ -34,14 +34,14 @@ class LinkPolicyTest {
     @Test
     fun stopsServiceOnlyOnNewErrorWithoutSession() {
         assertTrue(
-            UsbLinkForegroundService.shouldStopService(
+            UsbAccessoryStarter.shouldStopService(
                 ConnectionPhase.STREAMING,
                 error,
                 hasSession = false,
             ),
         )
         assertFalse(
-            UsbLinkForegroundService.shouldStopService(
+            UsbAccessoryStarter.shouldStopService(
                 ConnectionPhase.STREAMING,
                 error,
                 hasSession = true,
@@ -49,14 +49,14 @@ class LinkPolicyTest {
         )
         // Leftover ERROR must not stop a new cable session's first update.
         assertFalse(
-            UsbLinkForegroundService.shouldStopService(
+            UsbAccessoryStarter.shouldStopService(
                 ConnectionPhase.ERROR,
                 error.copy(link = CarLink.CABLE),
                 hasSession = false,
             ),
         )
         assertFalse(
-            UsbLinkForegroundService.shouldStopService(
+            UsbAccessoryStarter.shouldStopService(
                 ConnectionPhase.STREAMING,
                 error.copy(link = CarLink.WIRELESS),
                 hasSession = false,
