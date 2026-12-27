@@ -1,9 +1,9 @@
 package dev.caraalink.video
 
 import android.media.MediaCodec
-import android.os.Build
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread

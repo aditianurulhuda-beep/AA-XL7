@@ -78,6 +78,7 @@ class AaMicCapture(
         if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
         ) {
+            running.set(false)
             return null
         }
         val minBuf = AudioRecord.getMinBufferSize(
