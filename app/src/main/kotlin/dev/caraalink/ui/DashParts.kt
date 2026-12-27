@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -96,11 +97,15 @@ fun Byline(modifier: Modifier = Modifier) {
  *  on the right. Both right-side groups share the same Row so they stay
  *  perfectly aligned vertically. */
 @Composable
+@Suppress("LongParameterList")
 fun DashTopBar(
     activePage: PrimaryPage,
     modes: TopBarModes,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
+    connectDisconnectOnClick: (() -> Unit)? = null,
+    connectDisconnectCd: Int? = null,
+    connectDisconnectTags: List<String> = emptyList(),
 ) {
     val qiblaEnabled = modes.qiblaEnabled
     val mirrorEnabled = modes.mirrorEnabled
@@ -119,15 +124,32 @@ fun DashTopBar(
             }
         }
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            PrimaryModeSwitcher(
-                activePage = activePage,
-                qiblaEnabled = qiblaEnabled,
-                mirrorEnabled = mirrorEnabled,
-                onSelectPage = onSelectPage,
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                PrimaryModeSwitcher(
+                    activePage = activePage,
+                    qiblaEnabled = qiblaEnabled,
+                    mirrorEnabled = mirrorEnabled,
+                    onSelectPage = onSelectPage,
+                )
+                if (connectDisconnectOnClick != null && connectDisconnectCd != null) {
+                    OutlinedIconButtonWithTags(
+                        tags = connectDisconnectTags,
+                        onClick = connectDisconnectOnClick,
+                        modifier = Modifier.padding(top = 4.dp),
+                        border = BorderStroke(1.dp, Dash.teal),
+                        shape = CircleShape,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_start_stop),
+                            contentDescription = stringResource(connectDisconnectCd),
+                            tint = Dash.teal,
+                        )
+                    }
+                }
+            }
             OutlinedIconButton(
                 onClick = onOpenSettings,
                 modifier = Modifier.testTag(UiTags.HOME_SETTINGS),
