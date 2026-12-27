@@ -16,6 +16,8 @@ permissions:
 
 Lakukan review dan perbaikan dalam satu sesi agar konteks temuan tidak hilang.
 
+Gunakan agent ini untuk review pre-push lokal. Untuk temuan remote reviewer, gunakan `rr-fixer`.
+
 ## Environment
 
 JDK 17 dan Android SDK sudah terpasang tetapi belum diekspor di shell. Set setiap sesi:

@@ -23,7 +23,6 @@ Meskipun shell diizinkan untuk perintah baca (`git diff`, `git fetch`, `ls`, `gr
 - menulis atau mengubah file source, asset, atau changelog (redirect `>`, `tee`, editor, dll.);
 - menjalankan build/Gradle.
 
-Jaminan read-only berasal dari pembatasan ini, bukan hanya dari prompt.
 
 ## Environment
 
