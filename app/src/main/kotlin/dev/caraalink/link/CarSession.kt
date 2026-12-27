@@ -1,5 +1,7 @@
 package dev.caraalink.link
 
+import dev.caraalink.link.qd.QdTransport
+
 import dev.caraalink.settings.VideoSettings
 
 import android.content.Context

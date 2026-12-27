@@ -1,4 +1,11 @@
-package dev.caraalink.link
+package dev.caraalink.link.qd
+
+import dev.caraalink.link.CaptureConfig
+import dev.caraalink.link.CarTransport
+import dev.caraalink.link.MirrorHost
+import dev.caraalink.link.MirrorStream
+import dev.caraalink.link.Queued
+import dev.caraalink.link.TransportEnd
 
 import android.os.Build
 import android.os.Process

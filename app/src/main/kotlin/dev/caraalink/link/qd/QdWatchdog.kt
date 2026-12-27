@@ -1,4 +1,4 @@
-package dev.caraalink.link
+package dev.caraalink.link.qd
 
 /** Pure session-health rules for [QdTransport]: when to end a session the car stopped serving. */
 internal object QdWatchdog {

@@ -1,6 +1,8 @@
-package dev.caraalink.link
+package dev.caraalink.link.qd
 
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.link.CaptureConfig
+import dev.caraalink.link.FakeMirrorHost
 import dev.caraalink.usb.UsbAccessoryConnection
 import java.nio.ByteBuffer
 import org.junit.Assert.assertArrayEquals

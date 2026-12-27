@@ -41,6 +41,13 @@ internal fun shouldReuseAaSession(explicit: Boolean, connectionActive: Boolean):
 /** Reconnects hand the loopback AA session over; fresh connects need a clean handshake. */
 internal fun shouldTearDownAa(reuseAaSession: Boolean): Boolean = !reuseAaSession
 
+/** A dropped session that never streamed needs a fresh scan, not an auto-reconnect. */
+internal fun shouldRescanOnDrop(streamed: Boolean): Boolean = !streamed
+
+/** A dropped, already-streaming session can auto-reconnect only on an IO failure with the network still up. */
+internal fun canAutoReconnect(end: TransportEnd, streamed: Boolean, lanReady: Boolean): Boolean =
+    streamed && end.isIoFailure && lanReady
+
 /**
  * Owns the wireless (Wi-Fi Direct + LAN/hotspot) session lifecycle:
  * discovery, hello handshake, search/connect timeouts, and reconnect
@@ -281,7 +288,7 @@ internal class WirelessSessionController(
             carHost = null
             connectingTo = null
             if (!host.isStopping && wirelessTarget != null) {
-                if (!wirelessStreamed) {
+                if (shouldRescanOnDrop(wirelessStreamed)) {
                     wirelessLink?.scan()
                 } else if (host.needsLocationForWireless() && !host.hasWirelessFineLocation()) {
                     notifyOpenToReconnect()
@@ -394,7 +401,7 @@ internal class WirelessSessionController(
             wirelessLog.log("wireless session ended: $reason")
             logDropContext(reason)
 
-            if (!wirelessStreamed) {
+            if (shouldRescanOnDrop(wirelessStreamed)) {
                 ConnectionMetrics.recordRetryAttempt(context)
                 startWirelessSession {
                     if (lanMode) {
@@ -408,7 +415,7 @@ internal class WirelessSessionController(
                 // Wi-Fi or the phone hotspot is still up. If the hotspot itself went down,
                 // scanning LAN will never find the car, so skip straight to FAILED and let
                 // the user turn the hotspot back on via the reconnect dialog.
-                val attempt = if (end.isIoFailure && NetworkSettings.isLanReady(context)) {
+                val attempt = if (canAutoReconnect(end, wirelessStreamed, NetworkSettings.isLanReady(context))) {
                     reconnectPolicy.nextAttempt()
                 } else {
                     null
