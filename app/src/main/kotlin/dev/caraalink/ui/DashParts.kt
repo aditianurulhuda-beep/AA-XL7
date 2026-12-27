@@ -124,30 +124,27 @@ fun DashTopBar(
             }
         }
         Row(
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                PrimaryModeSwitcher(
-                    activePage = activePage,
-                    qiblaEnabled = qiblaEnabled,
-                    mirrorEnabled = mirrorEnabled,
-                    onSelectPage = onSelectPage,
-                )
-                if (connectDisconnectOnClick != null && connectDisconnectCd != null) {
-                    OutlinedIconButtonWithTags(
-                        tags = connectDisconnectTags,
-                        onClick = connectDisconnectOnClick,
-                        modifier = Modifier.padding(top = 4.dp),
-                        border = BorderStroke(1.dp, Dash.teal),
-                        shape = CircleShape,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_start_stop),
-                            contentDescription = stringResource(connectDisconnectCd),
-                            tint = Dash.teal,
-                        )
-                    }
+            PrimaryModeSwitcher(
+                activePage = activePage,
+                qiblaEnabled = qiblaEnabled,
+                mirrorEnabled = mirrorEnabled,
+                onSelectPage = onSelectPage,
+            )
+            if (connectDisconnectOnClick != null && connectDisconnectCd != null) {
+                OutlinedIconButtonWithTags(
+                    tags = connectDisconnectTags,
+                    onClick = connectDisconnectOnClick,
+                    border = BorderStroke(1.dp, Dash.teal),
+                    shape = CircleShape,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_start_stop),
+                        contentDescription = stringResource(connectDisconnectCd),
+                        tint = Dash.teal,
+                    )
                 }
             }
             OutlinedIconButton(
