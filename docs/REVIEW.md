@@ -54,10 +54,9 @@ yang membaca finding, memperbaikinya di branch yang sama, lalu push ulang.
 - Lingkup `build-verifier`: build, test, detekt, serta penamaan/tanda tangan
   APK. Review kode bukan tugasnya.
 
-## Review lokal (pre-push)
+## Perbaikan temuan remote reviewer
 
-Sebelum push, jalankan review lokal sebagai tahap awal:
-- `scripts/pr-review.sh` — temukan temuan (read-only).
+Setelah remote reviewer posting finding pada PR, perbaiki dengan:
 - `scripts/rr-fix.sh <pr-or-review-link>` — perbaiki temuan remote reviewer.
 
-Setelah itu, remote reviewer GitHub tetap mereview PR. Alur: review lokal → perbaikan → remote review di PR.
+Setelah itu, remote reviewer GitHub tetap mereview PR. Alur: remote review → perbaikan → remote review di PR.

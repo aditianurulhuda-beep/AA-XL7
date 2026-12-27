@@ -16,7 +16,7 @@ permissions:
 
 Perbaiki temuan remote reviewer dari link yang diberikan. Jangan push dan jangan merge.
 
-Gunakan agent ini untuk temuan remote reviewer (link PR/review). Untuk review pre-push lokal, gunakan `pr-review`.
+Gunakan agent ini untuk temuan remote reviewer (link PR/review). Untuk review pre-push lokal, gunakan subagent `.opencode/agents/pr-reviewer.md`.
 
 ## Environment
 
