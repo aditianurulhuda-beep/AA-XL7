@@ -1,4 +1,4 @@
-package dev.caraalink.link
+package dev.caraalink.link.qd
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

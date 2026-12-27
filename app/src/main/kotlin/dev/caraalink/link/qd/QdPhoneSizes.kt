@@ -1,4 +1,4 @@
-package dev.caraalink.link
+package dev.caraalink.link.qd
 
 /** Long/short side of the phone and the car-shaped mirror area that fits in them. */
 internal data class QdPhoneSizes(

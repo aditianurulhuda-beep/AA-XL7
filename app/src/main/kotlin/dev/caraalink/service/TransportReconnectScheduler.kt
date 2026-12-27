@@ -3,7 +3,7 @@ package dev.caraalink.service
 import android.hardware.usb.UsbAccessory
 import android.os.Handler
 import android.util.Log
-import dev.caraalink.link.QdTransport
+import dev.caraalink.link.qd.QdTransport
 
 /**
  * Retries a cable session after a transport read/write failure.

@@ -93,6 +93,21 @@ class AaSessionProbe(
         /** True when no handshake has succeeded within [limitMs]; pure so it can be unit tested. */
         internal fun handshakeTimedOut(elapsedMs: Long, limitMs: Long): Boolean = elapsedMs >= limitMs
 
+        /** What the retry loop should do after a failed attempt. Pure so it can be unit tested. */
+        internal enum class RetryAction { RESET_AND_CONTINUE, GIVE_UP, SLEEP, STOP }
+
+        internal fun retryActionAfterAttempt(
+            running: Boolean,
+            everEstablished: Boolean,
+            elapsedMs: Long,
+            giveUpAfterMs: Long,
+        ): RetryAction = when {
+            !running -> RetryAction.STOP
+            everEstablished -> RetryAction.RESET_AND_CONTINUE
+            handshakeTimedOut(elapsedMs, giveUpAfterMs) -> RetryAction.GIVE_UP
+            else -> RetryAction.SLEEP
+        }
+
         @Volatile
         @SuppressLint("StaticFieldLeak") // holds an application context; cleared on teardown
         var active: AaSessionProbe? = null
@@ -487,16 +502,22 @@ class AaSessionProbe(
             )
             attemptOnce()
             if (running.get()) {
-                if (everEstablished) {
-                    attempt = 0
-                } else if (handshakeTimedOut(System.currentTimeMillis() - startedAt, config.giveUpAfterMs)) {
-                    logger.log(
-                        "no handshake after ${config.giveUpAfterMs}ms -- giving up " +
-                            "(attempt $attempt/${config.maxAttempts})",
-                    )
-                    shouldStop = true
-                } else {
-                    shouldStop = !sleepBetweenAttempts()
+                when (AaSessionProbe.retryActionAfterAttempt(
+                    running = true,
+                    everEstablished = everEstablished,
+                    elapsedMs = System.currentTimeMillis() - startedAt,
+                    giveUpAfterMs = config.giveUpAfterMs,
+                )) {
+                    Companion.RetryAction.RESET_AND_CONTINUE -> attempt = 0
+                    Companion.RetryAction.GIVE_UP -> {
+                        logger.log(
+                            "no handshake after ${config.giveUpAfterMs}ms -- giving up " +
+                                "(attempt $attempt/${config.maxAttempts})",
+                        )
+                        shouldStop = true
+                    }
+                    Companion.RetryAction.SLEEP -> shouldStop = !sleepBetweenAttempts()
+                    Companion.RetryAction.STOP -> shouldStop = true
                 }
             } else {
                 shouldStop = true

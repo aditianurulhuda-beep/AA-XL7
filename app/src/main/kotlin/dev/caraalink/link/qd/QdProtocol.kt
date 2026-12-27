@@ -1,4 +1,4 @@
-package dev.caraalink.link
+package dev.caraalink.link.qd
 
 import java.nio.ByteBuffer
 
