@@ -2,8 +2,8 @@ package dev.caraalink.aa
 
 import dev.caraalink.settings.AudioSettings
 
-import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
@@ -72,8 +72,14 @@ class AaMicCapture(
     private var thread: Thread? = null
     private var record: AudioRecord? = null
 
-    @SuppressLint("MissingPermission") // caller (start) is responsible for RECORD_AUDIO having been granted
     private fun createRecorder(): AudioRecord? {
+        // RECORD_AUDIO must be granted before constructing/starting the recorder;
+        // start() treats a null here as "not granted" and stays idle.
+        if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return null
+        }
         val minBuf = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
@@ -102,7 +108,6 @@ class AaMicCapture(
         }
     }
 
-    @SuppressLint("MissingPermission") // caller is responsible for RECORD_AUDIO having been granted
     @Suppress("DEPRECATION")
     fun start() {
         if (!running.compareAndSet(false, true)) return

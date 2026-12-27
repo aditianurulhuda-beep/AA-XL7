@@ -1,7 +1,7 @@
 package dev.caraalink.video
 
-import android.annotation.SuppressLint
 import android.media.MediaCodec
+import android.os.Build
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.os.Bundle
@@ -48,7 +48,6 @@ class CarVideoEncoder(
         }
     }
 
-    @SuppressLint("InlinedApi")
     fun start() {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
@@ -67,7 +66,10 @@ class CarVideoEncoder(
                 MediaCodecInfo.CodecProfileLevel.AVCLevel31
             }
             setInteger(MediaFormat.KEY_LEVEL, level)
-            setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            // KEY_LOW_LATENCY only exists from API 30; guard so minSdk 29 devices don't hit an inlined/new API.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            }
             // No KEY_PRIORITY / KEY_OPERATING_RATE / QTI low-latency: 1.2.0 added them and two users' encoders
             // then never output a frame, so the car hung on initializing. 1.1.1 ran without them.
         }

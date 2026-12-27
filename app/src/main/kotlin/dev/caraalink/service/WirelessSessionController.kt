@@ -312,14 +312,18 @@ internal class WirelessSessionController(
 
     /** Discovery helper (delegated). */
     private val discovery = WirelessDiscovery(
-        context,
-        wirelessLog,
-        { lanLink },
-        { lanLink = it },
-        { wirelessLink },
-        { wirelessLink = it },
-        { lanListener },
-        { wirelessListener },
+        LanDeps(
+            context,
+            wirelessLog,
+            { lanLink },
+            { lanLink = it },
+            { lanListener },
+        ),
+        WirelessDeps(
+            { wirelessLink },
+            { wirelessLink = it },
+            { wirelessListener },
+        ),
     )
 
     /** A car address is now known; say hello and wait for it to connect back to the mirror ports. */

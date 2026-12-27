@@ -1,12 +1,10 @@
 package dev.caraalink.settings
 
-import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
-import androidx.core.content.ContextCompat
 
 private const val TAG = "CarBluetoothSettings"
 
@@ -49,16 +47,17 @@ object CarBluetoothSettings {
      * Returns empty list if Bluetooth is off or [BLUETOOTH_CONNECT] is not granted.
      * Below API 31 the permission is treated as granted (legacy BLUETOOTH covers reads).
      */
-    // hasBluetoothConnect() guards BLUETOOTH_CONNECT / legacy BLUETOOTH below API 31.
-    @SuppressLint("MissingPermission")
     fun pairedDevices(context: Context): List<PairedDevice> {
-        val hasPermission = hasBluetoothConnect(context)
-        val adapter = if (hasPermission) {
-            context.getSystemService(BluetoothManager::class.java)?.adapter
-        } else {
-            null
+        // Explicit check right here so lint sees it; pre-31 the legacy BLUETOOTH
+        // permission covers bondedDevices reads, so it is treated as granted.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return emptyList()
         }
-        return if (!hasPermission || adapter == null || !adapter.isEnabled) {
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+        return if (adapter == null || !adapter.isEnabled) {
             emptyList()
         } else {
             runCatching {
@@ -76,17 +75,6 @@ object CarBluetoothSettings {
             }.getOrDefault(emptyList())
         }
     }
-
-    /** True when BLUETOOTH_CONNECT can be checked/granted (API 31+). Below API 31 it is treated as granted. */
-    private fun hasBluetoothConnect(context: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.BLUETOOTH_CONNECT,
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
 
     /** Remember a paired Bluetooth device as the car's head unit. */
     fun rememberCarBluetoothDevice(context: Context, device: PairedDevice) {
