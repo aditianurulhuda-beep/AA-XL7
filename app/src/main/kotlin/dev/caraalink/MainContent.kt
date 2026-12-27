@@ -24,10 +24,10 @@ import dev.caraalink.ui.BackContext
 import dev.caraalink.ui.KeepScreenOnEffect
 import dev.caraalink.ui.MainNavigation
 import dev.caraalink.ui.MainNavigationArgs
-import dev.caraalink.ui.MockLinkSessionHolder
 import dev.caraalink.ui.displayHomeState
-import dev.caraalink.ui.isCarConnected
 import dev.caraalink.ui.homeState
+import dev.caraalink.ui.isCarConnected
+import dev.caraalink.ui.MockLinkSessionHolder
 import dev.caraalink.ui.rememberConnection
 import dev.caraalink.ui.rememberServerRunning
 import dev.caraalink.ui.rememberStartConnect
@@ -117,6 +117,7 @@ internal fun MainContent(activity: MainActivity, firstScreen: Screen) {
                 connectCommandRequested = activity.connectCommandRequested.value,
                 connectCommandRequestedAtMs = activity.connectCommandRequestedAtMs.longValue,
                 onConnectConsumed = { activity.connectCommandRequested.value = false },
+                serverRunningState = serverRunningState,
                 onLanguageChanged = { lang ->
                     LanguageSettings.setAppLanguage(activity, lang)
                     activity.recreate()

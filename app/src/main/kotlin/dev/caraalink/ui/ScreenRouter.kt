@@ -57,6 +57,7 @@ internal data class MainNavigationArgs(
     val connectCommandRequested: Boolean,
     val connectCommandRequestedAtMs: Long,
     val onConnectConsumed: () -> Unit,
+    val serverRunningState: Boolean? = null,
 )
 
 private fun primaryScreen(page: PrimaryPage): Screen = when (page) {
@@ -115,6 +116,7 @@ internal fun MainNavigation(args: MainNavigationArgs) {
                     atMs = args.connectCommandRequestedAtMs,
                 ),
                 onConnectConsumed = args.onConnectConsumed,
+                serverRunningState = args.serverRunningState,
             ),
         )
         Screen.HOME_CONNECTED -> HomeConnectedPage(

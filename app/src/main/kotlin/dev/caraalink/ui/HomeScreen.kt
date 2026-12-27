@@ -34,7 +34,7 @@ fun HomeScreen(
     val connectRequested = connectCommand.requested
     val connectRequestedAtMs = connectCommand.atMs
     val env = linkEnvironment()
-    val serverRunningState = rememberServerRunning()
+    val serverRunningState = args.serverRunningState ?: rememberServerRunning()
     val serverRunning: Boolean = serverRunningState == true
     val connection = rememberConnection()
     val carConnected = connection.phase.isCarConnected()
