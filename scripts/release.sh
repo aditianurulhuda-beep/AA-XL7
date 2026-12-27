@@ -24,8 +24,10 @@ if ! git fetch origin main >/dev/null 2>&1; then
   echo "Could not fetch origin/main. Check network and try again." >&2
   exit 1
 fi
-if [ "$(git rev-parse main)" != "$(git rev-parse origin/main)" ]; then
-  echo "Local main is out of sync with origin/main. Run: git fetch origin main && git merge --ff-only origin/main" >&2
+# Local main may be ahead of origin/main (e.g. a just-committed release-prep fix);
+# release.sh pushes main anyway. Only block if local is BEHIND origin/main.
+if ! git merge-base --is-ancestor origin/main main 2>/dev/null; then
+  echo "Local main is behind origin/main. Run: git pull --ff-only origin main" >&2
   exit 1
 fi
 if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then echo "Tag v$VERSION already exists."; exit 1; fi
