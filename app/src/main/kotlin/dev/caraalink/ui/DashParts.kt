@@ -105,7 +105,7 @@ fun DashTopBar(
     onSelectPage: (PrimaryPage) -> Unit,
     connectDisconnectOnClick: (() -> Unit)? = null,
     connectDisconnectContentDescription: Int? = null,
-    connectDisconnectTag: String = "",
+    connectDisconnectTag: String? = null,
 ) {
     val qiblaEnabled = modes.qiblaEnabled
     val mirrorEnabled = modes.mirrorEnabled
@@ -130,7 +130,7 @@ fun DashTopBar(
             if (connectDisconnectOnClick != null && connectDisconnectContentDescription != null) {
                 OutlinedIconButton(
                     onClick = connectDisconnectOnClick,
-                    modifier = if (connectDisconnectTag.isNotEmpty()) {
+                    modifier = if (connectDisconnectTag != null) {
                         Modifier.testTag(connectDisconnectTag)
                     } else {
                         Modifier

@@ -17,7 +17,7 @@ data class PrimaryPageTopBar(
     val onSelectPage: (PrimaryPage) -> Unit = {},
     val connectDisconnectOnClick: (() -> Unit)? = null,
     val connectDisconnectContentDescription: Int? = null,
-    val connectDisconnectTag: String = "",
+    val connectDisconnectTag: String? = null,
 )
 
 /** Grouped callbacks for [SettingsScreen]. */

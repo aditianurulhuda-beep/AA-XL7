@@ -120,7 +120,7 @@ fun HeadUnitDisplayScreen(
             },
             connectDisconnectOnClick = if (isLandscape) connectDisconnectOnClick else null,
             connectDisconnectContentDescription = if (isLandscape) connectDisconnectContentDescription else null,
-            connectDisconnectTag = if (isLandscape) UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT else "",
+            connectDisconnectTag = if (isLandscape) UiTags.HEAD_UNIT_DISPLAY_CONNECT_DISCONNECT else null,
         ),
     ) {
         Column(
