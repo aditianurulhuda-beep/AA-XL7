@@ -39,6 +39,7 @@ import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.Screen
 import dev.caraalink.ui.isRepeatedAttach
 import dev.caraalink.ui.permissionsGranted
+import androidx.core.content.IntentCompat
 import dev.caraalink.ui.theme.isDarkTheme
 import dev.caraalink.update.UpdateChecker
 import dev.aditixl7.R
@@ -197,8 +198,11 @@ class MainActivity : AppCompatActivity() {
         if (intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED) {
             val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
             if (!isRepeatedAttach(recreated || fromRecents, ConnectionStateHolder.snapshot)) {
-                @Suppress("DEPRECATION")
-                val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY)
+                val accessory = IntentCompat.getParcelableExtra(
+                    intent,
+                    UsbManager.EXTRA_ACCESSORY,
+                    UsbAccessory::class.java,
+                )
                 if (accessory != null) {
                     Log.i(TAG, "maybeAutoStartOnAttach: launched via attach intent, starting car session")
                     val serviceIntent = Intent(this, UsbLinkForegroundService::class.java)

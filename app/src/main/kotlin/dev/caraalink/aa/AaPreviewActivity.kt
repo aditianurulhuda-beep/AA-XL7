@@ -1,6 +1,5 @@
 package dev.caraalink.aa
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
@@ -23,7 +22,6 @@ class AaPreviewActivity : Activity() {
         showAaSession()
     }
 
-    @SuppressLint("ClickableViewAccessibility")
     private fun showAaSession() {
         // Must match what AaSessionProbe actually negotiates with the phone
         // (also configFromSettings) -- a decoder configured for a different

@@ -485,7 +485,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host, UsbA
          * [withMic] and on API ≥ 30 (the type does not exist below, and
          * passing it throws).
          */
-        @SuppressLint("InlinedApi")
         internal fun foregroundTypes(
             wireless: Boolean,
             sdkInt: Int,

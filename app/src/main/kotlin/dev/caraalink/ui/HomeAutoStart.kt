@@ -1,10 +1,10 @@
 package dev.caraalink.ui
 
-import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.core.content.IntentCompat
 import android.content.Intent
 import android.content.IntentFilter
@@ -62,8 +62,6 @@ internal fun AutoStartOnCarBluetoothEffect(
             onDispose { }
         } else {
             val receiver = object : BroadcastReceiver() {
-                // Diagnostic reads use runCatching; gate checks permission below.
-                @SuppressLint("MissingPermission")
                 override fun onReceive(ctx: Context, intent: Intent?) {
                     val action = intent?.action
                     val device = intent?.let {
@@ -105,8 +103,26 @@ internal fun AutoStartOnCarBluetoothEffect(
                     val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
                     val savedName = CarBluetoothSettings.carBluetoothName(ctx)
                     val hasBtConnect = hasBluetoothConnect(ctx)
-                    val deviceAddress = if (hasBtConnect) device.address else null
-                    val deviceName = if (hasBtConnect) device.name else null
+                    val deviceAddress = if (hasBtConnect) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                            ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            null
+                        } else {
+                            device.address
+                        }
+                    } else null
+                    val deviceName = if (hasBtConnect) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                            ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            null
+                        } else {
+                            device.name
+                        }
+                    } else null
                     val addressMatches =
                         !savedAddress.isNullOrEmpty() && savedAddress == deviceAddress
                     val nameMatches = !savedName.isNullOrEmpty() && savedName == deviceName

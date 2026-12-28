@@ -1,8 +1,10 @@
 package dev.caraalink.sensor
 
 import android.content.Context
+import android.hardware.display.DisplayManager
 import android.hardware.SensorManager
 import android.os.Build
+import android.view.Display
 import android.view.Surface
 import android.view.WindowManager
 
@@ -10,13 +12,12 @@ import android.view.WindowManager
  * Rotasi layar saat ini relatif terhadap orientasi natural perangkat.
  * [Context.getDisplay] butuh API 30; di API 29 pakai WindowManager (deprecated).
  */
-@Suppress("DEPRECATION")
 internal fun displayRotation(context: Context): Int {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         return context.display?.rotation ?: Surface.ROTATION_0
     }
-    val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    return windowManager.defaultDisplay.rotation
+    val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+    return displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
 }
 
 /**
