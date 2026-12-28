@@ -49,6 +49,18 @@ class QdBinHandler(
         transport.host.onTouch(ev, x, y)
     }
 
+    fun sendVersionReply(b: ByteArray) {
+        val sizes = transport.phoneSizes()
+        transport.send(
+            QdBin.reply(b, QdTransport.REPLY_KEEP).putInt(QdTransport.OFF_REPLY_SDK, android.os.Build.VERSION.SDK_INT)
+                .putInt(QdTransport.OFF_REPLY_PHONE_LONG, sizes.long).putInt(QdTransport.OFF_REPLY_PHONE_SHORT, sizes.short)
+                .putInt(QdTransport.OFF_REPLY_MIRROR_W, sizes.mirrorWidth).putInt(QdTransport.OFF_REPLY_MIRROR_H, sizes.mirrorHeight)
+                .array(),
+        )
+        transport.send(QdBin.upgrade())
+        transport.logger.log("QD TX: Version reply + Upgrade")
+    }
+
     fun handleBinCmd(b: ByteArray, cmd: Int, value: Int) {
         if (cmd == QdBin.CMD_HEARTBEAT) {
             if (transport.binHeartbeats++ < 2) transport.logger.log("QD RX !BIN heartbeat value=$value")

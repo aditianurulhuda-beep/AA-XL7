@@ -333,7 +333,7 @@ class QdTransport(
                     carW = evenInt(maxOf(w, h))
                     carH = evenInt(minOf(w, h))
                 }
-                sendVersionReply(b)
+                binHandler.sendVersionReply(b)
             }
             QdBin.CMD_CAPTURE_SUPPORT -> {
                 // QDLink says yes only once the user accepts the capture dialog, so never at once.
@@ -373,17 +373,6 @@ class QdTransport(
         host.onDataStreamOpen(video)
     }
 
-    internal fun sendVersionReply(b: ByteArray) {
-        val sizes = phoneSizes()
-        send(
-            QdBin.reply(b, REPLY_KEEP).putInt(OFF_REPLY_SDK, Build.VERSION.SDK_INT)
-                .putInt(OFF_REPLY_PHONE_LONG, sizes.long).putInt(OFF_REPLY_PHONE_SHORT, sizes.short)
-                .putInt(OFF_REPLY_MIRROR_W, sizes.mirrorWidth).putInt(OFF_REPLY_MIRROR_H, sizes.mirrorHeight)
-                .array(),
-        )
-        send(QdBin.upgrade())
-        logger.log("QD TX: Version reply + Upgrade")
-    }
 
 
 
