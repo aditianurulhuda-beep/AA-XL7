@@ -3,6 +3,7 @@ package dev.caraalink.ui
 import dev.caraalink.settings.NetworkSettings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
@@ -131,23 +133,57 @@ private fun rememberSearchElapsedSec(state: HomeState): Long {
 
 /** Running elapsed timer plus the staged instruction while searching/connecting. */
 @Composable
-private fun SearchHint(state: HomeState, elapsedSec: Long) {
-    if (state == HomeState.SEARCHING || state == HomeState.CONNECTING) {
-        val stageRes = searchStageRes(elapsedSec)
-        Spacer(Modifier.height(12.dp))
+private fun SearchHint(state: HomeState, elapsedSec: Long, reserve: Boolean = false) {
+    val searching = state == HomeState.SEARCHING || state == HomeState.CONNECTING
+    if (!searching && !reserve) return
+    val stageRes = if (searching) searchStageRes(elapsedSec) else R.string.home_search_car_hint
+    Spacer(Modifier.height(12.dp))
+    val elapsedText = if (searching) {
+        stringResource(R.string.home_search_elapsed, formatElapsed(elapsedSec))
+    } else {
+        "Searching\u2026 0:00"
+    }
+    Text(
+        elapsedText,
+        style = MaterialTheme.typography.bodyMedium,
+        color = Dash.text,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.alpha(if (searching) 1f else 0f),
+    )
+    Spacer(Modifier.height(4.dp))
+    // Reserve space for the tallest stage instruction even when not searching,
+    // so the ring above does not shift when the hint appears/disappears.
+    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+        // Reserve space for the tallest of all possible stage instructions.
         Text(
-            stringResource(R.string.home_search_elapsed, formatElapsed(elapsedSec)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Dash.text,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(stageRes),
+            stringResource(R.string.home_search_car_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = Dash.muted,
             textAlign = TextAlign.Center,
+            modifier = Modifier.alpha(0f),
         )
+        Text(
+            stringResource(R.string.home_search_stage_mid),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Dash.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.alpha(0f),
+        )
+        Text(
+            stringResource(R.string.home_search_stage_late),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Dash.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.alpha(0f),
+        )
+        if (searching) {
+            Text(
+                stringResource(stageRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Dash.muted,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -189,7 +225,7 @@ internal fun RingTitleBlock(
         Spacer(Modifier.height(6.dp))
         HomeHintText(hintRes)
     }
-    SearchHint(p.displayState, searchElapsedSec)
+    SearchHint(p.displayState, searchElapsedSec, reserve = !portrait)
     if (p.hotspotHint && !NetworkSettings.isLanReady(context)) {
         Spacer(Modifier.height(12.dp))
         Text(

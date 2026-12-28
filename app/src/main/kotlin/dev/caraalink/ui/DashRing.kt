@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -131,6 +132,9 @@ private fun StatusRingLabel(icon: Painter, label: String, labelColor: Color) {
             fontSize = 13.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 2.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            modifier = Modifier.heightIn(min = 32.dp),
         )
     }
 }
