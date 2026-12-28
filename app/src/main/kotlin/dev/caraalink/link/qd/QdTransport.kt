@@ -205,7 +205,7 @@ class QdTransport(
         return Pair(true, newSilent)
     }
 
-    internal fun onFrame(msgType: Int, payloadFormat: Int, payload: ByteArray) {
+    fun onFrame(msgType: Int, payloadFormat: Int, payload: ByteArray) {
         json = true
         when {
             payloadFormat == QdFrames.FORMAT_JSON -> {
@@ -277,7 +277,7 @@ class QdTransport(
     }
 
     /** An old-format car: Version, capture support, the capture request and PlayStatus lead to video. */
-    internal fun onBin(b: ByteArray, extra: ByteArray) = binHandler.onBin(b, extra)
+    fun onBin(b: ByteArray, extra: ByteArray) = binHandler.onBin(b, extra)
 
 
 
