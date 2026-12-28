@@ -1,6 +1,5 @@
 package dev.caraalink.aa
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -79,7 +78,6 @@ class AaTlsReceiver(
 
         /** The instance currently running, if any — lets the AA tile drive the same receiver. */
         @Volatile
-        @SuppressLint("StaticFieldLeak") // holds an application context; cleared on teardown
         var active: AaTlsReceiver? = null
             private set
     }

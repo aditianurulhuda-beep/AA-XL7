@@ -2,7 +2,6 @@ package dev.caraalink.video
 
 import dev.caraalink.settings.VideoSettings
 
-import android.annotation.SuppressLint
 import android.app.Presentation
 import android.content.Context
 import android.graphics.Color
@@ -55,7 +54,6 @@ class AaCarPresentation(
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")
     private var lastMoveAt = 0L
 
-    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // No showAboveKeyguard: private display, matching upstream. The keyguard is

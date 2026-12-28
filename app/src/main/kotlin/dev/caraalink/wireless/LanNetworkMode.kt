@@ -56,7 +56,6 @@ object LanNetworkModeDetector {
      * gateway can be determined simply never match a saved signature —
      * standby stays conservative there.
      */
-    @Suppress("DEPRECATION")
     private fun wifiGateway(context: Context): String? {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val fromDefaultRoute = runCatching {
@@ -64,13 +63,7 @@ object LanNetworkModeDetector {
             val gateway = props?.routes?.firstOrNull { it.isDefaultRoute }?.gateway
             (gateway as? Inet4Address)?.hostAddress
         }.getOrNull()
-        validGateway(fromDefaultRoute)?.let { return it }
-        val dhcpGateway = runCatching {
-            val gateway = context.getSystemService(android.net.wifi.WifiManager::class.java)
-                ?.dhcpInfo?.gateway
-            if (gateway == null || gateway == 0) null else WifiGateway.format(gateway)
-        }.getOrNull()
-        return validGateway(dhcpGateway)
+        return validGateway(fromDefaultRoute)
     }
 
     internal fun validGateway(ip: String?): String? =

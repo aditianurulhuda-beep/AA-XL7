@@ -108,9 +108,13 @@ fun HomeConnectedPage(
                     PrimaryPage.MIRROR -> primaryModeActions.onOpenMirror()
                 }
             },
-            connectDisconnectOnClick = if (isLandscape) connectDisconnectOnClick else null,
-            connectDisconnectContentDescription = if (isLandscape) connectDisconnectContentDescription else null,
-            connectDisconnectTag = if (isLandscape) UiTags.DASHBOARD_CONNECT_DISCONNECT else null,
+            connectDisconnect = if (isLandscape) {
+                ConnectDisconnectSlot(
+                    onClick = connectDisconnectOnClick,
+                    contentDescription = connectDisconnectContentDescription,
+                    tag = UiTags.DASHBOARD_CONNECT_DISCONNECT,
+                )
+            } else null,
         )
         HomeConnectedScreen(
             connection = connection,

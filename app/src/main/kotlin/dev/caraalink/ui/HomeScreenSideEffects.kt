@@ -2,7 +2,6 @@ package dev.caraalink.ui
 
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.wifi.WifiManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
@@ -14,7 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.caraalink.settings.NetworkSettings
 import dev.caraalink.settings.CarBluetoothSettings
-import dev.caraalink.wireless.WifiGateway
+import dev.caraalink.wireless.LanNetworkModeDetector
 
 
 @Composable
@@ -97,11 +96,8 @@ internal fun HomeScreenSideEffects(args: HomeScreenSideEffectsArgs) {
 
     LaunchedEffect(displayState) {
         if (displayState == HomeState.CONNECTED && MockLinkSessionHolder.state == null) {
-            val wm = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            @Suppress("DEPRECATION")
-            val g = wm?.dhcpInfo?.gateway ?: 0
-            if (g != 0) {
-                NetworkSettings.setLastConnectedGateway(context, WifiGateway.format(g))
+            LanNetworkModeDetector.gatewayAddress(context)?.let {
+                NetworkSettings.setLastConnectedGateway(context, it)
             }
         }
     }

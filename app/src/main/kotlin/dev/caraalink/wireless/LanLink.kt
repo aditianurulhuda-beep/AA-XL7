@@ -1,12 +1,10 @@
 package dev.caraalink.wireless
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
-import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -33,7 +31,6 @@ import dev.caraalink.diagnostics.closeQuietly
  * The first candidate is handed to the caller, which sends the actual hello
  * and waits for the car to connect back to the three mirror ports.
  */
-@SuppressLint("MissingPermission")
 class LanLink(
     private val context: Context,
     private val logger: DiagnosticLogger,
@@ -99,12 +96,10 @@ class LanLink(
             override fun onStopDiscoveryFailed(type: String, code: Int) = Unit
             override fun onServiceLost(s: NsdServiceInfo) = Unit
             override fun onServiceFound(s: NsdServiceInfo) {
-                @Suppress("DEPRECATION")
                 manager.resolveService(s, object : NsdManager.ResolveListener {
                     override fun onResolveFailed(s: NsdServiceInfo, code: Int) =
                         logger.log("LAN mDNS: resolve failed $code")
                     override fun onServiceResolved(s: NsdServiceInfo) {
-                        @Suppress("DEPRECATION")
                         val host = s.host?.hostAddress ?: return
                         logger.log("LAN mDNS: '${s.serviceName}' at $host:${s.port}")
                         if (!reported) {
@@ -166,7 +161,6 @@ class LanLink(
      * preferred over the active network: when the phone itself is the hotspot
      * the active network is cellular, but the car is on the wlan/ap address.
      */
-    @Suppress("DEPRECATION")
     private fun localAddress(): Inet4Address? {
         val fromWlan = firstUsableIpv4(networkInterfaceSnapshot(), listOf("wlan", "ap"))
         val fromLink = if (fromWlan != null) {
@@ -179,10 +173,7 @@ class LanLink(
                     ?.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
             }.getOrNull()
         }
-        return fromWlan ?: fromLink ?: runCatching {
-            val ip = context.getSystemService(WifiManager::class.java)?.connectionInfo?.ipAddress
-            ip?.let { fromInt(it) }
-        }.getOrNull()
+        return fromWlan ?: fromLink
     }
 
     /** True when the phone hosts the network, per the shared [LanNetworkModeDetector]. */
@@ -190,7 +181,6 @@ class LanLink(
         LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT
 
     /** Router / MiFi address, used as the subnet base. In hotspot mode the phone IS the gateway. */
-    @Suppress("DEPRECATION")
     private fun gateway(local: Inet4Address): Inet4Address? {
         val hotspot = isHotspot()
         val fromLink = if (hotspot) {
@@ -202,14 +192,7 @@ class LanLink(
                 props?.routes?.mapNotNull { it.gateway as? Inet4Address }?.firstOrNull()
             }.getOrNull()
         }
-        return when {
-            hotspot -> local
-            fromLink != null -> fromLink
-            else -> runCatching {
-                val gw = context.getSystemService(WifiManager::class.java)?.dhcpInfo?.gateway
-                gw?.let { fromInt(it) }
-            }.getOrNull()
-        }
+        return if (hotspot) local else fromLink
     }
 
     companion object {
@@ -230,11 +213,5 @@ class LanLink(
             }.filter { it !in skip }
         }
 
-        /** Android's Wi-Fi IP/gateway ints are little-endian (see [WifiGateway.format]). */
-        private fun fromInt(value: Int): Inet4Address? {
-            if (value == 0) return null
-            val bytes = WifiGateway.format(value).split('.').map { it.toInt().toByte() }.toByteArray()
-            return InetAddress.getByAddress(bytes) as? Inet4Address
-        }
     }
 }

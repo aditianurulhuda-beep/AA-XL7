@@ -1,6 +1,5 @@
 package dev.caraalink.aa
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Process
 import android.util.Log
@@ -109,7 +108,6 @@ class AaSessionProbe(
         }
 
         @Volatile
-        @SuppressLint("StaticFieldLeak") // holds an application context; cleared on teardown
         var active: AaSessionProbe? = null
             private set
 

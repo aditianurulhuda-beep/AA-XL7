@@ -62,7 +62,7 @@ internal fun AutoStartOnCarBluetoothEffect(
             onDispose { }
         } else {
             val receiver = object : BroadcastReceiver() {
-                // Diagnostic reads use runCatching; gate checks permission below.
+                // hasBluetoothConnect() is the permission gate; lint cannot resolve it.
                 @SuppressLint("MissingPermission")
                 override fun onReceive(ctx: Context, intent: Intent?) {
                     val action = intent?.action
@@ -105,8 +105,9 @@ internal fun AutoStartOnCarBluetoothEffect(
                     val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
                     val savedName = CarBluetoothSettings.carBluetoothName(ctx)
                     val hasBtConnect = hasBluetoothConnect(ctx)
-                    val deviceAddress = if (hasBtConnect) device.address else null
-                    val deviceName = if (hasBtConnect) device.name else null
+                    val canReadDevice = hasBtConnect
+                    val deviceAddress = if (canReadDevice) device.address else null
+                    val deviceName = if (canReadDevice) device.name else null
                     val addressMatches =
                         !savedAddress.isNullOrEmpty() && savedAddress == deviceAddress
                     val nameMatches = !savedName.isNullOrEmpty() && savedName == deviceName
