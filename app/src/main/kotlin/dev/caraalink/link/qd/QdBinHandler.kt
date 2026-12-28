@@ -7,6 +7,16 @@ package dev.caraalink.link.qd
 class QdBinHandler(
     private val transport: QdTransport,
 ) {
+    fun handleBinHu(b: ByteArray, extra: ByteArray, action: Int, type: Int, cmd: Int) {
+        if (action == 1) {
+            onHuMsg(extra.copyOf(minOf(maxOf(java.nio.ByteBuffer.wrap(b).getInt(QdTransport.OFF_LEN), 0), extra.size)))
+        } else if ((QdTransport.OFF_LEN until b.size).all { b[it].toInt() == 0 }) {
+            Unit
+        } else if (transport.binOther++ < QdTransport.BIN_OTHER_LOGGED) {
+            transport.logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, QdTransport.LOG_LIMIT_HEADER)
+        }
+    }
+
     fun onBin(b: ByteArray, extra: ByteArray) {
         if (!transport.bin) {
             if (transport.json) return transport.logger.logBytes("QD RX !BIN in a 5A5A session", b, QdTransport.LOG_LIMIT_MEDIUM)
@@ -29,7 +39,7 @@ class QdBinHandler(
             } else {
                 onScreenRequest(b)
             }
-            QdBin.TYPE_HU -> transport.handleBinHu(b, extra, action, type, cmd)
+            QdBin.TYPE_HU -> handleBinHu(b, extra, action, type, cmd)
             QdBin.TYPE_TOUCH -> onBinTouch(bb)
             else -> if (transport.binOther++ < QdTransport.BIN_OTHER_LOGGED) {
                 transport.logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, QdTransport.LOG_LIMIT_HEADER)

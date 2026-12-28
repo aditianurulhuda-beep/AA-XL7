@@ -279,15 +279,6 @@ class QdTransport(
     /** An old-format car: Version, capture support, the capture request and PlayStatus lead to video. */
     internal fun onBin(b: ByteArray, extra: ByteArray) = binHandler.onBin(b, extra)
 
-    internal fun handleBinHu(b: ByteArray, extra: ByteArray, action: Int, type: Int, cmd: Int) {
-        if (action == 1) {
-            binHandler.onHuMsg(extra.copyOf(minOf(maxOf(ByteBuffer.wrap(b).getInt(OFF_LEN), 0), extra.size)))
-        } else if ((OFF_LEN until b.size).all { b[it].toInt() == 0 }) {
-            Unit
-        } else if (binOther++ < BIN_OTHER_LOGGED) {
-            logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, LOG_LIMIT_HEADER)
-        }
-    }
 
 
 
