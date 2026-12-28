@@ -13,6 +13,7 @@ import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.security.cert.X509Certificate
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLEngineResult
@@ -374,6 +375,31 @@ class AaSessionProbe(
         thread.start()
     }
 
+    /** Graceful teardown of a probe's socket, worker and executors (runs on a worker thread). */
+    private fun teardownProbe(ch: AaTlsChannel?) {
+        if (ch != null) {
+            val sent = runCatching {
+                val reason = AaProtobuf.Writer().int(1, 1).build() // ShutdownReason.USER_SELECTION
+                ch.sendControlEncrypted(AaFraming.MSG_SHUTDOWN_REQUEST, reason)
+            }.onFailure { logger.log("graceful ShutdownRequest send failed (continuing teardown): $it") }.isSuccess
+            if (sent && !shutdownAcked.await(SHUTDOWN_ACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                logger.log("no SHUTDOWN_RESPONSE within ${SHUTDOWN_ACK_TIMEOUT_MS}ms -- closing anyway")
+            }
+            draining = false
+        }
+        socket?.closeQuietly()
+        socket = null
+        worker?.interrupt()
+        worker = null
+        // Each reconnect builds a brand-new AaSessionProbe (openAndroidAuto()),
+        // each with its own executors -- without this they'd leak one idle
+        // daemon thread pool per reconnect, which during the ~every-minute
+        // drop/reconnect cycle this session is still seeing adds up fast.
+        touchSender.shutdown()
+        mediaExecutor.shutdownNow()
+        audioExecutor.shutdownNow()
+    }
+
     fun stop() {
         val ch = activeChannel
         draining = ch != null
@@ -407,29 +433,7 @@ class AaSessionProbe(
         if (existing != null && existing.isAlive) {
             return
         }
-        val thread = Threads.newThread({
-            if (ch != null) {
-                val sent = runCatching {
-                    val reason = AaProtobuf.Writer().int(1, 1).build() // ShutdownReason.USER_SELECTION
-                    ch.sendControlEncrypted(AaFraming.MSG_SHUTDOWN_REQUEST, reason)
-                }.onFailure { logger.log("graceful ShutdownRequest send failed (continuing teardown): $it") }.isSuccess
-                if (sent && !shutdownAcked.await(SHUTDOWN_ACK_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                    logger.log("no SHUTDOWN_RESPONSE within ${SHUTDOWN_ACK_TIMEOUT_MS}ms -- closing anyway")
-                }
-                draining = false
-            }
-            socket?.closeQuietly()
-            socket = null
-            worker?.interrupt()
-            worker = null
-            // Each reconnect builds a brand-new AaSessionProbe (openAndroidAuto()),
-            // each with its own executors -- without this they'd leak one idle
-            // daemon thread pool per reconnect, which during the ~every-minute
-            // drop/reconnect cycle this session is still seeing adds up fast.
-            touchSender.shutdown()
-            mediaExecutor.shutdownNow()
-            audioExecutor.shutdownNow()
-        }, "AaSessionProbe-stop", daemon = true)
+        val thread = Threads.newThread({ teardownProbe(ch) }, "AaSessionProbe-stop", daemon = true)
         stopThread = thread
         inFlightStop = thread
         thread.start()
