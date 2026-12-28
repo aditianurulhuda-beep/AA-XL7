@@ -9,7 +9,6 @@ import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.PowerManager
 import dev.aditixl7.R
-import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
@@ -20,7 +19,6 @@ import dev.caraalink.diagnostics.TransportKind
 import dev.caraalink.link.CarSession
 import dev.caraalink.link.SocketTransport
 import dev.caraalink.link.TransportEnd
-import dev.caraalink.util.Threads
 import dev.caraalink.wireless.CarAddressCache
 import dev.caraalink.wireless.CarHello
 import dev.caraalink.wireless.CarMatch
@@ -100,6 +98,8 @@ internal class WirelessSessionController(
     private val reconnectPolicy = ReconnectPolicy(ReconnectKind.WIRELESS)
     /** Hello handshake helper (delegated). */
     private val hello = WirelessHello(handler, wirelessLog, { carHost }, ::onAttemptFailed)
+    /** AA probe teardown + session creation (delegated). */
+    private val sessionStarter = WirelessSessionStarter(handler, wirelessLog, host, { lanMode })
     private var wirelessTimeout: Runnable? = null
     private var wirelessReconnectRunnable: Runnable? = null
     /** Last known car address per network, so a DHCP move reconnects instead of re-searching. */
@@ -111,14 +111,6 @@ internal class WirelessSessionController(
      */
     private var networkWatcher: NetworkWatcher? = null
 
-    /**
-     * Dedicated background thread for the AA probe teardown wait. startWirelessSession()
-     * is reached from onStartCommand (main thread), so blocking up to 3s there stalls the
-     * UI; the wait runs here instead and posts the fresh session creation back to [handler].
-     */
-    private val teardownThread = Threads.startDaemonHandlerThread("WirelessAaTeardown")
-    private val teardownHandler = Handler(teardownThread.looper)
-    private var pendingStart: Runnable? = null
 
     /** True while the in-flight attempt was started by the standby watcher (for metrics). */
     var standbyTriggeredAttempt = false
@@ -210,56 +202,21 @@ internal class WirelessSessionController(
      * only a dead one is torn down and renegotiated.
      */
     private fun startWirelessSession(reuseAaSession: Boolean = false, onReady: () -> Unit) {
-        host.currentSession?.stop()
-        host.currentSession = null
-        // Cancel a still-pending start so rapid connect taps don't create two sessions.
-        pendingStart?.let { teardownHandler.removeCallbacks(it) }
-        // The wait runs on a background thread: startWirelessSession() is reached from
-        // onStartCommand on the main thread, where a 3s join would stall the UI.
-        val start = Runnable {
-            // Auto-start BT, QS tile, widget and a network move all reach this
-            // method. Whichever fires first, a still-connected AA session is
-            // handed over instead of being torn down and renegotiated.
-            val reuse = shouldReuseAaSession(reuseAaSession, AaSessionProbe.active?.isConnectionActive == true)
-            val stopped = if (shouldTearDownAa(reuse)) {
-                // Fresh handshake: a stale socket on port 5277 can leave the head unit
-                // thinking the old session is alive ("Already connected"/STUCK STARTING).
-                val tornDown = AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
-                wirelessLog.log(
-                    "AA probe teardown ${if (tornDown) "confirmed" else "timed out"} before fresh handshake",
-                )
-                tornDown
-            } else {
-                wirelessLog.log("AA probe kept for handover -- only the car link is rebuilt")
-                true
-            }
-            pendingStart = null
-            // Session creation touches CarSession's main-thread Handler, so post it back.
-            handler.post {
-                if (host.isStopping) return@post
-                if (!stopped) {
-                    // A timed-out teardown would connect over a stale socket and reproduce
-                    // the stuck-at-STARTING state. Fail fast with a clear error instead.
-                    wirelessLog.log("AA probe teardown timed out -- aborting wireless handshake")
-                    ConnectionStateHolder.update {
-                        it.copy(
-                            phase = ConnectionPhase.ERROR,
-                            lastError = "Android Auto session did not shut down in time",
-                        )
-                    }
-                    host.notifyRetryConnect(context.getString(R.string.notif_retry_failed))
-                    endWireless(WirelessPhase.FAILED)
-                    return@post
+        sessionStarter.start(
+            reuseAaSession = reuseAaSession,
+            onReady = onReady,
+            onTeardownTimeout = {
+                ConnectionStateHolder.update {
+                    it.copy(
+                        phase = ConnectionPhase.ERROR,
+                        lastError = "Android Auto session did not shut down in time",
+                    )
                 }
-                val s = host.createSession { reason, end -> onWirelessSessionEnded(reason, end) }
-                host.currentSession = s
-                s.startWireless(allowLan = lanMode)
-                // Scan/hello must only go out once the mirror ports are listening.
-                onReady()
-            }
-        }
-        pendingStart = start
-        teardownHandler.post(start)
+                host.notifyRetryConnect(context.getString(R.string.notif_retry_failed))
+                endWireless(WirelessPhase.FAILED)
+            },
+            onSessionEnded = { reason, end -> onWirelessSessionEnded(reason, end) },
+        )
     }
 
     private val wirelessListener = object : WirelessLink.Listener {
@@ -602,8 +559,7 @@ internal class WirelessSessionController(
         cancelWirelessTimeout()
         // Cancel any AA-teardown wait that hasn't produced a session yet; otherwise a
         // stop/tap could still create a session after teardown completes.
-        pendingStart?.let { teardownHandler.removeCallbacks(it) }
-        pendingStart = null
+        sessionStarter.cancelPending()
         stopNetworkWatcher()
         wirelessLink?.let {
             if (disconnect) it.disconnect()
@@ -673,8 +629,6 @@ internal class WirelessSessionController(
 
     private companion object {
         private const val CONNECT_TIMEOUT_MS = 30_000L
-        /** Teardown timeout for the AA probe before a fresh wireless handshake. */
-        private const val AA_PROBE_TEARDOWN_TIMEOUT_MS = 3_000L
 
         /** Terminal phases a standby-armed service survives (stays armed for the next trigger). */
         internal val STANDBY_SURVIVAL_PHASES = setOf(
