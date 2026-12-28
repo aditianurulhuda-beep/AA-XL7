@@ -349,7 +349,7 @@ class QdTransport(
                 Thread.sleep(CAPTURE_PAUSE_MS)
                 sendHu("phonereadynew")
             }
-            QdBin.CMD_PLAY_STATUS -> if (value == 1) handlePlayStatus()
+            QdBin.CMD_PLAY_STATUS -> if (value == 1) binHandler.handlePlayStatus()
             QdBin.CMD_KEY_FRAME -> host.onStartVideo()
             QdBin.CMD_LAND_MODE -> {
                 val reply = QdBin.reply(b, REPLY_KEEP_HEARTBEAT).putInt(OFF_REPLY_SDK, value)
@@ -359,19 +359,6 @@ class QdTransport(
         }
     }
 
-    internal fun handlePlayStatus() {
-        if (!configured) {
-            if (binScreen == null) lastCapture?.let { c ->
-                logger.log("QD: the car skipped its capture request, using its last one")
-                binHandler.useScreen(c.screen)
-                fps = c.fps
-                bitRate = c.bitRate
-                interval = c.interval
-            }
-            configure()
-        }
-        host.onDataStreamOpen(video)
-    }
 
 
 

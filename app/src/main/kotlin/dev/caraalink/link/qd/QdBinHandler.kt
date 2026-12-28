@@ -49,6 +49,20 @@ class QdBinHandler(
         transport.host.onTouch(ev, x, y)
     }
 
+    fun handlePlayStatus() {
+        if (!transport.configured) {
+            if (transport.binScreen == null) QdTransport.lastCapture?.let { c ->
+                transport.logger.log("QD: the car skipped its capture request, using its last one")
+                useScreen(c.screen)
+                transport.fps = c.fps
+                transport.bitRate = c.bitRate
+                transport.interval = c.interval
+            }
+            transport.configure()
+        }
+        transport.host.onDataStreamOpen(transport.video)
+    }
+
     fun sendVersionReply(b: ByteArray) {
         val sizes = transport.phoneSizes()
         transport.send(
