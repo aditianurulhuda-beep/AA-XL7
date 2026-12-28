@@ -44,8 +44,6 @@ class QdTransport(
     @Volatile internal var carInfo = false
     /** The car's first frame was 5A5A. */
     internal var json = false
-    private var appStatusResends = 0
-    private var appStatusAt = startedAt
     @Volatile internal var whitelist = false
     internal var whitelistWanted = false
     internal var carW = DEFAULT_CAR_W
@@ -66,6 +64,7 @@ class QdTransport(
     @Volatile private var videoBytes = 0L
     internal val video: MirrorStream = VideoStream()
     internal val binHandler = QdBinHandler(this)
+    internal val jsonHandler = QdJsonHandler(this)
 
     fun start() {
         val a = conn.accessory
@@ -99,12 +98,12 @@ class QdTransport(
         queue.put(Queued(frame, video))
     }
 
-    private fun sendJson(msgType: Int, text: String, log: Boolean = true) {
+    internal fun sendJson(msgType: Int, text: String, log: Boolean = true) {
         if (log) logger.log("QD TX: $text")
         send(QdFrames.json(msgType, text))
     }
 
-    private fun sendCmd(name: String, para: JSONObject? = null) =
+    internal fun sendCmd(name: String, para: JSONObject? = null) =
         sendJson(
             QdFrames.TYPE_CMD,
             JSONObject().put("CMD", name).apply { if (para != null) put("PARA", para) }.toString(),
@@ -212,7 +211,8 @@ class QdTransport(
                 val text = String(payload)
                 logger.log("QD RX type=$msgType: $text")
                 if (msgType == QdFrames.TYPE_CMD) {
-                    runCatching { onCommand(JSONObject(text)) }.onFailure { logger.log("QD command failed: $it") }
+                    runCatching { jsonHandler.onCommand(JSONObject(text)) }
+                        .onFailure { logger.log("QD command failed: $it") }
                 }
             }
             msgType == QdFrames.TYPE_TOUCH -> onTouch(payload)
@@ -222,58 +222,6 @@ class QdTransport(
                 minOf(payload.size, LOG_LIMIT_SHORT),
             )
         }
-    }
-
-    private fun onCommand(msg: JSONObject) {
-        val para = msg.optJSONObject("PARA") ?: JSONObject()
-        when (msg.optString("CMD")) {
-            "HEARTBEAT" -> if (!carInfo) resendAppStatus()
-            "CAR_INFO" -> handleCarInfo(para)
-            "VIDEO_SUP_REQ" -> handleVideoSupReq()
-            "VIDEO_ARGS" -> handleVideoArgs(para)
-            "VIDEO_CTRL" -> handleVideoCtrl(para)
-            "KEY_FRAME_REQ" -> host.onStartVideo()
-            "LAND_MODE_REQ" -> handleLandModeReq(para)
-        }
-    }
-
-    private fun handleCarInfo(para: JSONObject) {
-        carInfo = true
-        val w = para.optInt("CarWidth")
-        val h = para.optInt("CarHeight")
-        if (w > 0 || h > 0) {
-            carW = evenInt(maxOf(w, h))
-            carH = evenInt(minOf(w, h))
-        }
-        whitelistWanted = para.optJSONObject("CarFeature")?.optInt("legal_app_watch") == 1
-        sendCmd("PHONE_INFO", phoneInfo(w, h, para.optInt("MirrorTypeReq")))
-        sendCmd("UPDATE_NOTIFY", JSONObject().put("UpdateStatus", UPDATE_STATUS_AVAILABLE))
-    }
-
-    private fun handleVideoSupReq() {
-        sendCmd("VIDEO_SUP_RSP", JSONObject().put("VideoFormat", VIDEO_FORMAT).put("VideoSupport", 1))
-        whitelist = whitelistWanted
-    }
-
-    private fun handleVideoArgs(para: JSONObject) {
-        encodingType = para.optInt("EncodingType").takeIf { it > 0 } ?: DEFAULT_ENCODING_TYPE
-        fps = para.optInt("FrameRate")
-        bitRate = para.optInt("BitRate")
-        interval = para.optInt("FrameInterval")
-        sendCmd("SPEECH_ARGS", JSONObject().put("EncodingType", 1).put("SampleRate", SPEECH_SAMPLE_RATE)
-            .put("ChannelConfig", 1).put("AudioFormat", SPEECH_AUDIO_FORMAT))
-        configure()
-    }
-
-    private fun handleVideoCtrl(para: JSONObject) {
-        if (para.optInt("PlayStatus") != 1) return
-        if (!configured) configure()
-        host.onDataStreamOpen(video)
-    }
-
-    private fun handleLandModeReq(para: JSONObject) {
-        sendCmd("LAND_MODE_RSP", JSONObject().put("Orientation", para.optInt("Orientation"))
-            .put("Authority", 1).put("StatusArg", 0))
     }
 
     /** An old-format car: Version, capture support, the capture request and PlayStatus lead to video. */
@@ -289,19 +237,6 @@ class QdTransport(
     internal fun sendHu(logic: String, vararg args: String, log: Boolean = true) {
         if (log) logger.log("QD TX A6A6: $logic ${args.joinToString()}")
         send(QdBin.huMsg(QdBin.a6a6(logic, *args)))
-    }
-
-    /** The car is alive but missed our AppStatus: send it again, a few times at most. */
-    private fun resendAppStatus() {
-        val now = System.currentTimeMillis()
-        if (appStatusResends >= APP_STATUS_RESENDS || now - appStatusAt < APP_STATUS_GAP_MS) return
-        appStatusResends++
-        appStatusAt = now
-        logger.log(
-            "QD TX: AppStatus again ($appStatusResends/$APP_STATUS_RESENDS), " +
-                "the car sends heartbeats but no CAR_INFO",
-        )
-        send(QdFrames.appStatus(Build.VERSION.SDK_INT))
     }
 
     internal fun configure() {
@@ -328,9 +263,6 @@ class QdTransport(
             carH,
         )
     }
-
-    private fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject =
-        qdPhoneInfo(w, h, mirrorType, phoneSizes())
 
     private fun onTouch(p: ByteArray) {
         if (p.size < TOUCH_MIN_BYTES) {
@@ -448,8 +380,8 @@ class QdTransport(
             """{"AppID":"Mirror","FunctionID":"WhitelistAppOn","Para":{"WhitelistAppOn":1}}"""
 
         internal const val CONSENT_MS = 2_500L
-        private const val APP_STATUS_RESENDS = 3
-        private const val APP_STATUS_GAP_MS = 2_500L
+        internal const val APP_STATUS_RESENDS = 3
+        internal const val APP_STATUS_GAP_MS = 2_500L
         private const val DEFAULT_CAR_W = 800
         private const val DEFAULT_CAR_H = 480
         internal const val DEFAULT_ENCODING_TYPE = 3
@@ -461,10 +393,10 @@ class QdTransport(
         private const val STATS_EVERY = 10
         internal const val HU_PAUSE_MS = 500L
         internal const val CAPTURE_PAUSE_MS = 300L
-        private const val UPDATE_STATUS_AVAILABLE = 5
-        private const val VIDEO_FORMAT = 3
-        private const val SPEECH_SAMPLE_RATE = 16000
-        private const val SPEECH_AUDIO_FORMAT = 16
+        internal const val UPDATE_STATUS_AVAILABLE = 5
+        internal const val VIDEO_FORMAT = 3
+        internal const val SPEECH_SAMPLE_RATE = 16000
+        internal const val SPEECH_AUDIO_FORMAT = 16
         internal const val BIN_OTHER_LOGGED = 60
         private const val LOG_LIMIT_SHORT = 64
         internal const val LOG_LIMIT_MEDIUM = 96
