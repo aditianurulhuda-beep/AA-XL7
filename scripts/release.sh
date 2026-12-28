@@ -41,7 +41,7 @@ if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then echo "Tag v$
 # no other file was touched by the agent. Used after the agent path and after
 # the deterministic fallback. Aborts (non-zero) on any problem.
 _validate_changelog() {
-  python3 - "$1" <<'PY'
+  if ! python3 - "$1" <<'PY'
 import json
 import sys
 
@@ -49,7 +49,11 @@ version = sys.argv[1]
 path = "app/src/main/assets/changelog.json"
 try:
     with open(path, encoding="utf-8") as f:
-        data = json.load(f)
+        raw = f.read()
+    if "\n" in raw or "\r" in raw:
+        print("changelog.json must be compact single-line JSON", file=sys.stderr)
+        sys.exit(1)
+    data = json.loads(raw)
 except (OSError, json.JSONDecodeError) as e:
     print(f"changelog.json is not valid JSON: {e}", file=sys.stderr)
     sys.exit(1)
@@ -73,6 +77,9 @@ if versions.count(version) > 1:
     print(f"changelog.json has duplicate entries for {version}", file=sys.stderr)
     sys.exit(1)
 PY
+  then
+    return 1
+  fi
   _unexpected="$(git status --porcelain | grep -v 'app/src/main/assets/changelog.json' || true)"
   if [ -n "$_unexpected" ]; then
     echo "changelog generation touched unexpected files:" >&2
@@ -93,7 +100,7 @@ if ! grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/as
   #    instead of creating a worktree (which broke the single-flow release).
   if command -v opencode >/dev/null 2>&1; then
     timeout 300 opencode run --auto -- \
-      "Release-train exception: edit app/src/main/assets/changelog.json in the CURRENT checkout on branch main. Do NOT create or use a git worktree, and do not run git add/commit/tag/push. Add one changelog entry for version $VERSION based on commits since the previous tag. Use English only. Keep the compact single-line JSON format (no spaces after colons/commas) and insert the entry as the first array element: {\"version\":\"$VERSION\",\"date\":\"YYYY-MM-DD\",\"notes\":\"...\"}. Do not modify any other file." \
+      "Release-train exception: edit app/src/main/assets/changelog.json in the CURRENT checkout on branch main. Do NOT create or use a git worktree, and do not run git add/commit/tag/push. Add one changelog entry for version $VERSION based on commits since the previous changelog entry version, or the last 20 commits. Use English only. Keep the compact single-line JSON format (no spaces after colons/commas) and insert the entry as the first array element: {\"version\":\"$VERSION\",\"date\":\"YYYY-MM-DD\",\"notes\":\"...\"}. Do not modify any other file." \
       >/dev/null 2>&1 || true
   fi
   # Validate an agent-written entry strictly; abort (do not silently commit)
@@ -136,6 +143,7 @@ path = "app/src/main/assets/changelog.json"
 # Build notes from commits since the previous tag (English commit subjects).
 # Last-resort fallback only: subjects may include developer wording, but
 # chore(release) commits are skipped to keep user-facing notes cleaner.
+# The summary is always "Patch."; major/minor releases may want manual wording.
 if prev_tag:
     cmd = ["git", "log", f"{prev_tag}..HEAD", "--no-merges", "--pretty=%s"]
 else:
