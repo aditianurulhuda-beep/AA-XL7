@@ -14,8 +14,10 @@
   cache are enabled. CI runs parallel jobs (Assemble Debug, Unit Tests, Lint,
   Detekt, Offline Resolution) behind a `build` gate, and caches the Robolectric
   `android-all` artifact.
-- **Tests:** ±115 test classes (JUnit 4 + Mockito for pure JVM; Robolectric +
-  Compose UI for the debug variant). Hardware-only paths remain manual: AA
+- **Tests:** 115 test classes total — 79 pure-JVM classes in `app/src/test`
+  (404 `@Test` methods) plus 36 Robolectric/Compose UI classes in
+  `app/src/testDebug` (154 `@Test` methods); there is no `androidTest`
+  source set. Hardware-only paths remain manual: AA
   audio/video, head-unit rendering, Wi-Fi P2P/mDNS, USB accessory transport,
   and ADB/USB diagnostics.
 - **Release:** latest is 2.4.4 (2026-12-27). PR #254

@@ -29,7 +29,7 @@ single-user, single-car bridge, not a network service:
 | Debug signing | Debug builds are signed with the committed `app/debug.keystore` shared signature, intentionally: all testers must install/update the same signature chain (`INSTALL_FAILED_UPDATE_INCOMPATIBLE` otherwise). Anyone with the repo can build a same-signature debug APK — acceptable for a tester-distributed debug channel; production installs must use the release key. |
 | Release signing | `keystore.properties` + `aabridge-xl7-release.jks` are gitignored and never committed. CI refuses to build a tag release without them (`.github/workflows/release.yml`, "Guard release signing on tag push"). |
 | Exported components | `MainActivity` is exported (launcher + `USB_ACCESSORY_ATTACHED` entry). The QS tile service is exported because the system binds it across uids. Everything else — including `StandbyTrampolineActivity` and the foreground service — is `exported=false`. |
-| Location / microphone permissions | The foreground service's `location` type is declared only for wireless scanning (SDK ≤ S_V2 gate + runtime permission), and `microphone` only while an AA session is actually up (see `docs/OPTIMIZATION_STATUS.md` §Implemented). `android:allowBackup="false"` keeps app data out of cloud backup. |
+| Location / microphone permissions | The foreground service's `location` type is declared only for wireless scanning (SDK ≤ S_V2 gate + runtime permission), and `microphone` only while an AA session is actually up (see the Implemented section of `docs/OPTIMIZATION_STATUS.md`). `android:allowBackup="false"` keeps app data out of cloud backup. |
 
 ## Out of scope
 

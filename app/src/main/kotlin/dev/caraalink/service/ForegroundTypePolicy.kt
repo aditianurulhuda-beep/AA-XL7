@@ -55,7 +55,7 @@ internal class ForegroundTypePolicy(
         )
     }
 
-    /** The microphone type matters only while an AA session is up (§2.1). */
+    /** The microphone type matters only while an AA session is up. */
     private fun micTypeWanted(): Boolean =
         aaSessionActive &&
             // The microphone type only exists from Android 11; on 10 it's an undeclared type and throws.
