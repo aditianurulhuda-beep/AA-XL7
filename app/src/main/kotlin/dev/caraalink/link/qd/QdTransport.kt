@@ -291,7 +291,7 @@ class QdTransport(
         val cmd = bb.getInt(OFF_CMD)
         val value = bb.getInt(OFF_VALUE)
         when (type) {
-            QdBin.TYPE_CMD -> if (action == 1) handleBinCmd(b, cmd, value)
+            QdBin.TYPE_CMD -> if (action == 1) binHandler.handleBinCmd(b, cmd, value)
             QdBin.TYPE_SCREEN -> if (action == QdBin.ACTION_ENCODER_ARGS) {
                 fps = bb.getInt(OFF_ENCODER_FPS)
                 bitRate = bb.getInt(OFF_ENCODER_BITRATE)
@@ -308,16 +308,6 @@ class QdTransport(
         }
     }
 
-    internal fun handleBinCmd(b: ByteArray, cmd: Int, value: Int) {
-        if (cmd == QdBin.CMD_HEARTBEAT) {
-            if (binHeartbeats++ < 2) logger.log("QD RX !BIN heartbeat value=$value")
-            // QDLink 1.9.8 answers with ret 1.
-            if (value == 1) send(QdBin.reply(b, REPLY_KEEP_HEARTBEAT).putInt(OFF_REPLY_SDK, 1).array())
-        } else {
-            logger.log("QD RX !BIN cmd=$cmd value=$value")
-            onBinCommand(b, cmd, value)
-        }
-    }
 
     internal fun handleBinHu(b: ByteArray, extra: ByteArray, action: Int, type: Int, cmd: Int) {
         if (action == 1) {

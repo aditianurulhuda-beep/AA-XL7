@@ -49,6 +49,16 @@ class QdBinHandler(
         transport.host.onTouch(ev, x, y)
     }
 
+    fun handleBinCmd(b: ByteArray, cmd: Int, value: Int) {
+        if (cmd == QdBin.CMD_HEARTBEAT) {
+            if (transport.binHeartbeats++ < 2) transport.logger.log("QD RX !BIN heartbeat value=$value")
+            if (value == 1) transport.send(QdBin.reply(b, QdTransport.REPLY_KEEP_HEARTBEAT).putInt(QdTransport.OFF_REPLY_SDK, 1).array())
+        } else {
+            transport.logger.log("QD RX !BIN cmd=$cmd value=$value")
+            transport.onBinCommand(b, cmd, value)
+        }
+    }
+
     fun onHuMsg(p: ByteArray) {
         val logic = QdBin.logicId(p)
         if (logic != "heartbeat") transport.logger.log("QD RX A6A6: ${String(p)}")
