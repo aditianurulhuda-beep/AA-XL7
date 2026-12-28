@@ -1,0 +1,51 @@
+package dev.caraalink.link.qd
+
+/**
+ * Extracted handler for the QDLink "!BIN" (old-format) car path.
+ * Owns bin-related state and dispatch; delegates transport I/O back to [QdTransport].
+ */
+class QdBinHandler(
+    private val transport: QdTransport,
+) {
+    fun onBin(b: ByteArray, extra: ByteArray) = transport.onBin(b, extra)
+
+    /** The car's screen capture request: size at 64/68, encoding at 80, rate at 180/184/188. */
+    fun onScreenRequest(b: ByteArray) {
+        transport.logger.logBytes("QD RX !BIN screen request", b, QdTransport.LOG_LIMIT_HEADER)
+        useScreen(b)
+        transport.send(QdBin.speech())
+    }
+
+    fun useScreen(b: ByteArray) {
+        transport.binScreen = b
+        val bb = java.nio.ByteBuffer.wrap(b)
+        val w = bb.getInt(QdTransport.OFF_SCREEN_W)
+        val h = bb.getInt(QdTransport.OFF_SCREEN_H)
+        if (w > 0 && h > 0) {
+            transport.carW = evenInt(kotlin.math.max(w, h))
+            transport.carH = evenInt(kotlin.math.min(w, h))
+        }
+        transport.encodingType = bb.getInt(QdTransport.OFF_SCREEN_ENCODING).takeIf { it > 0 } ?: QdTransport.DEFAULT_ENCODING_TYPE
+        transport.fps = bb.getInt(QdTransport.OFF_SCREEN_FPS)
+        transport.bitRate = bb.getInt(QdTransport.OFF_SCREEN_BITRATE)
+        transport.interval = bb.getInt(QdTransport.OFF_SCREEN_INTERVAL)
+    }
+
+    /** InputControl: int16 event 0x8000 down, 0x8001 move, else up, at 66; x, y at 68/70. */
+    fun onBinTouch(bb: java.nio.ByteBuffer) {
+        val event = bb.getShort(QdTransport.OFF_TOUCH_EVENT).toInt() and QdTransport.U16_MASK
+        val x = bb.getShort(QdTransport.OFF_TOUCH_X).toInt()
+        val y = bb.getShort(QdTransport.OFF_TOUCH_Y).toInt()
+        if (transport.touches++ < QdTransport.TOUCHES_LOGGED) {
+            transport.logger.log(
+                "QD touch event=0x${event.toString(QdTransport.HEX_RADIX)} count=${bb.getShort(QdTransport.OFF_TOUCH_COUNT)} x=$x y=$y",
+            )
+        }
+        val ev = when (event) {
+            QdTransport.TOUCH_EVENT_DOWN -> android.view.MotionEvent.ACTION_DOWN
+            QdTransport.TOUCH_EVENT_MOVE -> android.view.MotionEvent.ACTION_MOVE
+            else -> android.view.MotionEvent.ACTION_UP
+        }
+        transport.host.onTouch(ev, x, y)
+    }
+}
