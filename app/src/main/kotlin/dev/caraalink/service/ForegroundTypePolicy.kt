@@ -8,10 +8,11 @@ import android.util.Log
 import dev.caraalink.connection.ConnectionStateHolder
 
 /**
- * Foreground-type policy (OPTIMIZATION_ANALYSIS §2.1): the microphone type
- * is declared only while an AA session is up -- never for standby, wireless
- * search, or the USB diagnostics. Written from the AA probe thread (via the
- * session callback), reconciled on the main handler.
+ * Foreground-type policy (OPTIMIZATION_STATUS: Implemented — FGS microphone
+ * type): the microphone type is declared only while an AA session is up --
+ * never for standby, wireless search, or the USB diagnostics. Written from
+ * the AA probe thread (via the session callback), reconciled on the main
+ * handler.
  */
 internal class ForegroundTypePolicy(
     private val service: Service,

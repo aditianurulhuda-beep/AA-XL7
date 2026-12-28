@@ -152,7 +152,8 @@ class AaSessionProbe(
      * Called on the probe thread when [isConnectionActive] flips, before any
      * media channel of the new connection can open: the foreground service
      * uses it to declare its microphone type only while a session is up
-     * (OPTIMIZATION_ANALYSIS §2.1), so standby/search phases never do.
+     * (OPTIMIZATION_STATUS: Implemented — FGS microphone type), so
+     * standby/search phases never do.
      */
     @Volatile
     var onConnectionActiveChanged: ((Boolean) -> Unit)? = null
