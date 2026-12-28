@@ -53,7 +53,6 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
     /** Builds a share-sheet [Intent] for the current log file. */
     fun shareLatestIntent(): Intent = shareFileIntent(latestLogFile())
 
-
     fun shareFileIntent(file: File): Intent {
         val uri: Uri = FileProvider.getUriForFile(
             context,

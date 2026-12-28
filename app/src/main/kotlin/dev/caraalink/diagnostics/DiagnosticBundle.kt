@@ -12,6 +12,7 @@ import android.os.Build
 import dev.aditixl7.BuildConfig
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -77,14 +78,12 @@ private fun addFileEntry(out: ZipOutputStream, name: String, file: File) {
     withEntry(out, name) { FileInputStream(file).use { it.copyTo(out) } }
 }
 
-private fun withEntry(out: ZipOutputStream, name: String, block: () -> Unit): Boolean {
-    return try {
+private fun withEntry(out: ZipOutputStream, name: String, block: () -> Unit) {
+    try {
         out.putNextEntry(ZipEntry(name))
         block()
-        true
-    } catch (e: java.io.IOException) {
+    } catch (e: IOException) {
         Log.w("DiagnosticBundle", "Failed to write bundle entry $name", e)
-        false
     } finally {
         runCatching { out.closeEntry() }
     }
