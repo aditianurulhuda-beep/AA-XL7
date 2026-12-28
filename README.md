@@ -66,12 +66,23 @@ Below the ring are **connectivity tiles** (AA Server, Hotspot, Bluetooth, Wi-Fi)
 
 The connection mode is shown as plain status text (not a button): **Auto** (USB if a cable is plugged in), **USB** (forced), or **Wireless** (forced). You can override the mode in Settings → Connection.
 
+## Primary screens
+
+A single chevron button cycles through the primary screens: **Home**, **Dashboard**, **Qibla** (if enabled), and **Mirror** (if enabled).
+
+- **Home** — the command centre described above.
+- **Dashboard** — the connected dashboard: clino artificial horizon with zeroing, a rotating compass rose with the app logo, a GPS speedometer ring, slip-skid indicator, and the car name. Landscape layout enlarges the indicators.
+- **Qibla** — compass pointing to the Ka'bah, 8-point dashboard compass, offline prayer times (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha) with a live "Now" clock and countdown to the next prayer, plus clino and speedometer indicators. Requires the Qibla feature to be enabled in Settings.
+- **Mirror** — head unit display (HUD) remote page: view and control the car display on the phone, with an on-screen virtual keyboard (QWERTY, portrait/landscape adaptive, Shift, symbols, navigation keys), arrow/Tab navigation, fullscreen video, and a text sender for logins. Requires Mirror mode to be enabled in Settings.
+
 ## Every drive
 
 - **Cable:** plug in. Android Auto opens on the car screen by itself. Plugging in while connected wirelessly switches over without restarting Android Auto.
 - **Wireless:** tap **Connect without a cable** on the Home screen. It finds the head unit and connects. You can close the app after that.
 
 Music, navigation voice and calls play through the phone's Bluetooth to the car, so keep the phone paired with the car.
+
+A **2-hour driving reminder** tracks driving time and notifies after two hours, rescheduling across reboots.
 
 **Audio route** (which mic/speaker Android Auto uses): Settings → Connection → **Mic / speaker for Android Auto** — choose *Bluetooth if connected, else phone*, *Always phone mic/speaker*, or *Phone plays music and prompts itself (over its Bluetooth to the car)* (default).
 
@@ -95,13 +106,17 @@ If it cannot find your car, send the logs from Developer tools and include the h
 
 ## Settings
 
-Settings are grouped into **Language → Appearance → Connection → Video → Tools → About**.
+Settings are grouped into **Language → Appearance → Features → Connection → Video → Tools → About**.
 
 ### Language
 - **Language / Bahasa:** switch between English and Indonesian. The choice is persisted and applied immediately without restarting the app.
 
 ### Appearance
 - **Theme:** System default (follows day/night), Light (Savanna Ivory), or Dark (Google Maps Night style).
+
+### Features
+- **Qibla page:** opt-in. Enables the Qibla screen with a compass (Ka'bah direction marker, 8-point rose, landscape layout) and offline prayer times with sunrise, plus a clino indicator with color warning zones and roll/pitch readout, a slip-skid indicator, and a GPS speedometer ring.
+- **Head unit display (Mirror) mode:** opt-in. Enables the Mirror screen that shows and controls the car display on the phone, with an on-screen virtual keyboard.
 
 ### Connection
 - **Connection mode:** Auto (USB if cable connected), USB (forced), or Wireless (forced).
