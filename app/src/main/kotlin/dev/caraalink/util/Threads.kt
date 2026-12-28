@@ -10,12 +10,13 @@ import android.os.Process
 object Threads {
 
     /**
-     * Plain named thread. Defaults to non-daemon to preserve the previous
-     * (raw `Thread`) behaviour; pass [daemon] = true for background helpers.
-     * Prefer [urgentThread] for display-priority (video/touch) paths.
+     * Creates a plain [Thread] with the given name (empty when null). Defaults
+     * to non-daemon to preserve the previous raw-`Thread` behaviour; pass
+     * [daemon] = true for background helpers. Prefer [urgentThread] for
+     * display-priority paths.
      */
-    fun thread(runnable: Runnable, name: String? = null, daemon: Boolean = false): Thread =
-        (if (name == null) Thread(runnable) else Thread(runnable, name)).apply { isDaemon = daemon }
+    fun newThread(runnable: Runnable, name: String? = null, daemon: Boolean = false): Thread =
+        Thread(runnable, name.orEmpty()).apply { isDaemon = daemon }
 
     fun urgentThread(runnable: Runnable, name: String): Thread =
         Thread({
@@ -29,4 +30,7 @@ object Threads {
 
     fun startUrgentHandlerThread(name: String): HandlerThread =
         HandlerThread(name, Process.THREAD_PRIORITY_URGENT_DISPLAY).apply { start() }
+
+    fun startDaemonHandlerThread(name: String): HandlerThread =
+        HandlerThread(name).apply { isDaemon = true; start() }
 }

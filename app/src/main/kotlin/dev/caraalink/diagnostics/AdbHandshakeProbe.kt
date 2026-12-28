@@ -63,7 +63,7 @@ class AdbHandshakeProbe(private val context: Context) {
             )
         }
 
-        readThread = Threads.thread({
+        readThread = Threads.newThread({
             sendZeroKick(conn)
             readLoop(conn)
         }, "AdbHandshakeProbe").also { it.start() }

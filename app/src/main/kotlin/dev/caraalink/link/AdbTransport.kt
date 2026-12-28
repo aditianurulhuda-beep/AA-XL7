@@ -101,7 +101,7 @@ class AdbTransport(
 
     fun start() {
         if (!running.compareAndSet(false, true)) return
-        readThread = Threads.thread({
+        readThread = Threads.newThread({
             Threads.setDisplayPriority()
             // One reversible experiment, not a confirmed fix (chatgpt-status.md
             // "External repo review for the EIO lead"): BLECarbitlink's own
@@ -119,7 +119,7 @@ class AdbTransport(
             try {
                 Thread.sleep(USB_SETTLE_MS)
             } catch (_: InterruptedException) {
-                return@thread // stop() interrupted the settle delay and already closed the transport.
+                return@newThread // stop() interrupted the settle delay and already closed the transport.
             }
             // Confirmed real (owner-captured log, 2026-11-09): when the
             // accessory has already vanished (physical USB-C disconnect at

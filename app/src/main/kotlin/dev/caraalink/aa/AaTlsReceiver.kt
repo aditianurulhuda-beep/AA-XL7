@@ -117,7 +117,7 @@ class AaTlsReceiver(
         statusSink?.invoke("AA: connecting to ${config.host}:${config.port}")
         logger.log(identity.describe())
 
-        val t = Threads.thread({ run(config, identity) }, "AaTlsReceiver").apply { isDaemon = true }
+        val t = Threads.newThread({ run(config, identity) }, "AaTlsReceiver", daemon = true)
         worker = t
         synchronized(socketLock) { active = this }
         t.start()
@@ -250,7 +250,7 @@ class AaTlsReceiver(
                 return
             }
             logger.log("accepted from ${accepted.remoteSocketAddress}")
-            Threads.thread({ handleAccepted(accepted) }, "AaTlsReceiver-conn").apply { isDaemon = true }.start()
+            Threads.newThread({ handleAccepted(accepted) }, "AaTlsReceiver-conn", daemon = true).start()
         }
     }
 

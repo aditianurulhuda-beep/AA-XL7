@@ -72,7 +72,7 @@ class UsbSnifferDiagnostic(private val context: Context) {
             )
         }
 
-        readThread = Threads.thread({ readLoop(conn) }, "UsbSnifferDiagnostic").also { it.start() }
+        readThread = Threads.newThread({ readLoop(conn) }, "UsbSnifferDiagnostic").also { it.start() }
     }
 
     fun stop() {

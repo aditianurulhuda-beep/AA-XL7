@@ -7,7 +7,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Handler
-import android.os.HandlerThread
 import android.os.PowerManager
 import dev.aditixl7.R
 import dev.caraalink.aa.AaSessionProbe
@@ -21,6 +20,7 @@ import dev.caraalink.diagnostics.TransportKind
 import dev.caraalink.link.CarSession
 import dev.caraalink.link.SocketTransport
 import dev.caraalink.link.TransportEnd
+import dev.caraalink.util.Threads
 import dev.caraalink.wireless.CarAddressCache
 import dev.caraalink.wireless.CarHello
 import dev.caraalink.wireless.CarMatch
@@ -116,7 +116,7 @@ internal class WirelessSessionController(
      * is reached from onStartCommand (main thread), so blocking up to 3s there stalls the
      * UI; the wait runs here instead and posts the fresh session creation back to [handler].
      */
-    private val teardownThread = HandlerThread("WirelessAaTeardown").apply { isDaemon = true; start() }
+    private val teardownThread = Threads.startDaemonHandlerThread("WirelessAaTeardown")
     private val teardownHandler = Handler(teardownThread.looper)
     private var pendingStart: Runnable? = null
 

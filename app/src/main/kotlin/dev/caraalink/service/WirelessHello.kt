@@ -25,7 +25,7 @@ internal class WirelessHello(
         local: InetAddress?,
         ports: List<Int> = listOf(CarHello.PORT),
     ) {
-        Threads.thread({
+        Threads.newThread({
             val before = SocketTransport.accepted
             for (port in ports) {
                 for (
@@ -44,7 +44,7 @@ internal class WirelessHello(
                     ) Thread.sleep(HELLO_POLL_MS)
                     if (SocketTransport.accepted > before) {
                         wirelessLog.log("hello answered: $label on $port (reply=$answered)")
-                        return@thread
+                        return@newThread
                     }
                     wirelessLog.log("hello as $label on $port: no connect-back (reply=$answered)")
                 }
