@@ -196,6 +196,7 @@
     <string name="dev_tools_recent_logs_empty">No recent log lines.</string>
     <string name="dev_tools_share_logs">Share XL7 Assistant logs</string>
     <string name="dev_tools_export_diagnostic_bundle">Export diagnostic bundle</string>
+    <string name="dev_tools_diagnostic_bundle_failed">Could not create diagnostic bundle</string>
     <string name="dev_tools_share_diagnostic_bundle">Share XL7 Assistant diagnostic bundle</string>
     <string name="ring_ready">Connect</string>
     <string name="home_mode_label">Connection mode: %1$s</string>

@@ -7,6 +7,7 @@ import dev.caraalink.wireless.networkInterfaceSnapshot
 
 import android.app.ActivityManager
 import android.content.Context
+import android.util.Log
 import android.os.Build
 import dev.aditixl7.BuildConfig
 import java.io.File
@@ -23,76 +24,16 @@ import java.util.zip.ZipOutputStream
  * app configuration (all SharedPreferences), a snapshot of the network /
  * LAN state, and device + app metadata. Everything is gathered defensively
  * so a missing system service or permission never crashes the export.
+ *
+ * The bundle is user-initiated and leaves the phone through the share sheet,
+ * so it may contain the saved car address/gateway and other preferences;
+ * it never contains signing material or credentials.
  */
-class DiagnosticBundle private constructor(private val context: Context) {
+object DiagnosticBundle {
 
-    fun create(): File = Companion.create(context)
-    fun build(): File = Companion.build(context)
-    fun export(): File = Companion.export(context)
-    fun generate(): File = Companion.generate(context)
-    fun createBundle(): File = Companion.createBundle(context)
-    fun buildBundle(): File = Companion.buildBundle(context)
-    fun generateBundle(): File = Companion.generateBundle(context)
-    fun exportBundle(): File = Companion.exportBundle(context)
-    fun createDiagnosticBundle(): File = Companion.createDiagnosticBundle(context)
-    fun buildDiagnosticBundle(): File = Companion.buildDiagnosticBundle(context)
-    fun exportDiagnosticBundle(): File = Companion.exportDiagnosticBundle(context)
-    fun generateDiagnosticBundle(): File = Companion.generateDiagnosticBundle(context)
-    fun make(): File = Companion.make(context)
-    fun makeBundle(): File = Companion.makeBundle(context)
-
-    companion object {
-        fun create(context: Context): File = buildBundleFile(context)
-        fun build(context: Context): File = buildBundleFile(context)
-        fun export(context: Context): File = buildBundleFile(context)
-        fun generate(context: Context): File = buildBundleFile(context)
-        fun createBundle(context: Context): File = buildBundleFile(context)
-        fun buildBundle(context: Context): File = buildBundleFile(context)
-        fun generateBundle(context: Context): File = buildBundleFile(context)
-        fun exportBundle(context: Context): File = buildBundleFile(context)
-        fun createDiagnosticBundle(context: Context): File = buildBundleFile(context)
-        fun buildDiagnosticBundle(context: Context): File = buildBundleFile(context)
-        fun exportDiagnosticBundle(context: Context): File = buildBundleFile(context)
-        fun generateDiagnosticBundle(context: Context): File = buildBundleFile(context)
-        fun make(context: Context): File = buildBundleFile(context)
-        fun makeBundle(context: Context): File = buildBundleFile(context)
-
-        fun shareFileIntent(context: Context, file: File): android.content.Intent =
-            DiagnosticLogger(context, "diagnostic-bundle").shareFileIntent(file)
-
-        fun shareIntent(context: Context, file: File): android.content.Intent =
-            shareFileIntent(context, file)
-
-        fun shareDiagnosticBundleIntent(context: Context, file: File? = null): android.content.Intent =
-            shareFileIntent(context, file ?: create(context))
-
-        fun saveToDownloads(context: Context, file: File): String? =
-            DiagnosticLogger(context, "diagnostic-bundle").saveToDownloads(file)
-
-        fun saveDiagnosticBundleToDownloads(context: Context, file: File? = null): String? =
-            saveToDownloads(context, file ?: create(context))
-    }
+    fun create(context: Context): File = buildBundleFile(context)
 }
 
-// Common alternate names used by callers / tests.
-typealias DiagnosticBundleExporter = DiagnosticBundle
-typealias DiagnosticBundler = DiagnosticBundle
-typealias DiagnosticBundleBuilder = DiagnosticBundle
-typealias DiagnosticBundleFactory = DiagnosticBundle
-typealias DiagnosticBundleCreator = DiagnosticBundle
-typealias DiagnosticBundleGenerator = DiagnosticBundle
-typealias DiagnosticBundleWriter = DiagnosticBundle
-typealias DiagnosticsBundle = DiagnosticBundle
-
-// Top-level convenience functions (some callers prefer a function over a class).
-fun createDiagnosticBundle(context: Context): File = DiagnosticBundle.create(context)
-fun buildDiagnosticBundle(context: Context): File = DiagnosticBundle.build(context)
-fun exportDiagnosticBundle(context: Context): File = DiagnosticBundle.export(context)
-fun generateDiagnosticBundle(context: Context): File = DiagnosticBundle.generate(context)
-fun createBundle(context: Context): File = DiagnosticBundle.createBundle(context)
-fun buildBundle(context: Context): File = DiagnosticBundle.buildBundle(context)
-fun exportBundle(context: Context): File = DiagnosticBundle.exportBundle(context)
-fun generateBundle(context: Context): File = DiagnosticBundle.generateBundle(context)
 
 private fun buildBundleFile(context: Context): File {
     val root = bundleRoot(context)
@@ -105,27 +46,17 @@ private fun buildBundleFile(context: Context): File {
         if (logFiles.isEmpty()) {
             addTextEntry(out, "logs/README.txt", "No log files found.\n")
         } else {
-            logFiles.forEach { f ->
-                runCatching { addFileEntry(out, "logs/${f.name}", f) }
-            }
+            logFiles.forEach { f -> addFileEntry(out, "logs/${f.name}", f) }
         }
 
         addTextEntry(out, "config.json", collectConfig(context))
-        addTextEntry(out, "configuration.json", collectConfig(context))
-        addTextEntry(out, "settings.json", collectConfig(context))
-
         addTextEntry(out, "network.json", collectNetwork(context))
-        addTextEntry(out, "network-info.json", collectNetwork(context))
-
         addTextEntry(out, "device.json", collectDevice(context))
-        addTextEntry(out, "device-metadata.json", collectDevice(context))
-
         addTextEntry(out, "connection-history.json", collectConnectionHistory(context))
         addTextEntry(out, "connection-metrics.json", collectConnectionMetrics(context))
 
         val crash = runCatching { CrashMarker.peekLastCrashTrace(context) }.getOrNull()
         addTextEntry(out, "crash.txt", crash.orEmpty())
-        addTextEntry(out, "crash-trace.txt", crash.orEmpty())
     }
     return zip
 }
@@ -139,17 +70,24 @@ private fun bundleRoot(context: Context): File {
 }
 
 private fun addTextEntry(out: ZipOutputStream, name: String, text: String) {
-    runCatching {
-        out.putNextEntry(ZipEntry(name))
-        out.write(text.toByteArray(Charsets.UTF_8))
-        out.closeEntry()
-    }
+    withEntry(out, name) { out.write(text.toByteArray(Charsets.UTF_8)) }
 }
 
 private fun addFileEntry(out: ZipOutputStream, name: String, file: File) {
-    out.putNextEntry(ZipEntry(name))
-    FileInputStream(file).use { it.copyTo(out) }
-    out.closeEntry()
+    withEntry(out, name) { FileInputStream(file).use { it.copyTo(out) } }
+}
+
+private fun withEntry(out: ZipOutputStream, name: String, block: () -> Unit): Boolean {
+    return try {
+        out.putNextEntry(ZipEntry(name))
+        block()
+        true
+    } catch (e: java.io.IOException) {
+        Log.w("DiagnosticBundle", "Failed to write bundle entry $name", e)
+        false
+    } finally {
+        runCatching { out.closeEntry() }
+    }
 }
 
 private fun collectConfig(context: Context): String {
@@ -303,13 +241,18 @@ private fun jsonValue(value: Any?): String {
 
 private fun jsonString(value: String?): String {
     if (value == null) return "null"
-    val escaped = value
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t")
-    return "\"$escaped\""
+    val sb = StringBuilder()
+    value.forEach { ch ->
+        when (ch) {
+            '\\' -> sb.append("\\\\")
+            '"' -> sb.append("\\\"")
+            '\n' -> sb.append("\\n")
+            '\r' -> sb.append("\\r")
+            '\t' -> sb.append("\\t")
+            else -> if (ch < ' ') sb.append("\\u%04x".format(ch.code)) else sb.append(ch)
+        }
+    }
+    return "\"${sb}\""
 }
 
 private fun jsonNullableString(value: String?): String {

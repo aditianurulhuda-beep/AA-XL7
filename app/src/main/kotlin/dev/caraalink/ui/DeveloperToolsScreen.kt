@@ -3,6 +3,10 @@ package dev.caraalink.ui
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -75,8 +80,10 @@ fun DeveloperToolsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun DevToolsLogsGroup(context: Context) {
+private fun DevToolsLogsGroup(context: Context, ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     var showRecentLogs by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var isBuildingBundle by remember { mutableStateOf(false) }
     DashGroup {
         SettingsRow(
             painterResource(R.drawable.ic_tune),
@@ -104,20 +111,25 @@ private fun DevToolsLogsGroup(context: Context) {
             rememberVectorPainter(Icons.Rounded.Info),
             stringResource(R.string.dev_tools_export_diagnostic_bundle),
         ) {
-            val file = DiagnosticBundle.create(context)
-            if (!file.exists() || file.length() == 0L) {
-                Toast.makeText(context, R.string.dev_tools_no_logs, Toast.LENGTH_LONG).show()
-            } else {
-                Log.i(TAG_DEV_TOOLS, "exportDiagnosticBundle: sharing ${file.name} (${file.length()} bytes)")
-                runCatching {
-                    context.startActivity(
-                        Intent.createChooser(
-                            DiagnosticLogger(context, "app").shareFileIntent(file),
-                            context.getString(R.string.dev_tools_share_diagnostic_bundle),
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }.onFailure {
-                    Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show()
+            if (isBuildingBundle) return@SettingsRow
+            isBuildingBundle = true
+            scope.launch {
+                val file = runCatching { withContext(ioDispatcher) { DiagnosticBundle.create(context) } }.getOrNull()
+                isBuildingBundle = false
+                if (file == null || !file.exists() || file.length() == 0L) {
+                    Toast.makeText(context, R.string.dev_tools_diagnostic_bundle_failed, Toast.LENGTH_LONG).show()
+                } else {
+                    Log.i(TAG_DEV_TOOLS, "exportDiagnosticBundle: sharing ${file.name} (${file.length()} bytes)")
+                    runCatching {
+                        context.startActivity(
+                            Intent.createChooser(
+                                DiagnosticLogger(context, "app").shareFileIntent(file),
+                                context.getString(R.string.dev_tools_share_diagnostic_bundle),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.onFailure {
+                        Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show()
+                    }
                 }
             }
         }
