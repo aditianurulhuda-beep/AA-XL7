@@ -16,6 +16,5 @@ class WirelessLinkRescanTest {
     fun zeroStaysZero() {
         assertEquals(0L, WirelessLink.nextRescanMs(0L))
     }
-
 }
 
