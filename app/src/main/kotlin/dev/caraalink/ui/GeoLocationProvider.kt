@@ -24,7 +24,9 @@ import kotlin.math.abs
  */
 class GeoLocationProvider(private val context: Context) {
 
-    private val _location = MutableStateFlow(QiblaSettings.lastKnownLocation(context))
+    private val _location = MutableStateFlow(
+        QiblaSettings.lastKnownLocation(context) ?: QiblaSettings.lastKnownLocationStale(context),
+    )
     val location: StateFlow<GeoPoint?> = _location.asStateFlow()
 
     private val _hasLiveFix = MutableStateFlow(false)

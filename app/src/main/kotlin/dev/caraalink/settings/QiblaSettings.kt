@@ -45,6 +45,17 @@ object QiblaSettings {
         }
     }
 
+    /** Last known GPS fix, ignoring cache age (fallback for display when no fresh fix). */
+    fun lastKnownLocationStale(context: Context): GeoPoint? {
+        val p = prefs(context)
+        val lat = p.getString(PreferenceKeys.LAST_KNOWN_LOCATION_LAT, null)?.toDoubleOrNull()
+        val lon = p.getString(PreferenceKeys.LAST_KNOWN_LOCATION_LON, null)?.toDoubleOrNull()
+        return if (lat == null || lon == null || !validCoordinates(lat, lon)) {
+            null
+        } else {
+            GeoPoint(lat, lon)
+        }
+    }
     fun setLastKnownLocation(
         context: Context,
         point: GeoPoint,
