@@ -35,6 +35,7 @@ import dev.caraalink.aa.AaPreviewActivity
 import dev.caraalink.diagnostics.ConnectionDiagnosticsActivity
 import dev.caraalink.diagnostics.ConnectionHistory
 import dev.caraalink.diagnostics.ConnectionMetrics
+import dev.caraalink.diagnostics.DiagnosticBundle
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.TransportKind
 import dev.caraalink.ui.theme.Dash
@@ -92,6 +93,27 @@ private fun DevToolsLogsGroup(context: Context) {
                         Intent.createChooser(
                             logger.shareFileIntent(file),
                             context.getString(R.string.dev_tools_share_logs),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }.onFailure {
+                    Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        SettingsRow(
+            rememberVectorPainter(Icons.Rounded.Info),
+            stringResource(R.string.dev_tools_export_diagnostic_bundle),
+        ) {
+            val file = DiagnosticBundle.create(context)
+            if (!file.exists() || file.length() == 0L) {
+                Toast.makeText(context, R.string.dev_tools_no_logs, Toast.LENGTH_LONG).show()
+            } else {
+                Log.i(TAG_DEV_TOOLS, "exportDiagnosticBundle: sharing ${file.name} (${file.length()} bytes)")
+                runCatching {
+                    context.startActivity(
+                        Intent.createChooser(
+                            DiagnosticLogger(context, "app").shareFileIntent(file),
+                            context.getString(R.string.dev_tools_share_diagnostic_bundle),
                         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                 }.onFailure {

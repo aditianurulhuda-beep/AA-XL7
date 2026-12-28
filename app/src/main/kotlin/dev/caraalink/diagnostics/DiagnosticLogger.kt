@@ -53,6 +53,20 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
     /** Builds a share-sheet [Intent] for the current log file. */
     fun shareLatestIntent(): Intent = shareFileIntent(latestLogFile())
 
+    /** Builds a diagnostic bundle (logs + config + network + device metadata) file. */
+    fun createDiagnosticBundle(): File = DiagnosticBundle.create(context)
+    fun buildDiagnosticBundle(): File = DiagnosticBundle.build(context)
+    fun exportDiagnosticBundle(): File = DiagnosticBundle.export(context)
+    fun diagnosticBundleFile(): File = DiagnosticBundle.create(context)
+
+    /** Builds a share-sheet [Intent] for the diagnostic bundle. */
+    fun shareDiagnosticBundleIntent(): Intent =
+        shareFileIntent(DiagnosticBundle.create(context))
+
+    /** Saves the diagnostic bundle into the public Downloads collection. */
+    fun saveDiagnosticBundleToDownloads(): String? =
+        saveToDownloads(DiagnosticBundle.create(context))
+
     fun shareFileIntent(file: File): Intent {
         val uri: Uri = FileProvider.getUriForFile(
             context,
