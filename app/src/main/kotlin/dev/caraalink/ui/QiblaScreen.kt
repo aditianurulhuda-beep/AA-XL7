@@ -105,7 +105,6 @@ private fun rememberCityName(
                                 }
                             }
                         } else {
-                            @Suppress("DEPRECATION")
                             geocoder.getFromLocation(point.latitude, point.longitude, 1)
                         }
                         addresses?.firstOrNull()

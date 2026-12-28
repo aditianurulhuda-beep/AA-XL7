@@ -96,12 +96,10 @@ class LanLink(
             override fun onStopDiscoveryFailed(type: String, code: Int) = Unit
             override fun onServiceLost(s: NsdServiceInfo) = Unit
             override fun onServiceFound(s: NsdServiceInfo) {
-                @Suppress("DEPRECATION")
                 manager.resolveService(s, object : NsdManager.ResolveListener {
                     override fun onResolveFailed(s: NsdServiceInfo, code: Int) =
                         logger.log("LAN mDNS: resolve failed $code")
                     override fun onServiceResolved(s: NsdServiceInfo) {
-                        @Suppress("DEPRECATION")
                         val host = s.host?.hostAddress ?: return
                         logger.log("LAN mDNS: '${s.serviceName}' at $host:${s.port}")
                         if (!reported) {

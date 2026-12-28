@@ -4,7 +4,6 @@ import dev.caraalink.settings.StandbySettings
 import dev.caraalink.settings.SetupSettings
 import dev.caraalink.settings.NetworkSettings
 
-import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -353,7 +352,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host, UsbA
         }
     }
 
-    @SuppressLint("WakelockTimeout")
     override fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager

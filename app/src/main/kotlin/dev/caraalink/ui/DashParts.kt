@@ -80,6 +80,13 @@ fun Modifier.dashGlow(): Modifier {
 
 enum class RingMode { IDLE, SEARCHING, CONNECTING, FULL, ALERT }
 
+/** Grouped connect/disconnect slot for [DashTopBar], keeping its parameter list short. */
+data class ConnectDisconnectSlot(
+    val onClick: () -> Unit,
+    val contentDescription: Int,
+    val tag: String? = null,
+)
+
 enum class Lamp { ON, OFF, ALERT }
 
 /** The author's name, under the wordmark and at the foot of Settings. */
@@ -97,15 +104,12 @@ fun Byline(modifier: Modifier = Modifier) {
  *  on the right. Both right-side groups share the same Row so they stay
  *  perfectly aligned vertically. */
 @Composable
-@Suppress("LongParameterList")
 fun DashTopBar(
     activePage: PrimaryPage,
     modes: TopBarModes,
     onOpenSettings: () -> Unit,
     onSelectPage: (PrimaryPage) -> Unit,
-    connectDisconnectOnClick: (() -> Unit)? = null,
-    connectDisconnectContentDescription: Int? = null,
-    connectDisconnectTag: String? = null,
+    connectDisconnect: ConnectDisconnectSlot? = null,
 ) {
     val qiblaEnabled = modes.qiblaEnabled
     val mirrorEnabled = modes.mirrorEnabled
@@ -127,11 +131,11 @@ fun DashTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (connectDisconnectOnClick != null && connectDisconnectContentDescription != null) {
+            if (connectDisconnect != null) {
                 OutlinedIconButton(
-                    onClick = connectDisconnectOnClick,
-                    modifier = if (connectDisconnectTag != null) {
-                        Modifier.testTag(connectDisconnectTag)
+                    onClick = connectDisconnect.onClick,
+                    modifier = if (connectDisconnect.tag != null) {
+                        Modifier.testTag(connectDisconnect.tag)
                     } else {
                         Modifier
                     },
@@ -140,7 +144,7 @@ fun DashTopBar(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_start_stop),
-                        contentDescription = stringResource(connectDisconnectContentDescription),
+                        contentDescription = stringResource(connectDisconnect.contentDescription),
                         tint = Dash.teal,
                     )
                 }

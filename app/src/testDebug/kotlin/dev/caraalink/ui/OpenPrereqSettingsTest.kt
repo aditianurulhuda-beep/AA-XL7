@@ -45,7 +45,6 @@ class OpenPrereqSettingsTest {
                 name = className
             }
         }
-        @Suppress("DEPRECATION")
         Shadows.shadowOf(app.packageManager).addResolveInfoForIntent(intent, resolveInfo)
     }
 
