@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.nsd.NsdManager
-import android.net.nsd.NsdServiceInfo
 import android.os.Handler
 import android.os.Looper
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -89,28 +88,17 @@ class LanLink(
     private fun startMdns(local: Inet4Address) {
         val manager = nsd ?: return
         var reported = false
-        val l = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(type: String) = logger.log("LAN mDNS: looking for $type")
-            override fun onDiscoveryStopped(type: String) = Unit
-            override fun onStartDiscoveryFailed(type: String, code: Int) = logger.log("LAN mDNS: start failed $code")
-            override fun onStopDiscoveryFailed(type: String, code: Int) = Unit
-            override fun onServiceLost(s: NsdServiceInfo) = Unit
-            override fun onServiceFound(s: NsdServiceInfo) {
-                manager.resolveService(s, object : NsdManager.ResolveListener {
-                    override fun onResolveFailed(s: NsdServiceInfo, code: Int) =
-                        logger.log("LAN mDNS: resolve failed $code")
-                    override fun onServiceResolved(s: NsdServiceInfo) {
-                        val host = s.host?.hostAddress ?: return
-                        logger.log("LAN mDNS: '${s.serviceName}' at $host:${s.port}")
-                        if (!reported) {
-                            reported = true
-                            report(host, local, s.port)
-                        }
-                    }
-                })
+        val l = EasyConnMdnsDiscovery.createListener(
+            manager,
+            logger,
+            "LAN mDNS",
+        ) { host, port ->
+            if (!reported) {
+                reported = true
+                report(host, local, port)
             }
         }
-        runCatching { manager.discoverServices("_EasyConn._tcp.", NsdManager.PROTOCOL_DNS_SD, l) }
+        runCatching { manager.discoverServices(EasyConnMdnsDiscovery.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, l) }
             .onFailure { logger.log("LAN mDNS: discover failed ${it.message}") }
         nsdListener = l
     }
