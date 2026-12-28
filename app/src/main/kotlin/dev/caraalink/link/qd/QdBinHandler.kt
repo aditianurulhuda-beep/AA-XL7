@@ -19,7 +19,9 @@ class QdBinHandler(
 
     fun onBin(b: ByteArray, extra: ByteArray) {
         if (!transport.bin) {
-            if (transport.json) return transport.logger.logBytes("QD RX !BIN in a 5A5A session", b, QdTransport.LOG_LIMIT_MEDIUM)
+            if (transport.json) return transport.logger.logBytes(
+                "QD RX !BIN in a 5A5A session", b, QdTransport.LOG_LIMIT_MEDIUM,
+            )
             transport.bin = true
             transport.carInfo = true
             transport.logger.log("QD: the car speaks the old !BIN format")
@@ -42,7 +44,9 @@ class QdBinHandler(
             QdBin.TYPE_HU -> handleBinHu(b, extra, action, type, cmd)
             QdBin.TYPE_TOUCH -> onBinTouch(bb)
             else -> if (transport.binOther++ < QdTransport.BIN_OTHER_LOGGED) {
-                transport.logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, QdTransport.LOG_LIMIT_HEADER)
+                transport.logger.logBytes(
+                    "QD RX !BIN type=$type action=$action cmd=$cmd", b, QdTransport.LOG_LIMIT_HEADER,
+                )
             }
         }
     }
@@ -63,7 +67,8 @@ class QdBinHandler(
             transport.carW = evenInt(kotlin.math.max(w, h))
             transport.carH = evenInt(kotlin.math.min(w, h))
         }
-        transport.encodingType = bb.getInt(QdTransport.OFF_SCREEN_ENCODING).takeIf { it > 0 } ?: QdTransport.DEFAULT_ENCODING_TYPE
+        transport.encodingType = bb.getInt(QdTransport.OFF_SCREEN_ENCODING)
+            .takeIf { it > 0 } ?: QdTransport.DEFAULT_ENCODING_TYPE
         transport.fps = bb.getInt(QdTransport.OFF_SCREEN_FPS)
         transport.bitRate = bb.getInt(QdTransport.OFF_SCREEN_BITRATE)
         transport.interval = bb.getInt(QdTransport.OFF_SCREEN_INTERVAL)
@@ -76,7 +81,8 @@ class QdBinHandler(
         val y = bb.getShort(QdTransport.OFF_TOUCH_Y).toInt()
         if (transport.touches++ < QdTransport.TOUCHES_LOGGED) {
             transport.logger.log(
-                "QD touch event=0x${event.toString(QdTransport.HEX_RADIX)} count=${bb.getShort(QdTransport.OFF_TOUCH_COUNT)} x=$x y=$y",
+                "QD touch event=0x${event.toString(QdTransport.HEX_RADIX)} " +
+                    "count=${bb.getShort(QdTransport.OFF_TOUCH_COUNT)} x=$x y=$y",
             )
         }
         val ev = when (event) {
@@ -105,8 +111,10 @@ class QdBinHandler(
         val sizes = transport.phoneSizes()
         transport.send(
             QdBin.reply(b, QdTransport.REPLY_KEEP).putInt(QdTransport.OFF_REPLY_SDK, android.os.Build.VERSION.SDK_INT)
-                .putInt(QdTransport.OFF_REPLY_PHONE_LONG, sizes.long).putInt(QdTransport.OFF_REPLY_PHONE_SHORT, sizes.short)
-                .putInt(QdTransport.OFF_REPLY_MIRROR_W, sizes.mirrorWidth).putInt(QdTransport.OFF_REPLY_MIRROR_H, sizes.mirrorHeight)
+                .putInt(QdTransport.OFF_REPLY_PHONE_LONG, sizes.long)
+                .putInt(QdTransport.OFF_REPLY_PHONE_SHORT, sizes.short)
+                .putInt(QdTransport.OFF_REPLY_MIRROR_W, sizes.mirrorWidth)
+                .putInt(QdTransport.OFF_REPLY_MIRROR_H, sizes.mirrorHeight)
                 .array(),
         )
         transport.send(QdBin.upgrade())
@@ -120,7 +128,9 @@ class QdBinHandler(
                 QdTransport.lastCapture = null
                 val w = bb.getInt(QdTransport.OFF_VERSION_W)
                 val h = bb.getInt(QdTransport.OFF_VERSION_H)
-                val versionText = String(b, QdTransport.VERSION_TEXT_OFFSET, QdTransport.VERSION_TEXT_LEN).trim('\u0000', ' ')
+                val versionText = String(
+                    b, QdTransport.VERSION_TEXT_OFFSET, QdTransport.VERSION_TEXT_LEN,
+                ).trim('\u0000', ' ')
                 val typeText = String(b, QdTransport.OFF_VERSION_TYPE, QdTransport.VERSION_TYPE_LEN).trim('\u0000', ' ')
                 transport.logger.log("QD car: ${w}x$h version='$versionText' type='$typeText'")
                 if (w > 0 && h > 0) {
@@ -154,7 +164,9 @@ class QdBinHandler(
     fun handleBinCmd(b: ByteArray, cmd: Int, value: Int) {
         if (cmd == QdBin.CMD_HEARTBEAT) {
             if (transport.binHeartbeats++ < 2) transport.logger.log("QD RX !BIN heartbeat value=$value")
-            if (value == 1) transport.send(QdBin.reply(b, QdTransport.REPLY_KEEP_HEARTBEAT).putInt(QdTransport.OFF_REPLY_SDK, 1).array())
+            if (value == 1) transport.send(
+                QdBin.reply(b, QdTransport.REPLY_KEEP_HEARTBEAT).putInt(QdTransport.OFF_REPLY_SDK, 1).array(),
+            )
         } else {
             transport.logger.log("QD RX !BIN cmd=$cmd value=$value")
             onBinCommand(b, cmd, value)
