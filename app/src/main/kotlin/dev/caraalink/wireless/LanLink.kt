@@ -1,5 +1,7 @@
 package dev.caraalink.wireless
 
+import dev.caraalink.util.Threads
+
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
@@ -63,8 +65,8 @@ class LanLink(
         // _EasyConn._tcp. wins before the (noisier) subnet probe floods the
         // network. Probe still runs as a fallback for head units that don't
         // advertise mDNS.
-        scanThread = Thread({
-            try { Thread.sleep(MDNS_HEAD_START_MS) } catch (_: InterruptedException) { return@Thread }
+        scanThread = Threads.thread({
+            try { Thread.sleep(MDNS_HEAD_START_MS) } catch (_: InterruptedException) { return@thread }
             probeSubnet(local, gw)
         }, "LanLink-probe").also { it.isDaemon = true; it.start() }
     }

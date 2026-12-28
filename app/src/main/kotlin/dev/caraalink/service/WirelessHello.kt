@@ -1,5 +1,7 @@
 package dev.caraalink.service
 
+import dev.caraalink.util.Threads
+
 import android.os.Handler
 import android.os.SystemClock
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -23,7 +25,7 @@ internal class WirelessHello(
         local: InetAddress?,
         ports: List<Int> = listOf(CarHello.PORT),
     ) {
-        Thread({
+        Threads.thread({
             val before = SocketTransport.accepted
             for (port in ports) {
                 for (
@@ -42,7 +44,7 @@ internal class WirelessHello(
                     ) Thread.sleep(HELLO_POLL_MS)
                     if (SocketTransport.accepted > before) {
                         wirelessLog.log("hello answered: $label on $port (reply=$answered)")
-                        return@Thread
+                        return@thread
                     }
                     wirelessLog.log("hello as $label on $port: no connect-back (reply=$answered)")
                 }

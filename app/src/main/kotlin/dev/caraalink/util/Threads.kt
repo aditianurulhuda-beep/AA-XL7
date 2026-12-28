@@ -9,6 +9,14 @@ import android.os.Process
  */
 object Threads {
 
+    /**
+     * Plain named thread. Defaults to non-daemon to preserve the previous
+     * (raw `Thread`) behaviour; pass [daemon] = true for background helpers.
+     * Prefer [urgentThread] for display-priority (video/touch) paths.
+     */
+    fun thread(runnable: Runnable, name: String? = null, daemon: Boolean = false): Thread =
+        (if (name == null) Thread(runnable) else Thread(runnable, name)).apply { isDaemon = daemon }
+
     fun urgentThread(runnable: Runnable, name: String): Thread =
         Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)

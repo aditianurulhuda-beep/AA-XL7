@@ -1,5 +1,7 @@
 package dev.caraalink.link
 
+import dev.caraalink.util.Threads
+
 import dev.caraalink.settings.VideoSettings
 
 import android.content.Context
@@ -142,7 +144,7 @@ class AaSessionController(
     private fun startOpeningAa() {
         display.showStatus(CarScreen.STARTING)
         logger.log("openAndroidAuto: checking 127.0.0.1:5277 before starting")
-        Thread({
+        Threads.thread({
             // openingAa must clear on EVERY exit: an exception here used to leave
             // it true forever, so every later open was ignored and the car stayed
             // on STARTING with no session behind it.
@@ -155,13 +157,13 @@ class AaSessionController(
                         AndroidAutoServer.notifyNeedsTap(context)
                         startServerPoll(CarSession.SERVER_POLL_MS)
                     }
-                    return@Thread
+                    return@thread
                 }
                 // Gearhead tears down the previous session for ~2s after an exit; don't race it.
                 Thread.sleep(AA_REOPEN_SETTLE_MS)
                 if (!CarSession.mayAutoOpenAa(isReleased(), display.screen)) {
                     logger.log("openAndroidAuto: unplugged or closed while starting -- not opening")
-                    return@Thread
+                    return@thread
                 }
                 logger.log("openAndroidAuto: starting AA session probe")
                 val probe = AaSessionProbe(context)
@@ -188,20 +190,20 @@ class AaSessionController(
     /** While the car waits on the server, check it off the main thread and reopen Android Auto once it's up. */
     private fun startServerPoll(intervalMs: Long) {
         if (isReleased() || pollThread?.isAlive == true) return
-        pollThread = Thread({
+        pollThread = Threads.thread({
             try {
                 while (true) {
                     Thread.sleep(intervalMs)
                     val screen = display.screen
                     val waiting = screen == CarScreen.WAITING || screen == CarScreen.NOT_RESPONDING
-                    if (display.mode != CarDisplay.Mode.STATUS || !waiting) return@Thread
+                    if (display.mode != CarDisplay.Mode.STATUS || !waiting) return@thread
                     if (AndroidAutoServer.shouldAutoOpen(screen, AndroidAutoServer.isRunning())) {
                         main.post {
                             if (!isReleased() && display.mode == CarDisplay.Mode.STATUS &&
                                 AndroidAutoServer.shouldAutoOpen(display.screen, true)
                             ) openAndroidAuto()
                         }
-                        return@Thread
+                        return@thread
                     }
                 }
             } catch (_: InterruptedException) {

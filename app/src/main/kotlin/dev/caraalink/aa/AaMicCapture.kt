@@ -1,5 +1,7 @@
 package dev.caraalink.aa
 
+import dev.caraalink.util.Threads
+
 import dev.caraalink.settings.AudioSettings
 
 import android.content.Context
@@ -120,7 +122,7 @@ class AaMicCapture(
         record = rec
         rec.startRecording()
         logger.log("mic capture started, gain=${micGain}x")
-        thread = Thread({
+        thread = Threads.thread({
             val buf = ByteArray(CHUNK_BYTES)
             var chunks = 0
             var peak = 0

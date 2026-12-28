@@ -1,5 +1,7 @@
 package dev.caraalink.diagnostics
 
+import dev.caraalink.util.Threads
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -138,7 +140,7 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
         // One thread owns the file and callers only enqueue, so the AA receive loop
         // never waits on disk. The fields below are touched on that thread only.
         private val writer = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue()) { r ->
-            Thread(r, "DiagnosticLogger").apply { isDaemon = true }
+            Threads.thread(r, "DiagnosticLogger").apply { isDaemon = true }
         }
 
         @Volatile

@@ -1,5 +1,7 @@
 package dev.caraalink.diagnostics
 
+import dev.caraalink.util.Threads
+
 import android.content.Context
 import android.hardware.usb.UsbAccessory
 import android.util.Log
@@ -61,7 +63,7 @@ class AdbHandshakeProbe(private val context: Context) {
             )
         }
 
-        readThread = Thread({
+        readThread = Threads.thread({
             sendZeroKick(conn)
             readLoop(conn)
         }, "AdbHandshakeProbe").also { it.start() }
