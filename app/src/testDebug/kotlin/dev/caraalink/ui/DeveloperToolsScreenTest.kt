@@ -94,6 +94,22 @@ class DeveloperToolsScreenTest : ComposeFlowTest() {
     }
 
     @Test
+    fun recentLogDialogShowsBufferedLines() {
+        DiagnosticLogger.clearAll(app)
+        DiagnosticLogger(app, "app").log("buffered recent line")
+        DiagnosticLogger(app, "app").latestLogFile()
+
+        setThemedContent {
+            DeveloperToolsScreen(onBack = {})
+        }
+
+        composeRule.onNodeWithText("View recent log").performScrollTo().performClick()
+        composeRule.onNodeWithText("buffered recent line", substring = true).assertExists()
+        composeRule.onNodeWithText("OK").performClick()
+        composeRule.onNodeWithText("buffered recent line", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun settingsDeveloperToolsRowInvokesCallback() {
         val destinations = mutableListOf<SettingsDestination>()
         setThemedContent {
