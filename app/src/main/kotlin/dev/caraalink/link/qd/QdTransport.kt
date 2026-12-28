@@ -8,7 +8,7 @@ import dev.caraalink.link.Queued
 import dev.caraalink.link.TransportEnd
 
 import android.os.Build
-import android.os.Process
+import dev.caraalink.util.Threads
 import android.view.MotionEvent
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.usb.UsbAccessoryConnection
@@ -71,13 +71,13 @@ class QdTransport(
         logger.log("QD accessory: manufacturer=${a.manufacturer} model=${a.model} version=${a.version} " +
             "description=${a.description} uri=${a.uri} serial=${runCatching { a.serial }.getOrNull()}")
         writer = thread(name = "QDLink-writer", isDaemon = true) {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
+            Threads.setDisplayPriority()
             writeLoop()
         }
         logger.log("QD TX: AppStatus (!BIN)")
         send(QdFrames.appStatus(Build.VERSION.SDK_INT))
         thread(name = "QDLink-reader", isDaemon = true) {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
+            Threads.setDisplayPriority()
             readLoop()
         }
         timer = thread(name = "QDLink-timer", isDaemon = true) { timerLoop() }

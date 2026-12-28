@@ -1,5 +1,6 @@
 package dev.caraalink.aa
 
+import dev.caraalink.util.Threads
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -63,9 +64,4 @@ class AaTouchSender(
 }
 
 private fun defaultTouchExecutor(): ExecutorService =
-    Executors.newSingleThreadExecutor { r ->
-        Thread({
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
-            r.run()
-        }, "AaSessionProbe-touch").apply { isDaemon = true }
-    }
+    Executors.newSingleThreadExecutor { r -> Threads.urgentThread(r, "AaSessionProbe-touch") }

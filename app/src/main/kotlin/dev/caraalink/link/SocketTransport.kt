@@ -1,7 +1,7 @@
 package dev.caraalink.link
 
-import android.os.Process
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.util.Threads
 import dev.caraalink.wireless.interfaceNameAccepted
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -115,7 +115,7 @@ class SocketTransport(
         val stream = SocketStream(nextId.getAndIncrement(), socket)
         streams += stream
         thread(name = "SocketTransport-read-$port", isDaemon = true) {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
+            Threads.setDisplayPriority()
             readLoop(stream, handler, port)
         }
     }
@@ -152,7 +152,7 @@ class SocketTransport(
             private set
 
         private val writer = thread(name = "SocketTransport-write-$localId", isDaemon = true) {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
+            Threads.setDisplayPriority()
             try {
                 val out = socket.getOutputStream()
                 while (!closed) {

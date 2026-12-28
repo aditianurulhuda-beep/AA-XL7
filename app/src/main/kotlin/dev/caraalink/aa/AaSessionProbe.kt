@@ -1,8 +1,8 @@
 package dev.caraalink.aa
 
 import android.content.Context
-import android.os.Process
 import android.util.Log
+import dev.caraalink.util.Threads
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.ProtocolSniffer
 import java.io.DataInputStream
@@ -245,7 +245,9 @@ class AaSessionProbe(
     // behind real-time, so the screen's response to a touch lags along with
     // the video itself. A dedicated thread keeps the protocol loop free to
     // keep up with pings/control traffic regardless of how decode is doing.
-    private val mediaExecutor = Executors.newSingleThreadExecutor { r -> urgentThread(r, "AaSessionProbe-media") }
+    private val mediaExecutor = Executors.newSingleThreadExecutor { r ->
+        Threads.urgentThread(r, "AaSessionProbe-media")
+    }
 
     // Confirmed live: video "struggling" (heavy frames, thermal throttling)
     // and choppy audio were reported happening at the same time -- audio
@@ -366,7 +368,7 @@ class AaSessionProbe(
         // in the trillions of ms. Seeding this at start() closes that gap;
         // the later resets (post-handshake, per real frame) still apply.
         lastVideoFrameAt = System.currentTimeMillis()
-        val thread = urgentThread({ run() }, "AaSessionProbe")
+        val thread = Threads.urgentThread({ run() }, "AaSessionProbe")
         worker = thread
         active = this
         thread.start()
@@ -683,8 +685,3 @@ class AaSessionProbe(
 
 }
 
-/** Daemon thread at display priority, for the video and touch path. */
-private fun urgentThread(r: Runnable, name: String) = Thread({
-    Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
-    r.run()
-}, name).apply { isDaemon = true }
