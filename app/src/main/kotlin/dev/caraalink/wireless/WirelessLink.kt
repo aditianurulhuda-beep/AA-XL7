@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.nsd.NsdManager
-import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WpsInfo
 import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pDevice
@@ -179,28 +178,17 @@ class WirelessLink(
     private fun findCarByMdns() {
         stopNsd()
         var reported = false
-        val l = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(type: String) = logger.log("mDNS: looking for $type")
-            override fun onDiscoveryStopped(type: String) = Unit
-            override fun onStartDiscoveryFailed(type: String, code: Int) = logger.log("mDNS: start failed $code")
-            override fun onStopDiscoveryFailed(type: String, code: Int) = Unit
-            override fun onServiceLost(s: NsdServiceInfo) = Unit
-            override fun onServiceFound(s: NsdServiceInfo) {
-                nsd.resolveService(s, object : NsdManager.ResolveListener {
-                    override fun onResolveFailed(s: NsdServiceInfo, code: Int) =
-                        logger.log("mDNS: resolve failed $code")
-                    override fun onServiceResolved(s: NsdServiceInfo) {
-                        val host = s.host?.hostAddress ?: return
-                        logger.log("mDNS: '${s.serviceName}' at $host:${s.port}")
-                        if (!reported && !closed) {
-                            reported = true
-                            main.post { listener.onCarReachable(host, p2pAddress()) }
-                        }
-                    }
-                })
+        val l = EasyConnMdnsDiscovery.createListener(
+            nsd,
+            logger,
+            "mDNS",
+        ) { host, _ ->
+            if (!reported && !closed) {
+                reported = true
+                main.post { listener.onCarReachable(host, p2pAddress()) }
             }
         }
-        nsd.discoverServices("_EasyConn._tcp.", NsdManager.PROTOCOL_DNS_SD, l)
+        nsd.discoverServices(EasyConnMdnsDiscovery.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, l)
         nsdListener = l
     }
 
