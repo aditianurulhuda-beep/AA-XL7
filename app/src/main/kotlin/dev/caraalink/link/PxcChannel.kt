@@ -1,5 +1,7 @@
 package dev.caraalink.link
 
+import dev.caraalink.util.Threads
+
 import android.os.Build
 import dev.caraalink.diagnostics.DiagnosticLogger
 import org.json.JSONObject
@@ -42,7 +44,7 @@ class PxcChannel(
      */
     private fun startHeartbeat(stream: MirrorStream) {
         heartbeat?.interrupt()
-        heartbeat = Thread({
+        heartbeat = Threads.thread({
             try {
                 while (!stream.closed) {
                     stream.write(head(HEARTBEAT, ByteArray(0), 0))

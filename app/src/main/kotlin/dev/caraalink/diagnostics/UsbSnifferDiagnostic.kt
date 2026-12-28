@@ -1,5 +1,7 @@
 package dev.caraalink.diagnostics
 
+import dev.caraalink.util.Threads
+
 import android.content.Context
 import android.hardware.usb.UsbAccessory
 import android.util.Log
@@ -70,7 +72,7 @@ class UsbSnifferDiagnostic(private val context: Context) {
             )
         }
 
-        readThread = Thread({ readLoop(conn) }, "UsbSnifferDiagnostic").also { it.start() }
+        readThread = Threads.thread({ readLoop(conn) }, "UsbSnifferDiagnostic").also { it.start() }
     }
 
     fun stop() {

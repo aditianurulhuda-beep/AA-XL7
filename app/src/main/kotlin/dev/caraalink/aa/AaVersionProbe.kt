@@ -1,5 +1,7 @@
 package dev.caraalink.aa
 
+import dev.caraalink.util.Threads
+
 import android.content.Context
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -69,7 +71,7 @@ class AaVersionProbe(
         }
         logger.log("=== AA version probe ${config.host}:${config.port}")
         Log.i(TAG, "start ${config.host}:${config.port}")
-        val thread = Thread({ run() }, "AaVersionProbe").apply { isDaemon = true }
+        val thread = Threads.thread({ run() }, "AaVersionProbe").apply { isDaemon = true }
         worker = thread
         active = this
         thread.start()

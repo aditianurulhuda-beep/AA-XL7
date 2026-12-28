@@ -1,5 +1,7 @@
 package dev.caraalink.aa
 
+import dev.caraalink.util.Threads
+
 import android.content.Context
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -115,7 +117,7 @@ class AaTlsReceiver(
         statusSink?.invoke("AA: connecting to ${config.host}:${config.port}")
         logger.log(identity.describe())
 
-        val t = Thread({ run(config, identity) }, "AaTlsReceiver").apply { isDaemon = true }
+        val t = Threads.thread({ run(config, identity) }, "AaTlsReceiver").apply { isDaemon = true }
         worker = t
         synchronized(socketLock) { active = this }
         t.start()
@@ -248,7 +250,7 @@ class AaTlsReceiver(
                 return
             }
             logger.log("accepted from ${accepted.remoteSocketAddress}")
-            Thread({ handleAccepted(accepted) }, "AaTlsReceiver-conn").apply { isDaemon = true }.start()
+            Threads.thread({ handleAccepted(accepted) }, "AaTlsReceiver-conn").apply { isDaemon = true }.start()
         }
     }
 
