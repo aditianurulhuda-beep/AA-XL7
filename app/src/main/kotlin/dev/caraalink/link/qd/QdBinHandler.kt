@@ -19,10 +19,12 @@ class QdBinHandler(
 
     fun onBin(b: ByteArray, extra: ByteArray) {
         if (!transport.bin) {
+            // QDLink keeps to the format of the car's first frame.
             if (transport.json) return transport.logger.logBytes(
                 "QD RX !BIN in a 5A5A session", b, QdTransport.LOG_LIMIT_MEDIUM,
             )
             transport.bin = true
+            // Version stands in for CAR_INFO; no handshake timeout.
             transport.carInfo = true
             transport.logger.log("QD: the car speaks the old !BIN format")
         }
@@ -125,6 +127,7 @@ class QdBinHandler(
         val bb = java.nio.ByteBuffer.wrap(b)
         when (cmd) {
             QdBin.CMD_VERSION -> {
+                // A full handshake: the car will ask again.
                 QdTransport.lastCapture = null
                 val w = bb.getInt(QdTransport.OFF_VERSION_W)
                 val h = bb.getInt(QdTransport.OFF_VERSION_H)
@@ -164,6 +167,7 @@ class QdBinHandler(
     fun handleBinCmd(b: ByteArray, cmd: Int, value: Int) {
         if (cmd == QdBin.CMD_HEARTBEAT) {
             if (transport.binHeartbeats++ < 2) transport.logger.log("QD RX !BIN heartbeat value=$value")
+            // QDLink 1.9.8 answers with ret 1.
             if (value == 1) transport.send(
                 QdBin.reply(b, QdTransport.REPLY_KEEP_HEARTBEAT).putInt(QdTransport.OFF_REPLY_SDK, 1).array(),
             )
@@ -178,12 +182,16 @@ class QdBinHandler(
         if (logic != "heartbeat") transport.logger.log("QD RX A6A6: ${String(p)}")
         when (logic) {
             "HUINFO" -> {
+                // QDLink starts its 1 s LEGAL_APP_ON timer here when the car watches apps.
                 Thread.sleep(QdTransport.HU_PAUSE_MS)
                 transport.sendHu("phoneinitok")
-                transport.sendHu("NEEDUPGRADE", QdBin.INT_1)
-                transport.whitelist = Regex("legal_app_watch\\\\W+1").containsMatchIn(String(p))
+                transport.sendHu("NEEDUPGRADE", QdBin.INT_1) // No update for the car's link app.
+                // QDLink's pauses, also on its reader thread: they set the order of all its answers.
+                transport.whitelist = Regex("legal_app_watch\\W+1").containsMatchIn(String(p))
             }
             "BTADDRESS" -> transport.sendHu("BTADDRESS", """{"D":0,"T":"s","V":"00:00:00:00:00:00"}""")
+            // ponytail: always "this phone is on the car's Bluetooth"; QDLink checks A2DP, which
+            // needs BLUETOOTH_CONNECT.
             "CARBTADDRESS" -> transport.sendHu("COMPARE_OK")
         }
     }

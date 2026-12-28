@@ -26,26 +26,26 @@ import kotlin.concurrent.thread
  * as CarbitLink. Logs every car message so a remote tester's drive shows the real handshake.
  */
 class QdTransport(
-    internal val conn: UsbAccessoryConnection,
+    private val conn: UsbAccessoryConnection,
     internal val logger: DiagnosticLogger,
     internal val host: MirrorHost,
-    internal val onClosed: (String, TransportEnd) -> Unit,
+    private val onClosed: (String, TransportEnd) -> Unit,
 ) : CarTransport {
 
-    internal val queue = LinkedBlockingQueue<Queued>()
-    internal val backlog = AtomicInteger()
+    private val queue = LinkedBlockingQueue<Queued>()
+    private val backlog = AtomicInteger()
     internal val closed = AtomicBoolean()
-    internal var writer: Thread? = null
-    internal var timer: Thread? = null
-    internal val startedAt = System.currentTimeMillis()
-    @Volatile internal var lastReadAt = startedAt
-    @Volatile internal var reads = 0
-    @Volatile internal var writeSince = 0L
+    private var writer: Thread? = null
+    private var timer: Thread? = null
+    private val startedAt = System.currentTimeMillis()
+    @Volatile private var lastReadAt = startedAt
+    @Volatile private var reads = 0
+    @Volatile private var writeSince = 0L
     @Volatile internal var carInfo = false
     /** The car's first frame was 5A5A. */
     internal var json = false
-    internal var appStatusResends = 0
-    internal var appStatusAt = startedAt
+    private var appStatusResends = 0
+    private var appStatusAt = startedAt
     @Volatile internal var whitelist = false
     internal var whitelistWanted = false
     internal var carW = DEFAULT_CAR_W
@@ -62,9 +62,9 @@ class QdTransport(
     internal var binHeartbeats = 0
     internal var binOther = 0
     internal var touches = 0
-    @Volatile internal var framesSent = 0L
-    @Volatile internal var videoBytes = 0L
-    internal val video = VideoStream()
+    @Volatile private var framesSent = 0L
+    @Volatile private var videoBytes = 0L
+    internal val video: MirrorStream = VideoStream()
     internal val binHandler = QdBinHandler(this)
 
     fun start() {
@@ -99,18 +99,18 @@ class QdTransport(
         queue.put(Queued(frame, video))
     }
 
-    internal fun sendJson(msgType: Int, text: String, log: Boolean = true) {
+    private fun sendJson(msgType: Int, text: String, log: Boolean = true) {
         if (log) logger.log("QD TX: $text")
         send(QdFrames.json(msgType, text))
     }
 
-    internal fun sendCmd(name: String, para: JSONObject? = null) =
+    private fun sendCmd(name: String, para: JSONObject? = null) =
         sendJson(
             QdFrames.TYPE_CMD,
             JSONObject().put("CMD", name).apply { if (para != null) put("PARA", para) }.toString(),
         )
 
-    internal fun writeLoop() {
+    private fun writeLoop() {
         try {
             while (!closed.get()) {
                 val f = queue.take()
@@ -126,7 +126,7 @@ class QdTransport(
         }
     }
 
-    internal fun readLoop() {
+    private fun readLoop() {
         val buf = ByteArray(QdFrames.CHUNK)
         val reader = QdReader(::onFrame, ::onBin) { junk ->
             logger.logBytes("QD RX junk", junk, minOf(junk.size, LOG_LIMIT_SHORT))
@@ -149,7 +149,7 @@ class QdTransport(
         }
     }
 
-    internal fun timerLoop() {
+    private fun timerLoop() {
         var tick = 0
         var silent = false
         try {
@@ -164,7 +164,7 @@ class QdTransport(
         }
     }
 
-    internal fun processTick(tick: Int, silent: Boolean): Pair<Boolean, Boolean> {
+    private fun processTick(tick: Int, silent: Boolean): Pair<Boolean, Boolean> {
         // QDLink: heartbeat every 3 s, the first after 1 s, before the car has said anything.
         if (tick % HEARTBEAT_EVERY == 1 && !bin) {
             sendJson(QdFrames.TYPE_CMD, """{"CMD":"HEARTBEAT"}""", log = tick == 1)
@@ -224,7 +224,7 @@ class QdTransport(
         }
     }
 
-    internal fun onCommand(msg: JSONObject) {
+    private fun onCommand(msg: JSONObject) {
         val para = msg.optJSONObject("PARA") ?: JSONObject()
         when (msg.optString("CMD")) {
             "HEARTBEAT" -> if (!carInfo) resendAppStatus()
@@ -237,7 +237,7 @@ class QdTransport(
         }
     }
 
-    internal fun handleCarInfo(para: JSONObject) {
+    private fun handleCarInfo(para: JSONObject) {
         carInfo = true
         val w = para.optInt("CarWidth")
         val h = para.optInt("CarHeight")
@@ -250,12 +250,12 @@ class QdTransport(
         sendCmd("UPDATE_NOTIFY", JSONObject().put("UpdateStatus", UPDATE_STATUS_AVAILABLE))
     }
 
-    internal fun handleVideoSupReq() {
+    private fun handleVideoSupReq() {
         sendCmd("VIDEO_SUP_RSP", JSONObject().put("VideoFormat", VIDEO_FORMAT).put("VideoSupport", 1))
         whitelist = whitelistWanted
     }
 
-    internal fun handleVideoArgs(para: JSONObject) {
+    private fun handleVideoArgs(para: JSONObject) {
         encodingType = para.optInt("EncodingType").takeIf { it > 0 } ?: DEFAULT_ENCODING_TYPE
         fps = para.optInt("FrameRate")
         bitRate = para.optInt("BitRate")
@@ -265,13 +265,13 @@ class QdTransport(
         configure()
     }
 
-    internal fun handleVideoCtrl(para: JSONObject) {
+    private fun handleVideoCtrl(para: JSONObject) {
         if (para.optInt("PlayStatus") != 1) return
         if (!configured) configure()
         host.onDataStreamOpen(video)
     }
 
-    internal fun handleLandModeReq(para: JSONObject) {
+    private fun handleLandModeReq(para: JSONObject) {
         sendCmd("LAND_MODE_RSP", JSONObject().put("Orientation", para.optInt("Orientation"))
             .put("Authority", 1).put("StatusArg", 0))
     }
@@ -292,7 +292,7 @@ class QdTransport(
     }
 
     /** The car is alive but missed our AppStatus: send it again, a few times at most. */
-    internal fun resendAppStatus() {
+    private fun resendAppStatus() {
         val now = System.currentTimeMillis()
         if (appStatusResends >= APP_STATUS_RESENDS || now - appStatusAt < APP_STATUS_GAP_MS) return
         appStatusResends++
@@ -315,8 +315,8 @@ class QdTransport(
     }
 
     // QDLink 1.9.8's defaults when the car asks for nothing.
-    internal fun videoFps() = fps.takeIf { it > 0 } ?: DEFAULT_FPS
-    internal fun videoBitRate() = bitRate.takeIf { it > 0 } ?: DEFAULT_BITRATE
+    private fun videoFps() = fps.takeIf { it > 0 } ?: DEFAULT_FPS
+    private fun videoBitRate() = bitRate.takeIf { it > 0 } ?: DEFAULT_BITRATE
 
     /** Phone long and short side, and the car-shaped mirror area that fits in them. */
     internal fun phoneSizes(): QdPhoneSizes {
@@ -329,10 +329,10 @@ class QdTransport(
         )
     }
 
-    internal fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject =
+    private fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject =
         qdPhoneInfo(w, h, mirrorType, phoneSizes())
 
-    internal fun onTouch(p: ByteArray) {
+    private fun onTouch(p: ByteArray) {
         if (p.size < TOUCH_MIN_BYTES) {
             logger.logBytes("QD RX short touch", p, p.size)
             return
@@ -362,7 +362,7 @@ class QdTransport(
     internal inner class VideoStream : MirrorStream {
         override val localId = 0
         override val closed get() = this@QdTransport.closed.get()
-        internal var parameterSets: ByteArray? = null
+        private var parameterSets: ByteArray? = null
 
         override fun write(data: ByteArray) {
             val bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
@@ -374,7 +374,7 @@ class QdTransport(
             }
         }
 
-        internal fun processAu(au: ByteArray, n: Int) {
+        private fun processAu(au: ByteArray, n: Int) {
             val nal = QdFrames.nalType(au)
             if (nal == NAL_SPS_PPS) {
                 parameterSets = au
@@ -397,11 +397,11 @@ class QdTransport(
             }
         }
 
-        internal fun videoFrame(au: ByteArray) = QdFrames.frame(QdFrames.TYPE_VIDEO, QdFrames.FORMAT_H264, au,
+        private fun videoFrame(au: ByteArray) = QdFrames.frame(QdFrames.TYPE_VIDEO, QdFrames.FORMAT_H264, au,
             QdFrames.videoExt(QdFrames.VideoExtParams(carW, carH, encodingType, fps, bitRate, interval)))
 
         /** The car's capture request up to 208, amended as QDLink's in-app capture does, then the AU padded to 512. */
-        internal fun binFrame(au: ByteArray): ByteArray {
+        private fun binFrame(au: ByteArray): ByteArray {
             val total = QdBin.SIZE + (au.size + QdBin.SIZE - 1) / QdBin.SIZE * QdBin.SIZE
             val sizes = phoneSizes()
             val fallback = QdBin.block(QdBin.TYPE_SCREEN, 0, BLOCK_REQ_SIZE, BLOCK_RESP_SIZE).array()
@@ -435,48 +435,48 @@ class QdTransport(
         @Volatile internal var lastCapture: Capture? = null
 
         const val MANUFACTURER = "Neusoft"
-        internal const val RAW_READS_LOGGED = 12
+        private const val RAW_READS_LOGGED = 12
         internal const val TOUCHES_LOGGED = 200
-        internal const val SILENCE_MS = 5_000L
-        internal const val WHITELIST_ON =
+        private const val SILENCE_MS = 5_000L
+        private const val WHITELIST_ON =
             """{"AppID":"Mirror","FunctionID":"WhitelistAppOn","Para":{"WhitelistAppOn":1}}"""
 
         internal const val CONSENT_MS = 2_500L
-        internal const val APP_STATUS_RESENDS = 3
-        internal const val APP_STATUS_GAP_MS = 2_500L
-        internal const val DEFAULT_CAR_W = 800
-        internal const val DEFAULT_CAR_H = 480
+        private const val APP_STATUS_RESENDS = 3
+        private const val APP_STATUS_GAP_MS = 2_500L
+        private const val DEFAULT_CAR_W = 800
+        private const val DEFAULT_CAR_H = 480
         internal const val DEFAULT_ENCODING_TYPE = 3
-        internal const val DEFAULT_FPS = 24
-        internal const val DEFAULT_GOP = 4
-        internal const val DEFAULT_BITRATE = 4_000_000
-        internal const val TICK_MS = 1000L
-        internal const val HEARTBEAT_EVERY = 3
-        internal const val STATS_EVERY = 10
+        private const val DEFAULT_FPS = 24
+        private const val DEFAULT_GOP = 4
+        private const val DEFAULT_BITRATE = 4_000_000
+        private const val TICK_MS = 1000L
+        private const val HEARTBEAT_EVERY = 3
+        private const val STATS_EVERY = 10
         internal const val HU_PAUSE_MS = 500L
         internal const val CAPTURE_PAUSE_MS = 300L
-        internal const val UPDATE_STATUS_AVAILABLE = 5
-        internal const val VIDEO_FORMAT = 3
-        internal const val SPEECH_SAMPLE_RATE = 16000
-        internal const val SPEECH_AUDIO_FORMAT = 16
+        private const val UPDATE_STATUS_AVAILABLE = 5
+        private const val VIDEO_FORMAT = 3
+        private const val SPEECH_SAMPLE_RATE = 16000
+        private const val SPEECH_AUDIO_FORMAT = 16
         internal const val BIN_OTHER_LOGGED = 60
-        internal const val LOG_LIMIT_SHORT = 64
+        private const val LOG_LIMIT_SHORT = 64
         internal const val LOG_LIMIT_MEDIUM = 96
-        internal const val MS_PER_SECOND = 1000L
+        private const val MS_PER_SECOND = 1000L
         internal const val HEX_RADIX = 16
         internal const val LOG_LIMIT_HEADER = 208
-        internal const val TOUCH_MIN_BYTES = 15
-        internal const val TOUCH_FINGERS_INDEX = 4
-        internal const val TOUCH_ID_INDEX = 5
-        internal const val TOUCH_FINGER_ACTION_INDEX = 6
-        internal const val TOUCH_X_OFFSET = 7
-        internal const val TOUCH_Y_OFFSET = 11
-        internal const val TOUCH_FINGER_MOVE = 3
+        private const val TOUCH_MIN_BYTES = 15
+        private const val TOUCH_FINGERS_INDEX = 4
+        private const val TOUCH_ID_INDEX = 5
+        private const val TOUCH_FINGER_ACTION_INDEX = 6
+        private const val TOUCH_X_OFFSET = 7
+        private const val TOUCH_Y_OFFSET = 11
+        private const val TOUCH_FINGER_MOVE = 3
         internal const val TOUCH_EVENT_DOWN = 0x8000
         internal const val TOUCH_EVENT_MOVE = 0x8001
         internal const val U16_MASK = 0xFFFF
         internal const val OFF_BLOCK_TYPE = 4
-        internal const val OFF_TOTAL = 8
+        private const val OFF_TOTAL = 8
         internal const val OFF_ACTION = 28
         internal const val OFF_LEN = 64
         internal const val OFF_CMD = 68
@@ -508,28 +508,28 @@ class QdTransport(
         internal const val OFF_TOUCH_EVENT = 66
         internal const val OFF_TOUCH_X = 68
         internal const val OFF_TOUCH_Y = 70
-        internal const val OFF_HDR_BITRATE = 196
-        internal const val HEADER_BYTES = 208
-        internal const val BLOCK_REQ_SIZE = 28
-        internal const val BLOCK_RESP_SIZE = 88
-        internal const val OFF_AU_SIZE = 92
-        internal const val OFF_PHONE_LONG = 100
-        internal const val OFF_PHONE_SHORT = 104
-        internal const val OFF_CAR_W = 116
-        internal const val OFF_CAR_H = 120
-        internal const val OFF_HDR_ENCODING = 132
-        internal const val OFF_ROTATION = 136
-        internal const val OFF_HDR_FLAG = 140
-        internal const val OFF_MAX_W = 148
-        internal const val OFF_MAX_H = 152
-        internal const val OFF_HDR_FPS = 192
-        internal const val OFF_HDR_GOP = 200
-        internal const val OFF_HDR_END = 204
-        internal const val ROTATION_LANDSCAPE = 90
-        internal const val MAX_VIDEO_W = 1920
-        internal const val MAX_VIDEO_H = 1080
-        internal const val LENGTH_PREFIX_BYTES = 4
-        internal const val NAL_SPS_PPS = 7
-        internal const val FRAMES_LOGGED = 3
+        private const val OFF_HDR_BITRATE = 196
+        private const val HEADER_BYTES = 208
+        private const val BLOCK_REQ_SIZE = 28
+        private const val BLOCK_RESP_SIZE = 88
+        private const val OFF_AU_SIZE = 92
+        private const val OFF_PHONE_LONG = 100
+        private const val OFF_PHONE_SHORT = 104
+        private const val OFF_CAR_W = 116
+        private const val OFF_CAR_H = 120
+        private const val OFF_HDR_ENCODING = 132
+        private const val OFF_ROTATION = 136
+        private const val OFF_HDR_FLAG = 140
+        private const val OFF_MAX_W = 148
+        private const val OFF_MAX_H = 152
+        private const val OFF_HDR_FPS = 192
+        private const val OFF_HDR_GOP = 200
+        private const val OFF_HDR_END = 204
+        private const val ROTATION_LANDSCAPE = 90
+        private const val MAX_VIDEO_W = 1920
+        private const val MAX_VIDEO_H = 1080
+        private const val LENGTH_PREFIX_BYTES = 4
+        private const val NAL_SPS_PPS = 7
+        private const val FRAMES_LOGGED = 3
     }
 }
