@@ -48,4 +48,19 @@ class QdBinHandler(
         }
         transport.host.onTouch(ev, x, y)
     }
+
+    fun onHuMsg(p: ByteArray) {
+        val logic = QdBin.logicId(p)
+        if (logic != "heartbeat") transport.logger.log("QD RX A6A6: ${String(p)}")
+        when (logic) {
+            "HUINFO" -> {
+                Thread.sleep(QdTransport.HU_PAUSE_MS)
+                transport.sendHu("phoneinitok")
+                transport.sendHu("NEEDUPGRADE", QdBin.INT_1)
+                transport.whitelist = Regex("legal_app_watch\\\\W+1").containsMatchIn(String(p))
+            }
+            "BTADDRESS" -> transport.sendHu("BTADDRESS", """{"D":0,"T":"s","V":"00:00:00:00:00:00"}""")
+            "CARBTADDRESS" -> transport.sendHu("COMPARE_OK")
+        }
+    }
 }

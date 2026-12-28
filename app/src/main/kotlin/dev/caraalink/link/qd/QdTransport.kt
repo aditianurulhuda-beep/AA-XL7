@@ -321,7 +321,7 @@ class QdTransport(
 
     internal fun handleBinHu(b: ByteArray, extra: ByteArray, action: Int, type: Int, cmd: Int) {
         if (action == 1) {
-            onHuMsg(extra.copyOf(minOf(maxOf(ByteBuffer.wrap(b).getInt(OFF_LEN), 0), extra.size)))
+            binHandler.onHuMsg(extra.copyOf(minOf(maxOf(ByteBuffer.wrap(b).getInt(OFF_LEN), 0), extra.size)))
         } else if ((OFF_LEN until b.size).all { b[it].toInt() == 0 }) {
             Unit
         } else if (binOther++ < BIN_OTHER_LOGGED) {
@@ -396,23 +396,6 @@ class QdTransport(
     }
 
 
-    internal fun onHuMsg(p: ByteArray) {
-        val logic = QdBin.logicId(p)
-        if (logic != "heartbeat") logger.log("QD RX A6A6: ${String(p)}")
-        when (logic) {
-            "HUINFO" -> {
-                Thread.sleep(HU_PAUSE_MS)
-                sendHu("phoneinitok")
-                sendHu("NEEDUPGRADE", QdBin.INT_1) // No update for the car's link app.
-                // QDLink starts its 1 s LEGAL_APP_ON timer here when the car watches apps.
-                whitelist = Regex("legal_app_watch\\W+1").containsMatchIn(String(p))
-            }
-            "BTADDRESS" -> sendHu("BTADDRESS", """{"D":0,"T":"s","V":"00:00:00:00:00:00"}""")
-            // ponytail: always "this phone is on the car's Bluetooth"; QDLink checks A2DP, which
-            // needs BLUETOOTH_CONNECT.
-            "CARBTADDRESS" -> sendHu("COMPARE_OK")
-        }
-    }
 
 
     internal fun sendHu(logic: String, vararg args: String, log: Boolean = true) {
