@@ -447,72 +447,7 @@ internal class WirelessSessionController(
             addressCache.clear()
         }
         cancelWirelessReconnect()
-        val r = Runnable {
-            wirelessReconnectRunnable = null
-            // Post-success reconnects are not new tap-to-connected journeys:
-            // metrics intentionally does not count them as attempts.
-            // closeWireless deliberately does not reset the budget: this runnable
-            // is part of the same reconnect window, and the attempt was already
-            // consumed before the backoff started.
-            // Capture the cached car IP BEFORE closeWireless: it clears
-            // SocketTransport.lastCarAddress, so reading it afterwards (the old
-            // order) always missed tier-1 and fell back to a full scan.
-            // The cache is preferred: it is scoped to this network, so an
-            // address from a different network never gets tried here.
-            val signature = currentLanSignature()
-            val remembered = if (lanMode) addressCache.recall(signature) else null
-            // A network-level drop invalidates any cached/last car address;
-            // force a full discovery instead of dialling a dead IP.
-            val cachedCarIp = if (networkDrop) {
-                null
-            } else {
-                remembered?.host ?: if (lanMode) SocketTransport.lastCarAddress else null
-            }
-            // The car's last advertised hello port, for the tier-1 fast path below.
-            val cachedCarPort = remembered?.port ?: carPort
-            // Same for the target: closeWireless nulls it, but onWirelessStreaming
-            // needs it when the reconnected car streams -- without restoring it
-            // that callback returns early and the connect timeout kills the
-            // recovered stream 30s later.
-            val target = wirelessTarget
-            // Fully tear down the old transport — including an explicit
-            // disconnect() so the head unit releases its mirror ports / mDNS
-            // announcement. Without this disconnect phase, a fresh connect-back
-            // handshake fails because the head unit still thinks the old session
-            // is alive. This is the same teardown the user triggers manually by
-            // tapping the status ring to disconnect.
-            closeWireless(disconnect = true)
-            wirelessTarget = target
-            wirelessStreamed = false
-            ConnectionStateHolder.update {
-                it.copy(wireless = WirelessPhase.SEARCHING, phase = ConnectionPhase.DISCONNECTED)
-            }
-            startWirelessSession(reuseAaSession = true) {
-                if (lanMode) {
-                    // Tiered reconnect: try the last known car IP first (fast path),
-                    // fall back to a full LAN scan only if that misses.
-                    val cached = cachedCarIp
-                    if (cached != null) {
-                        wirelessLog.log("tier1: trying cached car IP $cached")
-                        tieredCachedAttempt = true
-                        // One fast guess only: the car's last advertised port. The HU
-                        // port varies per boot (both 10930 and 10931 seen answering in
-                        // real logs), so also guessing legacy 10930 here would burn
-                        // ~10-30s in CarHello connect retries when the guess is wrong
-                        // -- measured on device 2026-12-11, tier-1 to 10930 took
-                        // 16-30s and the 30s timeout fired first. If this port is
-                        // stale, tier2's mDNS scan finds the current port in ~1s.
-                        onCarFound(cached, null, cachedCarPort, legacyFallback = false)
-                    } else {
-                        wirelessLog.log("no cached car IP; full LAN scan")
-                        discovery.restartLanScan()
-                    }
-                } else {
-                    discovery.restartWirelessScan()
-                }
-                armWirelessTimeout(CONNECT_TIMEOUT_MS) { onAttemptFailed() }
-            }
-        }
+        val r = Runnable { runScheduledReconnect(networkDrop) }
         wirelessReconnectRunnable = r
         // Show RECONNECTING for the whole backoff window (ring spins, notification
         // says reconnecting); the runnable switches to SEARCHING once the scan
@@ -524,6 +459,73 @@ internal class WirelessSessionController(
         // the old ports and be ready to accept a new connect-back.
         val delayMs = reconnectPolicy.delayFor(reconnectPolicy.attempts)
         handler.postDelayed(r, delayMs)
+    }
+
+    private fun runScheduledReconnect(networkDrop: Boolean) {
+        wirelessReconnectRunnable = null
+        // Post-success reconnects are not new tap-to-connected journeys:
+        // metrics intentionally does not count them as attempts.
+        // closeWireless deliberately does not reset the budget: this runnable
+        // is part of the same reconnect window, and the attempt was already
+        // consumed before the backoff started.
+        // Capture the cached car IP BEFORE closeWireless: it clears
+        // SocketTransport.lastCarAddress, so reading it afterwards (the old
+        // order) always missed tier-1 and fell back to a full scan.
+        // The cache is preferred: it is scoped to this network, so an
+        // address from a different network never gets tried here.
+        val signature = currentLanSignature()
+        val remembered = if (lanMode) addressCache.recall(signature) else null
+        // A network-level drop invalidates any cached/last car address;
+        // force a full discovery instead of dialling a dead IP.
+        val cachedCarIp = if (networkDrop) {
+            null
+        } else {
+            remembered?.host ?: if (lanMode) SocketTransport.lastCarAddress else null
+        }
+        // The car's last advertised hello port, for the tier-1 fast path below.
+        val cachedCarPort = remembered?.port ?: carPort
+        // Same for the target: closeWireless nulls it, but onWirelessStreaming
+        // needs it when the reconnected car streams -- without restoring it
+        // that callback returns early and the connect timeout kills the
+        // recovered stream 30s later.
+        val target = wirelessTarget
+        // Fully tear down the old transport — including an explicit
+        // disconnect() so the head unit releases its mirror ports / mDNS
+        // announcement. Without this disconnect phase, a fresh connect-back
+        // handshake fails because the head unit still thinks the old session
+        // is alive. This is the same teardown the user triggers manually by
+        // tapping the status ring to disconnect.
+        closeWireless(disconnect = true)
+        wirelessTarget = target
+        wirelessStreamed = false
+        ConnectionStateHolder.update {
+            it.copy(wireless = WirelessPhase.SEARCHING, phase = ConnectionPhase.DISCONNECTED)
+        }
+        startWirelessSession(reuseAaSession = true) {
+            if (lanMode) {
+                // Tiered reconnect: try the last known car IP first (fast path),
+                // fall back to a full LAN scan only if that misses.
+                val cached = cachedCarIp
+                if (cached != null) {
+                    wirelessLog.log("tier1: trying cached car IP $cached")
+                    tieredCachedAttempt = true
+                    // One fast guess only: the car's last advertised port. The HU
+                    // port varies per boot (both 10930 and 10931 seen answering in
+                    // real logs), so also guessing legacy 10930 here would burn
+                    // ~10-30s in CarHello connect retries when the guess is wrong
+                    // -- measured on device 2026-12-11, tier-1 to 10930 took
+                    // 16-30s and the 30s timeout fired first. If this port is
+                    // stale, tier2's mDNS scan finds the current port in ~1s.
+                    onCarFound(cached, null, cachedCarPort, legacyFallback = false)
+                } else {
+                    wirelessLog.log("no cached car IP; full LAN scan")
+                    discovery.restartLanScan()
+                }
+            } else {
+                discovery.restartWirelessScan()
+            }
+            armWirelessTimeout(CONNECT_TIMEOUT_MS) { onAttemptFailed() }
+        }
     }
 
     private fun cancelWirelessReconnect() {
