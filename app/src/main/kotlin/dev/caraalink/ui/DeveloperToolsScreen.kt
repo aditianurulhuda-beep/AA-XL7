@@ -6,6 +6,9 @@ import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -220,19 +223,23 @@ private fun ConnectionHistoryDialog(onDismiss: () -> Unit) {
 
 @Composable
 private fun RecentLogsDialog(onDismiss: () -> Unit) {
+    // One-shot snapshot: the dialog freezes at the moment the row was tapped.
+    // That is fine for a dev tool; the buffer is not live-updated here.
     val lines = remember { DiagnosticLogger.recentLines() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dev_tools_recent_logs_title)) },
         text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                if (lines.isEmpty()) {
-                    Text(stringResource(R.string.dev_tools_recent_logs_empty))
-                } else {
-                    Text(
-                        text = lines.joinToString("\n"),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+            if (lines.isEmpty()) {
+                Text(stringResource(R.string.dev_tools_recent_logs_empty))
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
+                    items(lines) { line ->
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
         },

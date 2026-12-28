@@ -215,7 +215,7 @@ class WirelessLink(
     }
 
     companion object {
-        private const val RESCAN_MS = 8_000L
+        internal const val RESCAN_MS = 8_000L
         private const val RESCAN_MAX_MS = 32_000L
 
         /** Doubles the rescan delay, capped at [RESCAN_MAX_MS]. Pure helper for tests. */
