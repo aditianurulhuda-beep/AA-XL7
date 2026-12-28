@@ -17,9 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -43,11 +45,18 @@ private const val SECONDS_PER_MINUTE = 60L
 internal fun formatElapsed(sec: Long): String =
     "%d:%02d".format(java.util.Locale.ROOT, sec / SECONDS_PER_MINUTE, sec % SECONDS_PER_MINUTE)
 
+/** All possible search-stage instruction resources, in stage order. */
+private val SEARCH_STAGE_RES = listOf(
+    R.string.home_search_car_hint,
+    R.string.home_search_stage_mid,
+    R.string.home_search_stage_late,
+)
+
 /** Staged instruction shown while searching/connecting, by elapsed seconds. */
 internal fun searchStageRes(elapsedSec: Long): Int = when {
-    elapsedSec < SEARCH_STAGE_EARLY_END_SEC -> R.string.home_search_car_hint
-    elapsedSec < SEARCH_STAGE_MID_END_SEC -> R.string.home_search_stage_mid
-    else -> R.string.home_search_stage_late
+    elapsedSec < SEARCH_STAGE_EARLY_END_SEC -> SEARCH_STAGE_RES[0]
+    elapsedSec < SEARCH_STAGE_MID_END_SEC -> SEARCH_STAGE_RES[1]
+    else -> SEARCH_STAGE_RES[2]
 }
 
 
@@ -141,41 +150,32 @@ private fun SearchHint(state: HomeState, elapsedSec: Long, reserve: Boolean = fa
     val elapsedText = if (searching) {
         stringResource(R.string.home_search_elapsed, formatElapsed(elapsedSec))
     } else {
-        "Searching\u2026 0:00"
+        stringResource(R.string.home_search_elapsed, formatElapsed(0))
     }
     Text(
         elapsedText,
         style = MaterialTheme.typography.bodyMedium,
         color = Dash.text,
         textAlign = TextAlign.Center,
-        modifier = Modifier.alpha(if (searching) 1f else 0f),
+        modifier = if (searching) {
+            Modifier.alpha(1f)
+        } else {
+            Modifier.alpha(0f).clearAndSetSemantics {}
+        },
     )
     Spacer(Modifier.height(4.dp))
     // Reserve space for the tallest stage instruction even when not searching,
     // so the ring above does not shift when the hint appears/disappears.
-    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-        // Reserve space for the tallest of all possible stage instructions.
-        Text(
-            stringResource(R.string.home_search_car_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Dash.muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.alpha(0f),
-        )
-        Text(
-            stringResource(R.string.home_search_stage_mid),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Dash.muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.alpha(0f),
-        )
-        Text(
-            stringResource(R.string.home_search_stage_late),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Dash.muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.alpha(0f),
-        )
+    Box(contentAlignment = Alignment.Center) {
+        SEARCH_STAGE_RES.forEach { res ->
+            Text(
+                stringResource(res),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Dash.muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+            )
+        }
         if (searching) {
             Text(
                 stringResource(stageRes),
