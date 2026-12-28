@@ -7,7 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.Process
+import dev.caraalink.util.Threads
 import android.view.Surface
 
 /**
@@ -26,7 +26,7 @@ class CarVideoEncoder(
 ) {
     /** Keyframe (I-frame) interval in seconds. Shorter helps moving video; longer saves bandwidth. */
     var keyFrameIntervalSeconds: Int = KEYFRAME_INTERVAL_SECONDS
-    private val thread = HandlerThread("CarVideoEncoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
+    private val thread = Threads.urgentHandlerThread("CarVideoEncoder")
     private val codec: MediaCodec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     lateinit var inputSurface: Surface
         private set
