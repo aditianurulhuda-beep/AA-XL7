@@ -72,6 +72,7 @@ fun DeveloperToolsScreen(onBack: () -> Unit) {
 
 @Composable
 private fun DevToolsLogsGroup(context: Context) {
+    var showRecentLogs by remember { mutableStateOf(false) }
     DashGroup {
         SettingsRow(
             painterResource(R.drawable.ic_tune),
@@ -102,6 +103,13 @@ private fun DevToolsLogsGroup(context: Context) {
             DiagnosticLogger.clearAll(context)
             Toast.makeText(context, R.string.dev_tools_logs_cleared, Toast.LENGTH_SHORT).show()
         }
+        SettingsRow(
+            rememberVectorPainter(Icons.Rounded.Info),
+            stringResource(R.string.dev_tools_view_recent_logs),
+        ) { showRecentLogs = true }
+    }
+    if (showRecentLogs) {
+        RecentLogsDialog(onDismiss = { showRecentLogs = false })
     }
 }
 
@@ -205,6 +213,32 @@ private fun ConnectionHistoryDialog(onDismiss: () -> Unit) {
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun RecentLogsDialog(onDismiss: () -> Unit) {
+    val lines = remember { DiagnosticLogger.recentLines() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dev_tools_recent_logs_title)) },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                if (lines.isEmpty()) {
+                    Text(stringResource(R.string.dev_tools_recent_logs_empty))
+                } else {
+                    Text(
+                        text = lines.joinToString("\n"),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.ok))
             }
         },
     )

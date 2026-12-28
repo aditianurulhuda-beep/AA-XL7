@@ -187,6 +187,9 @@
     <string name="dev_tools_metrics_standby">Koneksi otomatis siaga: %1$d</string>
     <string name="dev_tools_logs_cleared">Log terhapus</string>
     <string name="dev_tools_no_logs">Belum ada log</string>
+    <string name="dev_tools_view_recent_logs">Lihat log terbaru</string>
+    <string name="dev_tools_recent_logs_title">Log terbaru (di memori)</string>
+    <string name="dev_tools_recent_logs_empty">Belum ada baris log.</string>
     <string name="dev_tools_share_logs">Bagikan log XL7 Assistant</string>
     <string name="ring_ready">Hubungkan</string>
     <string name="home_mode_label">Mode koneksi: %1$s</string>

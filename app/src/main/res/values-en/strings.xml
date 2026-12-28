@@ -111,6 +111,9 @@
     <string name="dev_tools_metrics_standby">Standby auto-connects: %1$d</string>
     <string name="dev_tools_logs_cleared">Logs cleared</string>
     <string name="dev_tools_no_logs">No logs yet</string>
+    <string name="dev_tools_view_recent_logs">View recent log</string>
+    <string name="dev_tools_recent_logs_title">Recent log (in memory)</string>
+    <string name="dev_tools_recent_logs_empty">No recent log lines.</string>
     <string name="dev_tools_share_logs">Share XL7 Assistant logs</string>
     <string name="ring_ready">Ready</string>
     <string name="home_mode_label">Connection mode: %1$s</string>

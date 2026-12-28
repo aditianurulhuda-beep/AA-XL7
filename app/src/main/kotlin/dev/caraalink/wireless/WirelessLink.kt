@@ -81,7 +81,7 @@ class WirelessLink(
             if (!scanning || closed) return
             manager.discoverPeers(channel, logged("scan"))
             main.postDelayed(this, rescanMs)
-            rescanMs = (rescanMs * 2).coerceAtMost(RESCAN_MAX_MS)
+            rescanMs = nextRescanMs(rescanMs)
         }
     }
 
@@ -217,6 +217,10 @@ class WirelessLink(
     companion object {
         private const val RESCAN_MS = 8_000L
         private const val RESCAN_MAX_MS = 32_000L
+
+        /** Doubles the rescan delay, capped at [RESCAN_MAX_MS]. Pure helper for tests. */
+        internal fun nextRescanMs(current: Long): Long =
+            (current * 2).coerceAtMost(RESCAN_MAX_MS)
 
         /** The phone's own address on the Wi-Fi Direct interface, so the hello leaves through it. */
         fun p2pAddress(): Inet4Address? = runCatching {
