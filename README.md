@@ -71,7 +71,7 @@ The connection mode is shown as plain status text (not a button): **Auto** (USB 
 A single chevron button cycles through the primary screens: **Home → Mirror (if enabled) → Dashboard → Qibla (if enabled)**.
 
 - **Home** — the command centre described above.
-- **Mirror** — head unit display (HUD) remote page: view and control the car display on the phone, with an on-screen virtual keyboard (QWERTY, portrait/landscape adaptive, Shift, symbols, navigation keys), arrow/Tab navigation, fullscreen video, and a text sender for logins. Requires Mirror mode to be enabled in Settings.
+- **Mirror** — control the car display from the phone: the car page (default YouTube) runs on the head unit display while the phone shows a remote control with an on-screen virtual keyboard (QWERTY, portrait/landscape adaptive, Shift, symbols), arrow/Tab navigation, reload, and a clear-field key, plus HTML5 fullscreen video on the car screen. Requires Mirror mode to be enabled in Settings.
 - **Dashboard** — the connected dashboard: clino artificial horizon with zeroing, an 8-point compass rose with the app logo, a GPS speedometer ring, slip-skid indicator, and the car name. Landscape layout enlarges the indicators.
 - **Qibla** — compass pointing to the Ka'bah (N/E/S/W), offline prayer times (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha) with a live "Now" clock and countdown to the next prayer, plus bearing/distance/city readout. Requires the Qibla feature to be enabled in Settings.
 
