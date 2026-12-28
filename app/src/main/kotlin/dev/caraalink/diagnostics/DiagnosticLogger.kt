@@ -112,7 +112,7 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
     companion object {
         private const val MAX_BYTES_PER_FILE = 4L * 1024 * 1024 // 4 MiB, then roll over
 
-        /** Lines kept in memory for immediate UI display (OPTIMIZATION_ANALYSIS §2.3). */
+        /** Lines kept in memory for immediate UI display (OPTIMIZATION_STATUS: Implemented). */
         internal const val RECENT_LINE_LIMIT = 500
 
         private val TIMESTAMP_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US)
