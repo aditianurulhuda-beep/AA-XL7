@@ -1,7 +1,7 @@
 # XL7 Assistant — Optimization Status
 
-*Last updated: 2026-12-28. Replaces `docs/OPTIMIZATION_ANALYSIS.md`. Snapshot:
-`main` @ `a2307174` (PR #254 merged), CI green, latest release/changelog 2.4.4.*
+*Last updated: 2026-12-29. Replaces `docs/OPTIMIZATION_ANALYSIS.md`. Snapshot:
+`main` @ `f14394b` (PR #263 merged), CI green, latest release/changelog 2.4.5.*
 
 > This file is a status and decision log, not a backlog. "Rejected" items were
 > deliberately declined by the owner on 2026-12-16 unless noted otherwise. Do
@@ -20,9 +20,9 @@
   source set. Hardware-only paths remain manual: AA
   audio/video, head-unit rendering, Wi-Fi P2P/mDNS, USB accessory transport,
   and ADB/USB diagnostics.
-- **Release:** latest is 2.4.4 (2026-12-27). PR #254
-  (`refactor(qd): extract buildBinHeader from binFrame`) was merged on
-  2026-12-28 and is not yet in a changelog/release.
+- **Release:** latest is 2.4.5 (2026-12-29). PR #263
+  (`refactor(qd): fix reviewer nits in QdJsonHandler`) was merged on
+  2026-12-28 and is included in changelog 2.4.5.
 
 ## Implemented
 
