@@ -6,9 +6,9 @@ import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
-import dev.caraalink.util.Threads
 import android.util.Log
 import android.view.Surface
+import dev.caraalink.util.Threads
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
@@ -59,7 +59,7 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         ) {
             format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
         }
-        val t = Threads.urgentHandlerThread("AaVideoDecoder")
+        val t = Threads.startUrgentHandlerThread("AaVideoDecoder")
         return try {
             // Async mode: callbacks deliver input/output buffers on the handler's looper.
             c.setCallback(callback, Handler(t.looper))
