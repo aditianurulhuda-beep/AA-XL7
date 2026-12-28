@@ -404,6 +404,13 @@ class QdTransport(
         private fun binFrame(au: ByteArray): ByteArray {
             val total = QdBin.SIZE + (au.size + QdBin.SIZE - 1) / QdBin.SIZE * QdBin.SIZE
             val sizes = phoneSizes()
+            val header = buildBinHeader(au, sizes, total)
+            if (framesSent == 0L) logger.logBytes("QD TX !BIN video header", header.array(), HEADER_BYTES)
+            return ByteBuffer.allocate(total).put(header.array()).put(au).array()
+        }
+
+        /** Fills the car's capture request, amended as QDLink's in-app capture does. */
+        private fun buildBinHeader(au: ByteArray, sizes: QdPhoneSizes, total: Int): ByteBuffer {
             val fallback = QdBin.block(QdBin.TYPE_SCREEN, 0, BLOCK_REQ_SIZE, BLOCK_RESP_SIZE).array()
             val header = QdBin.reply(binScreen ?: fallback, HEADER_BYTES)
             val rate = header.getInt(OFF_SCREEN_FPS).takeIf { it > 0 } ?: DEFAULT_FPS
@@ -416,8 +423,7 @@ class QdTransport(
                 .putInt(OFF_SCREEN_FPS, rate).putInt(OFF_SCREEN_INTERVAL, gop)
                 .putInt(OFF_HDR_FPS, rate).putInt(OFF_HDR_BITRATE, header.getInt(OFF_SCREEN_BITRATE))
                 .putInt(OFF_HDR_GOP, gop).putInt(OFF_HDR_END, 1)
-            if (framesSent == 0L) logger.logBytes("QD TX !BIN video header", header.array(), HEADER_BYTES)
-            return ByteBuffer.allocate(total).put(header.array()).put(au).array()
+            return header
         }
 
         override fun backlogAgeMs() = queue.peek()?.ageMs() ?: 0L
