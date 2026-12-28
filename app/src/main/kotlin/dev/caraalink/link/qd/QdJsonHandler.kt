@@ -1,5 +1,6 @@
 package dev.caraalink.link.qd
 
+import android.os.Build
 import org.json.JSONObject
 
 /**
@@ -13,6 +14,8 @@ class QdJsonHandler(
     private var appStatusResends = 0
     private var appStatusAt: Long = System.currentTimeMillis()
 
+    /** Entry point: expects a JSON-decoded [TYPE_CMD] payload body. Malformed fields are tolerated
+     *  via optInt/optJSONObject and simply fall back to defaults. */
     fun onCommand(msg: JSONObject) {
         val para = msg.optJSONObject("PARA") ?: JSONObject()
         when (msg.optString("CMD")) {
@@ -31,8 +34,8 @@ class QdJsonHandler(
         val w = para.optInt("CarWidth")
         val h = para.optInt("CarHeight")
         if (w > 0 || h > 0) {
-            transport.carW = evenInt(kotlin.math.max(w, h))
-            transport.carH = evenInt(kotlin.math.min(w, h))
+            transport.carW = evenInt(maxOf(w, h))
+            transport.carH = evenInt(minOf(w, h))
         }
         transport.whitelistWanted = para.optJSONObject("CarFeature")?.optInt("legal_app_watch") == 1
         transport.sendCmd("PHONE_INFO", phoneInfo(w, h, para.optInt("MirrorTypeReq")))
@@ -86,7 +89,7 @@ class QdJsonHandler(
             "QD TX: AppStatus again ($appStatusResends/${QdTransport.APP_STATUS_RESENDS}), " +
                 "the car sends heartbeats but no CAR_INFO",
         )
-        transport.send(QdFrames.appStatus(android.os.Build.VERSION.SDK_INT))
+        transport.send(QdFrames.appStatus(Build.VERSION.SDK_INT))
     }
 
     private fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject =
