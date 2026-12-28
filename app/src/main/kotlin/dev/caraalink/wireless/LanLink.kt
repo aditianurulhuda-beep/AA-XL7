@@ -65,10 +65,10 @@ class LanLink(
         // _EasyConn._tcp. wins before the (noisier) subnet probe floods the
         // network. Probe still runs as a fallback for head units that don't
         // advertise mDNS.
-        scanThread = Threads.thread({
-            try { Thread.sleep(MDNS_HEAD_START_MS) } catch (_: InterruptedException) { return@thread }
+        scanThread = Threads.newThread({
+            try { Thread.sleep(MDNS_HEAD_START_MS) } catch (_: InterruptedException) { return@newThread }
             probeSubnet(local, gw)
-        }, "LanLink-probe").also { it.isDaemon = true; it.start() }
+        }, "LanLink-probe", daemon = true).also { it.start() }
     }
 
     fun close() {

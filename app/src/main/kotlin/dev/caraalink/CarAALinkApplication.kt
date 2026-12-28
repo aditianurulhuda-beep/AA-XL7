@@ -1,9 +1,8 @@
 package dev.caraalink
 
-import dev.caraalink.util.Threads
-
 import dev.caraalink.settings.VideoSettings
 import dev.caraalink.settings.DebugSettings
+import dev.caraalink.util.Threads
 
 import android.app.Application
 import android.os.Process
@@ -99,7 +98,7 @@ class CarAALinkApplication : Application() {
      * explicit --pid makes that intent clear rather than relying on it.
      */
     private fun startSelfLogcatCapture() {
-        Threads.thread({
+        Threads.newThread({
             try {
                 val pid = Process.myPid().toString()
                 val process = ProcessBuilder("logcat", "-v", "threadtime", "--pid", pid)
@@ -114,7 +113,7 @@ class CarAALinkApplication : Application() {
             } catch (ignored: Exception) {
                 Log.w(TAG, "Self-logcat capture failed to start", ignored)
             }
-        }, "SelfLogcatCapture").apply { isDaemon = true }.start()
+        }, "SelfLogcatCapture", daemon = true).start()
     }
 
     companion object {

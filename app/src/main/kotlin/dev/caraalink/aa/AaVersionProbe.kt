@@ -71,7 +71,7 @@ class AaVersionProbe(
         }
         logger.log("=== AA version probe ${config.host}:${config.port}")
         Log.i(TAG, "start ${config.host}:${config.port}")
-        val thread = Threads.thread({ run() }, "AaVersionProbe").apply { isDaemon = true }
+        val thread = Threads.newThread({ run() }, "AaVersionProbe", daemon = true)
         worker = thread
         active = this
         thread.start()

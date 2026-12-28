@@ -255,7 +255,7 @@ class AaSessionProbe(
     // video decode, so a video backlog delayed audio right along with it.
     // A separate thread means one falling behind can't stall the other.
     private val audioExecutor = Executors.newSingleThreadExecutor { r ->
-        Threads.thread(r, "AaSessionProbe-audio").apply { isDaemon = true }
+        Threads.newThread(r, "AaSessionProbe-audio", daemon = true)
     }
 
     /** Service-channel messages: open/setup/start, media frames, mic, input, sensor. */
@@ -407,7 +407,7 @@ class AaSessionProbe(
         if (existing != null && existing.isAlive) {
             return
         }
-        val thread = Threads.thread({
+        val thread = Threads.newThread({
             if (ch != null) {
                 val sent = runCatching {
                     val reason = AaProtobuf.Writer().int(1, 1).build() // ShutdownReason.USER_SELECTION
@@ -429,7 +429,7 @@ class AaSessionProbe(
             touchSender.shutdown()
             mediaExecutor.shutdownNow()
             audioExecutor.shutdownNow()
-        }, "AaSessionProbe-stop").apply { isDaemon = true }
+        }, "AaSessionProbe-stop", daemon = true)
         stopThread = thread
         inFlightStop = thread
         thread.start()

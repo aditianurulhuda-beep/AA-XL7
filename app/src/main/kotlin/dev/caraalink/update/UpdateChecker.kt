@@ -1,8 +1,7 @@
 package dev.caraalink.update
 
-import dev.caraalink.util.Threads
-
 import dev.caraalink.settings.UpdateSettings
+import dev.caraalink.util.Threads
 
 import android.app.AlertDialog
 import android.app.NotificationChannel
@@ -67,7 +66,7 @@ object UpdateChecker {
 
     /** [manual] controls whether a "you're up to date" / error Toast shows; a found update always prompts. */
     fun checkNow(context: Context, manual: Boolean, onCompleted: ((Boolean) -> Unit)? = null) {
-        Threads.thread({
+        Threads.newThread({
             val result = runCatching { checkLatestRelease() }
             val outcome = result.getOrNull()
             logger(context).log("update check: ${result.exceptionOrNull() ?: outcome ?: "up to date"}")

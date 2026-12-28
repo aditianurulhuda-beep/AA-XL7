@@ -44,7 +44,7 @@ class PxcChannel(
      */
     private fun startHeartbeat(stream: MirrorStream) {
         heartbeat?.interrupt()
-        heartbeat = Threads.thread({
+        heartbeat = Threads.newThread({
             try {
                 while (!stream.closed) {
                     stream.write(head(HEARTBEAT, ByteArray(0), 0))
@@ -52,7 +52,7 @@ class PxcChannel(
                 }
             } catch (_: InterruptedException) {
             }
-        }, "PxcHeartbeat").also { it.isDaemon = true; it.start() }
+        }, "PxcHeartbeat", daemon = true).also { it.start() }
     }
 
     private fun stopHeartbeat(ignored: MirrorStream) {
