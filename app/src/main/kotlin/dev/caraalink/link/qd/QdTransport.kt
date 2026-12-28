@@ -277,37 +277,7 @@ class QdTransport(
     }
 
     /** An old-format car: Version, capture support, the capture request and PlayStatus lead to video. */
-    internal fun onBin(b: ByteArray, extra: ByteArray) {
-        if (!bin) {
-            // QDLink keeps to the format of the car's first frame.
-            if (json) return logger.logBytes("QD RX !BIN in a 5A5A session", b, LOG_LIMIT_MEDIUM)
-            bin = true
-            carInfo = true // Version stands in for CAR_INFO; no handshake timeout.
-            logger.log("QD: the car speaks the old !BIN format")
-        }
-        val bb = ByteBuffer.wrap(b)
-        val type = bb.getInt(OFF_BLOCK_TYPE)
-        val action = bb.getInt(OFF_ACTION)
-        val cmd = bb.getInt(OFF_CMD)
-        val value = bb.getInt(OFF_VALUE)
-        when (type) {
-            QdBin.TYPE_CMD -> if (action == 1) binHandler.handleBinCmd(b, cmd, value)
-            QdBin.TYPE_SCREEN -> if (action == QdBin.ACTION_ENCODER_ARGS) {
-                fps = bb.getInt(OFF_ENCODER_FPS)
-                bitRate = bb.getInt(OFF_ENCODER_BITRATE)
-                interval = bb.getInt(OFF_ENCODER_INTERVAL)
-                configure()
-            } else {
-                binHandler.onScreenRequest(b)
-            }
-            QdBin.TYPE_HU -> handleBinHu(b, extra, action, type, cmd)
-            QdBin.TYPE_TOUCH -> binHandler.onBinTouch(bb)
-            else -> if (binOther++ < BIN_OTHER_LOGGED) {
-                logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, LOG_LIMIT_HEADER)
-            }
-        }
-    }
-
+    internal fun onBin(b: ByteArray, extra: ByteArray) = binHandler.onBin(b, extra)
 
     internal fun handleBinHu(b: ByteArray, extra: ByteArray, action: Int, type: Int, cmd: Int) {
         if (action == 1) {

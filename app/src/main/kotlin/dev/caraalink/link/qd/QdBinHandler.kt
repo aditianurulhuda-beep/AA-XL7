@@ -7,7 +7,35 @@ package dev.caraalink.link.qd
 class QdBinHandler(
     private val transport: QdTransport,
 ) {
-    fun onBin(b: ByteArray, extra: ByteArray) = transport.onBin(b, extra)
+    fun onBin(b: ByteArray, extra: ByteArray) {
+        if (!transport.bin) {
+            if (transport.json) return transport.logger.logBytes("QD RX !BIN in a 5A5A session", b, QdTransport.LOG_LIMIT_MEDIUM)
+            transport.bin = true
+            transport.carInfo = true
+            transport.logger.log("QD: the car speaks the old !BIN format")
+        }
+        val bb = java.nio.ByteBuffer.wrap(b)
+        val type = bb.getInt(QdTransport.OFF_BLOCK_TYPE)
+        val action = bb.getInt(QdTransport.OFF_ACTION)
+        val cmd = bb.getInt(QdTransport.OFF_CMD)
+        val value = bb.getInt(QdTransport.OFF_VALUE)
+        when (type) {
+            QdBin.TYPE_CMD -> if (action == 1) handleBinCmd(b, cmd, value)
+            QdBin.TYPE_SCREEN -> if (action == QdBin.ACTION_ENCODER_ARGS) {
+                transport.fps = bb.getInt(QdTransport.OFF_ENCODER_FPS)
+                transport.bitRate = bb.getInt(QdTransport.OFF_ENCODER_BITRATE)
+                transport.interval = bb.getInt(QdTransport.OFF_ENCODER_INTERVAL)
+                transport.configure()
+            } else {
+                onScreenRequest(b)
+            }
+            QdBin.TYPE_HU -> transport.handleBinHu(b, extra, action, type, cmd)
+            QdBin.TYPE_TOUCH -> onBinTouch(bb)
+            else -> if (transport.binOther++ < QdTransport.BIN_OTHER_LOGGED) {
+                transport.logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, QdTransport.LOG_LIMIT_HEADER)
+            }
+        }
+    }
 
     /** The car's screen capture request: size at 64/68, encoding at 80, rate at 180/184/188. */
     fun onScreenRequest(b: ByteArray) {
