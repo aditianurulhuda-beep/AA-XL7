@@ -21,8 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -158,7 +158,7 @@ private fun SearchHint(state: HomeState, elapsedSec: Long, reserve: Boolean = fa
         color = Dash.text,
         textAlign = TextAlign.Center,
         modifier = if (searching) {
-            Modifier.alpha(1f)
+            Modifier
         } else {
             Modifier.alpha(0f).clearAndSetSemantics {}
         },
