@@ -37,6 +37,50 @@ if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then echo "Tag v$
 # manual step: first it asks the in-place agent to curate English notes, then
 # it falls back to a deterministic entry built from commits since the previous
 # tag. Both paths keep the compact single-line JSON format.
+# Validate that changelog.json is sound JSON, that the new entry is first, and that
+# no other file was touched by the agent. Used after the agent path and after
+# the deterministic fallback. Aborts (non-zero) on any problem.
+_validate_changelog() {
+  python3 - "$1" <<'PY'
+import json
+import sys
+
+version = sys.argv[1]
+path = "app/src/main/assets/changelog.json"
+try:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+except (OSError, json.JSONDecodeError) as e:
+    print(f"changelog.json is not valid JSON: {e}", file=sys.stderr)
+    sys.exit(1)
+if not isinstance(data, list) or not data:
+    print("changelog.json must be a non-empty JSON array", file=sys.stderr)
+    sys.exit(1)
+for i, entry in enumerate(data):
+    if not isinstance(entry, dict):
+        print(f"changelog.json entry {i} is not an object", file=sys.stderr)
+        sys.exit(1)
+    for key in ("version", "date", "notes"):
+        if not isinstance(entry.get(key), str) or not entry.get(key):
+            print(f"changelog.json entry {i} has invalid {key}", file=sys.stderr)
+            sys.exit(1)
+first = data[0]
+if first["version"] != version:
+    print(f"changelog.json first entry version is {first['version']!r}, expected {version!r}", file=sys.stderr)
+    sys.exit(1)
+versions = [e["version"] for e in data]
+if versions.count(version) > 1:
+    print(f"changelog.json has duplicate entries for {version}", file=sys.stderr)
+    sys.exit(1)
+PY
+  _unexpected="$(git status --porcelain | grep -v 'app/src/main/assets/changelog.json' || true)"
+  if [ -n "$_unexpected" ]; then
+    echo "changelog generation touched unexpected files:" >&2
+    printf '%s\n' "$_unexpected" >&2
+    return 1
+  fi
+}
+
 _dup_count() { grep -oE "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json | wc -l | tr -d ' '; }
 if [ "$(_dup_count)" -gt 1 ]; then
   echo "changelog.json has duplicate entries for $VERSION. Aborting." >&2
@@ -52,9 +96,33 @@ if ! grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/as
       "Release-train exception: edit app/src/main/assets/changelog.json in the CURRENT checkout on branch main. Do NOT create or use a git worktree, and do not run git add/commit/tag/push. Add one changelog entry for version $VERSION based on commits since the previous tag. Use English only. Keep the compact single-line JSON format (no spaces after colons/commas) and insert the entry as the first array element: {\"version\":\"$VERSION\",\"date\":\"YYYY-MM-DD\",\"notes\":\"...\"}. Do not modify any other file." \
       >/dev/null 2>&1 || true
   fi
-  # 2) Deterministic fallback so the release never blocks on agent/network.
-  if ! grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json; then
-    PREV_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+  # Validate an agent-written entry strictly; abort (do not silently commit)
+  # if it is malformed or touched other files.
+  if grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" app/src/main/assets/changelog.json; then
+    _validate_changelog "$VERSION" || exit 1
+  else
+    # 2) Deterministic fallback so the release never blocks on agent/network.
+    # Derive the previous tag from the SECOND changelog entry when that tag
+    # exists; otherwise fall back to the last 20 commits (recent tags in this
+    # repo are sparse, so git describe would reach too far back).
+    SECOND_VERSION="$(python3 - <<'PY'
+import json
+path = "app/src/main/assets/changelog.json"
+try:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+except Exception:
+    data = []
+if isinstance(data, list) and len(data) >= 2 and isinstance(data[1], dict):
+    v = data[1].get("version")
+    if isinstance(v, str):
+        print(v)
+PY
+)"
+    PREV_TAG=""
+    if [ -n "$SECOND_VERSION" ] && git rev-parse -q --verify "refs/tags/v$SECOND_VERSION" >/dev/null 2>&1; then
+      PREV_TAG="v$SECOND_VERSION"
+    fi
     python3 - "$VERSION" "$PREV_TAG" <<'PY'
 import json
 import subprocess
@@ -66,32 +134,36 @@ prev_tag = sys.argv[2].strip()
 path = "app/src/main/assets/changelog.json"
 
 # Build notes from commits since the previous tag (English commit subjects).
+# Last-resort fallback only: subjects may include developer wording, but
+# chore(release) commits are skipped to keep user-facing notes cleaner.
 if prev_tag:
-    rev_range = f"{prev_tag}..HEAD"
+    cmd = ["git", "log", f"{prev_tag}..HEAD", "--no-merges", "--pretty=%s"]
 else:
-    rev_range = "HEAD"
+    cmd = ["git", "log", "-20", "--no-merges", "--pretty=%s"]
 try:
-    out = subprocess.check_output(
-        ["git", "log", rev_range, "--no-merges", "--pretty=%s"],
-        text=True,
-        stderr=subprocess.DEVNULL,
-    )
+    out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
 except Exception:
     out = ""
 subjects = []
 seen = set()
 for line in out.splitlines():
     subject = line.strip()
-    if subject and subject not in seen:
-        seen.add(subject)
-        subjects.append(subject)
+    if not subject or subject in seen:
+        continue
+    if subject.startswith("chore(release)"):
+        continue
+    seen.add(subject)
+    subjects.append(subject)
 if subjects:
     notes = "Patch.\n" + "\n".join("- " + s for s in subjects)
 else:
     notes = "Patch."
 
-with open(path, encoding="utf-8") as f:
-    data = json.load(f)
+try:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+except (OSError, json.JSONDecodeError) as e:
+    raise SystemExit(f"changelog.json is not valid JSON: {e}")
 if not isinstance(data, list):
     raise SystemExit("changelog.json must be a JSON array")
 if any(isinstance(e, dict) and e.get("version") == version for e in data):
@@ -101,6 +173,7 @@ data.insert(0, {"version": version, "date": date.today().isoformat(), "notes": n
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, separators=(",", ":"), ensure_ascii=False)
 PY
+    _validate_changelog "$VERSION" || exit 1
   fi
   if [ "$(_dup_count)" -gt 1 ]; then
     echo "changelog generation created duplicate entries for $VERSION. Aborting." >&2
