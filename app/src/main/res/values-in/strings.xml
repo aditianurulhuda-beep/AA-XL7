@@ -191,6 +191,9 @@
     <string name="dev_tools_recent_logs_title">Log terbaru (di memori)</string>
     <string name="dev_tools_recent_logs_empty">Belum ada baris log.</string>
     <string name="dev_tools_share_logs">Bagikan log XL7 Assistant</string>
+    <string name="dev_tools_export_diagnostic_bundle">Ekspor bundle diagnostik</string>
+    <string name="dev_tools_diagnostic_bundle_failed">Tidak dapat membuat bundle diagnostik</string>
+    <string name="dev_tools_share_diagnostic_bundle">Bagikan bundle diagnostik XL7 Assistant</string>
     <string name="ring_ready">Hubungkan</string>
     <string name="home_mode_label">Mode koneksi: %1$s</string>
     <string name="home_mode_hotspot_desc">Head unit terhubung ke hotspot HP.</string>
