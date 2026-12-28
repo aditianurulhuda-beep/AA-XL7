@@ -319,45 +319,6 @@ class QdTransport(
         }
     }
 
-    internal fun onBinCommand(b: ByteArray, cmd: Int, value: Int) {
-        val bb = ByteBuffer.wrap(b)
-        when (cmd) {
-            QdBin.CMD_VERSION -> {
-                lastCapture = null // A full handshake: the car will ask again.
-                val w = bb.getInt(OFF_VERSION_W)
-                val h = bb.getInt(OFF_VERSION_H)
-                val versionText = String(b, VERSION_TEXT_OFFSET, VERSION_TEXT_LEN).trim('\u0000', ' ')
-                val typeText = String(b, OFF_VERSION_TYPE, VERSION_TYPE_LEN).trim('\u0000', ' ')
-                logger.log("QD car: ${w}x$h version='$versionText' type='$typeText'")
-                if (w > 0 && h > 0) {
-                    carW = evenInt(maxOf(w, h))
-                    carH = evenInt(minOf(w, h))
-                }
-                binHandler.sendVersionReply(b)
-            }
-            QdBin.CMD_CAPTURE_SUPPORT -> {
-                // QDLink says yes only once the user accepts the capture dialog, so never at once.
-                thread(name = "QDLink-consent", isDaemon = true) {
-                    Thread.sleep(CONSENT_MS)
-                    if (closed.get()) return@thread
-                    send(QdBin.reply(b, REPLY_KEEP).putInt(OFF_REPLY_SDK, 1).array())
-                    logger.log("QD TX: MirrorSupport ret=1")
-                }
-                // QDLink's pauses, also on its reader thread: they set the order of all its answers.
-                Thread.sleep(CAPTURE_PAUSE_MS)
-                sendHu("phoneready")
-                Thread.sleep(CAPTURE_PAUSE_MS)
-                sendHu("phonereadynew")
-            }
-            QdBin.CMD_PLAY_STATUS -> if (value == 1) binHandler.handlePlayStatus()
-            QdBin.CMD_KEY_FRAME -> host.onStartVideo()
-            QdBin.CMD_LAND_MODE -> {
-                val reply = QdBin.reply(b, REPLY_KEEP_HEARTBEAT).putInt(OFF_REPLY_SDK, value)
-                send(reply.putInt(OFF_REPLY_RESULT, 1).array())
-                logger.log("QD TX: LandMode $value ok")
-            }
-        }
-    }
 
 
 

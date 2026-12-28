@@ -75,13 +75,51 @@ class QdBinHandler(
         transport.logger.log("QD TX: Version reply + Upgrade")
     }
 
+    fun onBinCommand(b: ByteArray, cmd: Int, value: Int) {
+        val bb = java.nio.ByteBuffer.wrap(b)
+        when (cmd) {
+            QdBin.CMD_VERSION -> {
+                QdTransport.lastCapture = null
+                val w = bb.getInt(QdTransport.OFF_VERSION_W)
+                val h = bb.getInt(QdTransport.OFF_VERSION_H)
+                val versionText = String(b, QdTransport.VERSION_TEXT_OFFSET, QdTransport.VERSION_TEXT_LEN).trim('\u0000', ' ')
+                val typeText = String(b, QdTransport.OFF_VERSION_TYPE, QdTransport.VERSION_TYPE_LEN).trim('\u0000', ' ')
+                transport.logger.log("QD car: ${w}x$h version='$versionText' type='$typeText'")
+                if (w > 0 && h > 0) {
+                    transport.carW = evenInt(kotlin.math.max(w, h))
+                    transport.carH = evenInt(kotlin.math.min(w, h))
+                }
+                sendVersionReply(b)
+            }
+            QdBin.CMD_CAPTURE_SUPPORT -> {
+                Thread {
+                    Thread.sleep(QdTransport.CONSENT_MS)
+                    if (transport.closed.get()) return@Thread
+                    transport.send(QdBin.reply(b, QdTransport.REPLY_KEEP).putInt(QdTransport.OFF_REPLY_SDK, 1).array())
+                    transport.logger.log("QD TX: MirrorSupport ret=1")
+                }.apply { isDaemon = true; name = "QDLink-consent" }.start()
+                Thread.sleep(QdTransport.CAPTURE_PAUSE_MS)
+                transport.sendHu("phoneready")
+                Thread.sleep(QdTransport.CAPTURE_PAUSE_MS)
+                transport.sendHu("phonereadynew")
+            }
+            QdBin.CMD_PLAY_STATUS -> if (value == 1) handlePlayStatus()
+            QdBin.CMD_KEY_FRAME -> transport.host.onStartVideo()
+            QdBin.CMD_LAND_MODE -> {
+                val reply = QdBin.reply(b, QdTransport.REPLY_KEEP_HEARTBEAT).putInt(QdTransport.OFF_REPLY_SDK, value)
+                transport.send(reply.putInt(QdTransport.OFF_REPLY_RESULT, 1).array())
+                transport.logger.log("QD TX: LandMode $value ok")
+            }
+        }
+    }
+
     fun handleBinCmd(b: ByteArray, cmd: Int, value: Int) {
         if (cmd == QdBin.CMD_HEARTBEAT) {
             if (transport.binHeartbeats++ < 2) transport.logger.log("QD RX !BIN heartbeat value=$value")
             if (value == 1) transport.send(QdBin.reply(b, QdTransport.REPLY_KEEP_HEARTBEAT).putInt(QdTransport.OFF_REPLY_SDK, 1).array())
         } else {
             transport.logger.log("QD RX !BIN cmd=$cmd value=$value")
-            transport.onBinCommand(b, cmd, value)
+            onBinCommand(b, cmd, value)
         }
     }
 
