@@ -70,6 +70,11 @@ internal class AaChannelHandler(deps: Deps) {
         }
     }
 
+    /** Re-enables audio playback after a previous [stopAudio], for a handed-over session. */
+    fun resumeAudio() {
+        audioMuted = false
+    }
+
     fun handleMessage(channel: AaTlsChannel, message: AaTlsChannel.Message) {
         val channelId = message.channelId
         val chId = AaFraming.controlMessageId(message.payload)
@@ -202,6 +207,9 @@ internal class AaChannelHandler(deps: Deps) {
         }
         channel.sendChannelSpecific(channelId, responseId, config)
         if (channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO) {
+            // A new car link is (re)using this AA session: unmute audio so the
+            // handed-over session plays sound again after a wireless drop.
+            resumeAudio()
             // VideoFocusNotification{focus=PROJECTED(1), unsolicited=false}:
             // openauto's VideoMediaSinkService::sendVideoFocusIndication(),
             // sent right after the setup response grants the phone focus

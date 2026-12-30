@@ -394,6 +394,11 @@ class AaSessionProbe(
         channelHandler.stopAudio()
     }
 
+    /** Re-enables audio playback after a previous [stopAudio], for a handed-over session. */
+    fun resumeAudio() {
+        channelHandler.resumeAudio()
+    }
+
     fun stop() {
         val ch = activeChannel
         draining = ch != null

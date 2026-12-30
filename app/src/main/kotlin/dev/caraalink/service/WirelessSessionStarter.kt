@@ -63,6 +63,7 @@ internal class WirelessSessionStarter(
             } else {
                 // Handover: only the car link is rebuilt, the AA session lives on.
                 wirelessLog.log("AA probe kept for handover -- only the car link is rebuilt")
+                AaSessionProbe.active?.resumeAudio()
                 true
             }
             pendingStart = null
