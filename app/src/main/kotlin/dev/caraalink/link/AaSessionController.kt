@@ -99,6 +99,8 @@ class AaSessionController(
 
     @Volatile private var recoveryActionInFlight = false
 
+    @Volatile private var rebuildInFlight = false
+
     @Volatile private var autoLaunchedAa = false
 
     /** True while the car is in its own menu / reverse camera: keep AA alive when its surface goes away. */
@@ -142,6 +144,7 @@ class AaSessionController(
 
     /** Rebuilds the AA session on the current car link, e.g. on an explicit user request. */
     fun requestAaRestart() {
+        if (rebuildInFlight) return
         rebuildAaSession("user requested restart")
     }
 
@@ -166,34 +169,46 @@ class AaSessionController(
 
     /** Level 1: tear down the stale probe/session and reopen AA on the same car link. */
     private fun rebuildAaSession(reason: String) {
+        if (rebuildInFlight) return
+        rebuildInFlight = true
         logger.log("AA recovery: rebuilding AA session ($reason)")
         PerfStats.aaRecoveryActions++
         PerfStats.aaRebuilds++
         // Await the old socket on a worker so the UI thread is not blocked by
         // a slow teardown; reopen on the main thread afterwards.
-        dev.caraalink.util.Threads.newThread({
+        Threads.newThread({
             AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
             main.post {
-                if (isReleased()) return@post
-                // Reset only the probe/fresh-open state; leave recoveryPolicy counters
-                // intact so the AA rebuild budget can fill and escalate to FullRebuild.
-                autoLaunchedAa = false
-                watchdogRestartStreak = 0
-                if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
+                try {
+                    if (isReleased()) return@post
+                    // Reset only the probe/fresh-open state; leave recoveryPolicy counters
+                    // intact so the AA rebuild budget can fill and escalate to FullRebuild.
+                    autoLaunchedAa = false
+                    watchdogRestartStreak = 0
+                    if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
+                } finally {
+                    rebuildInFlight = false
+                }
             }
         }, "AA-rebuild").start()
     }
 
     /** Level 2: the AA rebuild budget is used up; rebuild the whole car link. */
     private fun fullRebuild(reason: String) {
+        if (rebuildInFlight) return
+        rebuildInFlight = true
         logger.log("AA recovery: full car-link rebuild ($reason)")
         PerfStats.aaRecoveryActions++
         PerfStats.aaFullRebuilds++
-        dev.caraalink.util.Threads.newThread({
+        Threads.newThread({
             AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
             main.post {
-                if (isReleased()) return@post
-                onFullRebuildRequested(reason)
+                try {
+                    if (isReleased()) return@post
+                    onFullRebuildRequested(reason)
+                } finally {
+                    rebuildInFlight = false
+                }
             }
         }, "AA-full-rebuild").start()
     }
