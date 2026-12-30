@@ -29,6 +29,7 @@ import dev.caraalink.video.CarScreen
  * never removeCallbacksAndMessages(null), which would cancel unrelated
  * posts sharing the handler.
  */
+@Suppress("LongParameterList")
 class AaSessionController(
     private val context: Context,
     private val logger: DiagnosticLogger,
@@ -36,6 +37,7 @@ class AaSessionController(
     private val main: Handler,
     private val isReleased: () -> Boolean,
     private val frameStats: () -> MirrorFramePump.Stats,
+    private val recoveryConfig: dev.caraalink.aa.RecoveryConfig = dev.caraalink.aa.RecoveryConfig(),
 ) {
     /**
      * AA session up/down, forwarded to the service's foreground-type policy
@@ -71,7 +73,7 @@ class AaSessionController(
     private var statsAt = Triple(0L, 0L, 0L)
 
     /** Shared with every probe of this car session; survives probe restarts. */
-    private val recoveryPolicy = AaRecoveryPolicy()
+    private val recoveryPolicy = AaRecoveryPolicy(recoveryConfig)
 
     /** Full car-link rebuild requested by the AA recovery supervisor (level 2). */
     @Volatile
@@ -131,7 +133,7 @@ class AaSessionController(
                     is RecoveryAction.RebuildAa -> rebuildAaSession(action.reason)
                     is RecoveryAction.FullRebuild -> fullRebuild(action.reason)
                     is RecoveryAction.NotifyUser -> notifyRecovery(action.reason)
-                    is RecoveryAction.Stop -> notifyRecovery("stop requested: ${action.reason}")
+                    is RecoveryAction.Stop -> logger.log("AA recovery: stop requested (${action.reason})")
                 }
             } finally {
                 recoveryActionInFlight = false
@@ -146,7 +148,10 @@ class AaSessionController(
         PerfStats.aaRebuilds++
         // Await the old socket so the reopen does not race the wedged listener.
         AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
-        resetAfterHeadUnitRestart()
+        // Reset only the probe/fresh-open state; leave recoveryPolicy counters
+        // intact so the AA rebuild budget can fill and escalate to FullRebuild.
+        autoLaunchedAa = false
+        watchdogRestartStreak = 0
         if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
     }
 

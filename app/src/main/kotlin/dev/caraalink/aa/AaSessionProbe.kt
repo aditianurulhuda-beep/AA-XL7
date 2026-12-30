@@ -60,7 +60,6 @@ class AaSessionProbe(
         // exact point, which looked like a protocol rejection but wasn't one.
         val maxMessages: Int = 2_000,
         /** Overrides the version we advertise; null uses AaFraming.PROTOCOL_MAJOR/MINOR. */
-        /** Overrides the version we advertise; null uses AaFraming.PROTOCOL_MAJOR/MINOR. */
         val versionMajor: Int? = null,
         val versionMinor: Int? = null,
         /** True only for the on-phone Car Preview session -- see AaServiceDiscovery.configFromSettings(). */
@@ -281,6 +280,7 @@ class AaSessionProbe(
             callbacks = AaControlMessageHandler.Callbacks(
                 onEstablished = {
                     everEstablished = true
+                    discoveryThisAttempt = true
                     runCatching { this@AaSessionProbe.onEstablished?.invoke() }
                 },
                 onPhoneMediaAudio = { phoneMediaAudio = it },
@@ -457,6 +457,10 @@ class AaSessionProbe(
     @Volatile
     private var everEstablished = false
 
+    /** True only if service discovery fired during the current attempt. */
+    @Volatile
+    private var discoveryThisAttempt = false
+
     private fun run() {
         // The gearhead's head unit server appears to service one connection at
         // a time and goes deaf to the next one after a session dies uncleanly
@@ -540,6 +544,7 @@ class AaSessionProbe(
     private fun attemptOnce(attempt: Int): AttemptOutcome {
         val startedAt = System.currentTimeMillis()
         val wasEstablished = recoveryPolicy.hasEstablished()
+        discoveryThisAttempt = false
         var stage = ProbeStage.CONNECT
         var failure = ProbeFailure.NONE
         return try {
@@ -605,7 +610,7 @@ class AaSessionProbe(
             setConnectionActive(true)
 
             sessionObserver.observe(channel)
-            val success = everEstablished
+            val success = discoveryThisAttempt
             if (!success) {
                 // TLS + AUTH are up but the head unit never completed service
                 // discovery (or the loop exited on maxMessages): incomplete,

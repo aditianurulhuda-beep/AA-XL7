@@ -98,6 +98,11 @@ class CarSession(
             main,
             isReleased = { released },
             frameStats = { framePump.stats() },
+            recoveryConfig = if (keepAndroidAuto) {
+                dev.caraalink.aa.RecoveryConfig(preEstablishGraceMs = 90_000L)
+            } else {
+                dev.caraalink.aa.RecoveryConfig()
+            },
         ).also {
             it.onFullRebuildRequested = onFullRebuildRequested
             it.onAaSessionActiveChanged = onAaSessionActiveChanged

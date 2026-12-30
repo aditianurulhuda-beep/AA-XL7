@@ -1,6 +1,6 @@
 # Android Auto recovery supervisor (design + proposal)
 
-Status: proposal patch, not yet merged. Target: the recurring
+Status: merged. Target: the recurring
 "stuck at Starting Android Auto" incident of 2026-12-30 05:13–05:20.
 
 ## 1. Symptom and evidence

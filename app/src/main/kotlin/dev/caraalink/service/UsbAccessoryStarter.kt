@@ -145,7 +145,6 @@ internal class UsbAccessoryStarter(
         usbMetrics.recordRetryAttempt()
         host.closeWireless(disconnect = true)
         reconnectScheduler.reset()
-        host.isStopping = false
         beginSession(accessory)
     }
 

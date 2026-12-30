@@ -373,6 +373,10 @@ internal class WirelessSessionController(
         ConnectionMetrics.recordRetryAttempt(context)
         val target = wirelessTarget ?: RememberedCar("CarbitLink", "")
         val lan = lanMode
+        // Stop the old session explicitly before rebuilding, so its end callback
+        // cannot schedule a reconnect on top of the new session.
+        host.currentSession?.stop()
+        host.currentSession = null
         closeWireless(disconnect = true)
         reconnectPolicy.reset()
         beginWireless(target, lan = lan)

@@ -242,6 +242,7 @@ class AaRecoveryPolicy(private val config: RecoveryConfig = RecoveryConfig()) {
         lastFullRebuildAt = null
         stopReason = ""
         lastAction = RecoveryAction.Continue
+        stopped = false
     }
 
     /** Snapshot for logs/metrics; windows are counted at [nowMs]. */
