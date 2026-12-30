@@ -80,15 +80,21 @@ class AaSessionProbeTest {
     }
 
     @Test
-    fun `handshakeTimedOut is false before the give-up window elapses`() {
-        assertFalse(AaSessionProbe.handshakeTimedOut(0, GIVE_UP_AFTER_MS))
-        assertFalse(AaSessionProbe.handshakeTimedOut(GIVE_UP_AFTER_MS - 1, GIVE_UP_AFTER_MS))
-    }
-
-    @Test
-    fun `handshakeTimedOut is true once the give-up window elapses`() {
-        assertTrue(AaSessionProbe.handshakeTimedOut(GIVE_UP_AFTER_MS, GIVE_UP_AFTER_MS))
-        assertTrue(AaSessionProbe.handshakeTimedOut(GIVE_UP_AFTER_MS + 1, GIVE_UP_AFTER_MS))
+    fun `pre-establish grace is a policy decision, not the old 25s give-up`() {
+        val policy = AaRecoveryPolicy(
+            RecoveryConfig(preEstablishGraceMs = 10_000L, maxPreEstablishFailures = 100),
+        )
+        val t0 = 1_000L
+        val first = policy.record(
+            t0,
+            AttemptOutcome(1, false, false, ProbeFailure.TRANSIENT_TIMEOUT, ProbeStage.CONNECT, 1_000L),
+        )
+        assertTrue(first is RecoveryAction.Retry)
+        val atGrace = policy.record(
+            t0 + 10_000L,
+            AttemptOutcome(2, false, false, ProbeFailure.TRANSIENT_TIMEOUT, ProbeStage.CONNECT, 1_000L),
+        )
+        assertTrue(atGrace is RecoveryAction.RebuildAa)
     }
 
     @Test

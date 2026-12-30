@@ -7,10 +7,12 @@ import android.content.Context
 import android.os.Handler
 import android.view.Surface
 import dev.caraalink.aa.AaReconnectBus
+import dev.caraalink.aa.AaRecoveryPolicy
 import dev.caraalink.aa.AaServiceDiscovery
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaVideoDecoder
 import dev.caraalink.aa.AndroidAutoServer
+import dev.caraalink.aa.RecoveryAction
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.PerfStats
 import dev.caraalink.video.CarDisplay
@@ -27,6 +29,7 @@ import dev.caraalink.video.CarScreen
  * never removeCallbacksAndMessages(null), which would cancel unrelated
  * posts sharing the handler.
  */
+@Suppress("LongParameterList")
 class AaSessionController(
     private val context: Context,
     private val logger: DiagnosticLogger,
@@ -34,6 +37,7 @@ class AaSessionController(
     private val main: Handler,
     private val isReleased: () -> Boolean,
     private val frameStats: () -> MirrorFramePump.Stats,
+    private val recoveryConfig: dev.caraalink.aa.RecoveryConfig = dev.caraalink.aa.RecoveryConfig(),
 ) {
     /**
      * AA session up/down, forwarded to the service's foreground-type policy
@@ -68,6 +72,15 @@ class AaSessionController(
     private var inactiveSince = 0L
     private var statsAt = Triple(0L, 0L, 0L)
 
+    /** Shared with every probe of this car session; survives probe restarts. */
+    private val recoveryPolicy = AaRecoveryPolicy(recoveryConfig)
+
+    /** Full car-link rebuild requested by the AA recovery supervisor (level 2). */
+    @Volatile
+    var onFullRebuildRequested: (String) -> Unit = {}
+
+    @Volatile private var recoveryActionInFlight = false
+
     @Volatile private var autoLaunchedAa = false
 
     /** True while the car is in its own menu / reverse camera: keep AA alive when its surface goes away. */
@@ -97,10 +110,67 @@ class AaSessionController(
         aaResolution = null
     }
 
-    /** A restarted head unit invalidated the AA session: allow a fresh open and reset watchdog backoff. */
+    /** A restarted head unit invalidated the AA session: allow a fresh open and reset recovery budgets. */
     fun resetAfterHeadUnitRestart() {
         autoLaunchedAa = false
         watchdogRestartStreak = 0
+        recoveryPolicy.reset()
+    }
+
+    /** Explicit user stop: the supervisor must not auto-rebuild out from under the driver. */
+    fun markUserStop() {
+        recoveryPolicy.markStopped("user stop")
+    }
+
+    /** Applies a policy action from the probe worker on the main thread, once at a time. */
+    private fun handleRecoveryAction(action: RecoveryAction) {
+        if (recoveryActionInFlight) return
+        recoveryActionInFlight = true
+        main.post {
+            try {
+                when (action) {
+                    RecoveryAction.Continue, is RecoveryAction.Retry -> Unit
+                    is RecoveryAction.RebuildAa -> rebuildAaSession(action.reason)
+                    is RecoveryAction.FullRebuild -> fullRebuild(action.reason)
+                    is RecoveryAction.NotifyUser -> notifyRecovery(action.reason)
+                    is RecoveryAction.Stop -> logger.log("AA recovery: stop requested (${action.reason})")
+                }
+            } finally {
+                recoveryActionInFlight = false
+            }
+        }
+    }
+
+    /** Level 1: tear down the stale probe/session and reopen AA on the same car link. */
+    private fun rebuildAaSession(reason: String) {
+        logger.log("AA recovery: rebuilding AA session ($reason)")
+        PerfStats.aaRecoveryActions++
+        PerfStats.aaRebuilds++
+        // Await the old socket so the reopen does not race the wedged listener.
+        AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
+        // Reset only the probe/fresh-open state; leave recoveryPolicy counters
+        // intact so the AA rebuild budget can fill and escalate to FullRebuild.
+        autoLaunchedAa = false
+        watchdogRestartStreak = 0
+        if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
+    }
+
+    /** Level 2: the AA rebuild budget is used up; rebuild the whole car link. */
+    private fun fullRebuild(reason: String) {
+        logger.log("AA recovery: full car-link rebuild ($reason)")
+        PerfStats.aaRecoveryActions++
+        PerfStats.aaFullRebuilds++
+        AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
+        onFullRebuildRequested(reason)
+    }
+
+    /** Level 3: budgets exhausted -- stop auto retries and ask the driver to intervene. */
+    private fun notifyRecovery(reason: String) {
+        logger.log("AA recovery: manual intervention needed ($reason)")
+        PerfStats.aaRecoveryActions++
+        display.showStatus(CarScreen.NOT_RESPONDING)
+        AndroidAutoServer.notifyNeedsTap(context, notResponding = true)
+        startServerPoll(NOT_RESPONDING_RETRY_MS)
     }
 
     /** First CONFIG_CAPTURE of a session launches AA; later repeats must not re-open it. */
@@ -165,9 +235,10 @@ class AaSessionController(
                     return@newThread
                 }
                 logger.log("openAndroidAuto: starting AA session probe")
-                val probe = AaSessionProbe(context)
+                val probe = AaSessionProbe(context, recoveryPolicy = recoveryPolicy)
                 probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
                 probe.onGaveUp = { main.post { onAaNotResponding() } }
+                probe.onRecoveryAction = { action -> handleRecoveryAction(action) }
                 probe.onConnectionActiveChanged = { active -> onAaSessionActiveChanged?.invoke(active) }
                 probe.start()
                 main.post { if (!isReleased()) showAaSurface() }
@@ -233,6 +304,14 @@ class AaSessionController(
         statsAt = Triple(stats.requests, stats.sent, stats.encoded)
         val probe = AaSessionProbe.active
         if (display.mode == CarDisplay.Mode.AA) {
+            val now = System.currentTimeMillis()
+            if (probe == null) {
+                recoveryPolicy.recordUnhealthy(now)
+            } else if (probe.isConnectionActive) {
+                recoveryPolicy.recordHealthy(now, PerfStats.aaFps(), true, now - probe.lastMessageAt)
+            } else {
+                recoveryPolicy.recordUnhealthy(now)
+            }
             if (probe == null) {
                 // Session ended on its own (AA's Exit sends SHUTDOWN_REQUEST); don't leave a frozen frame up.
                 logger.log("AA watchdog: session ended on its own -- showing Closed")
@@ -408,6 +487,7 @@ class AaSessionController(
         private const val AA_WATCHDOG_STALL_MAX_MS = 60_000L
         private const val NOT_RESPONDING_RETRY_MS = 5_000L
         private const val AA_REOPEN_SETTLE_MS = 2_000L
+        private const val AA_PROBE_TEARDOWN_TIMEOUT_MS = 5_000L
         private const val MAX_RESTART_STREAK_SHIFT = 3
     }
 }

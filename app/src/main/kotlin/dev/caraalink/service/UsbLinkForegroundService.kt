@@ -195,8 +195,18 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host, UsbA
                 foregroundPolicy.setAaSessionActive(active)
                 handler.post { foregroundPolicy.reconcileMic() }
             },
+            onFullRebuildRequested = { reason -> onFullRebuildRequested(reason) },
         ) { reason, end -> onEnded(s, reason, end) }
         return s
+    }
+
+    /** Level 2: the AA supervisor exhausted its rebuild budget for this link. */
+    private fun onFullRebuildRequested(reason: String) {
+        when (ConnectionStateHolder.snapshot.link) {
+            CarLink.WIRELESS -> wirelessController.restartForRecovery(reason)
+            CarLink.CABLE -> accessoryStarter.restartForRecovery(reason)
+            else -> wirelessLog.log("full rebuild ignored: no active link ($reason)")
+        }
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

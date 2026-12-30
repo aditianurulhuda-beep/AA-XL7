@@ -54,10 +54,17 @@ object PerfStats {
     private val aa = FrameRateCounter()
     @Volatile var mirrorFramesDropped = 0L
     @Volatile var aaReconnects = 0
+    /** AA recovery supervisor actions (AA rebuilds, full rebuilds, notifications) this process. */
+    @Volatile var aaRecoveryActions = 0
+    @Volatile var aaRebuilds = 0
+    @Volatile var aaFullRebuilds = 0
     /** AA frames thrown away because the decoder had no free input buffer. */
     @Volatile var aaDecoderMisses = 0L
     /** AA decoders that threw while starting; the head unit stays on the start screen. */
     @Volatile var aaDecoderStartFailures = 0L
+
+    /** Current AA frame rate from the same 1s window used by the HUD summary. */
+    fun aaFps(): Float = aa.fps
 
     fun recordMirrorFrame(size: Int) = mirror.record(size)
     fun recordAaFrame(size: Int) = aa.record(size)
@@ -68,6 +75,7 @@ object PerfStats {
         if (aa.fps > 0) parts += "AA ${aa.fps.toInt()}fps/${aa.kbps.toInt()}kbps"
         if (mirrorFramesDropped > 0) parts += "dropped $mirrorFramesDropped"
         if (aaReconnects > 0) parts += "AA reconnects $aaReconnects"
+        if (aaRecoveryActions > 0) parts += "AA recovery $aaRecoveryActions"
         if (aaDecoderMisses > 0) parts += "AA decoder misses $aaDecoderMisses"
         if (aaDecoderStartFailures > 0) parts += "AA decoder start failures $aaDecoderStartFailures"
         return if (parts.isEmpty()) "No active stream" else parts.joinToString("  ")

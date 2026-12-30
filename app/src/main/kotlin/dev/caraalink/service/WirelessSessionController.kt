@@ -356,6 +356,32 @@ internal class WirelessSessionController(
      * and we were already streaming, auto-reconnect a few times before giving up — this
      * matches tester feedback that the link drops tiba-tiba and needs a restart.
      */
+    /**
+     * Level 2 full rebuild: tear the wireless link down completely (including
+     * the head-unit release/hello state) and start a new session with the same
+     * target and LAN mode. This is the same sequence as a manual
+     * disconnect/reconnect and is what cleared the wedged 5277 server in the
+     * 2026-12-30 incident.
+     */
+    fun restartForRecovery(reason: String) {
+        if (host.isStopping) return
+        if (ConnectionStateHolder.snapshot.link != CarLink.WIRELESS) {
+            wirelessLog.log("full rebuild ignored: link is not wireless ($reason)")
+            return
+        }
+        wirelessLog.log("full recovery rebuild ($reason): restarting wireless session")
+        ConnectionMetrics.recordRetryAttempt(context)
+        val target = wirelessTarget ?: RememberedCar("CarbitLink", "")
+        val lan = lanMode
+        // Stop the old session explicitly before rebuilding, so its end callback
+        // cannot schedule a reconnect on top of the new session.
+        host.currentSession?.stop()
+        host.currentSession = null
+        closeWireless(disconnect = true)
+        reconnectPolicy.reset()
+        beginWireless(target, lan = lan)
+    }
+
     private fun onWirelessSessionEnded(reason: String, end: TransportEnd) {
         host.currentSession = null
         if (!host.isStopping && (wirelessLink != null || lanLink != null)) {
