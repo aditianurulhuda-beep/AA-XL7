@@ -5,6 +5,25 @@ import dev.caraalink.settings.AudioSettings
 
 import android.content.Context
 
+private const val WIDTH_800 = 800
+private const val HEIGHT_480 = 480
+private const val WIDTH_1280 = 1280
+private const val HEIGHT_720 = 720
+private const val WIDTH_1920 = 1920
+private const val HEIGHT_1080 = 1080
+private const val WIDTH_2560 = 2560
+private const val HEIGHT_1440 = 1440
+private const val WIDTH_3840 = 3840
+private const val HEIGHT_2160 = 2160
+private const val WIDTH_720 = 720
+private const val HEIGHT_1280 = 1280
+private const val WIDTH_1080 = 1080
+private const val HEIGHT_1920 = 1920
+private const val WIDTH_1440 = 1440
+private const val HEIGHT_2560 = 2560
+private const val WIDTH_2160 = 2160
+private const val HEIGHT_3840 = 3840
+
 /**
  * Builds the head unit's `SERVICE_DISCOVERY_RESPONSE` — the message that tells
  * the phone what this head unit can do. This is where the video resolution is
@@ -45,25 +64,6 @@ import android.content.Context
  * Whatever is chosen, the frames arrive at that size and the CarbitLink side
  * has to place them into 1920x720 rather than assume a 1:1 fit.
  */
-private const val WIDTH_800 = 800
-private const val HEIGHT_480 = 480
-private const val WIDTH_1280 = 1280
-private const val HEIGHT_720 = 720
-private const val WIDTH_1920 = 1920
-private const val HEIGHT_1080 = 1080
-private const val WIDTH_2560 = 2560
-private const val HEIGHT_1440 = 1440
-private const val WIDTH_3840 = 3840
-private const val HEIGHT_2160 = 2160
-private const val WIDTH_720 = 720
-private const val HEIGHT_1280 = 1280
-private const val WIDTH_1080 = 1080
-private const val HEIGHT_1920 = 1920
-private const val WIDTH_1440 = 1440
-private const val HEIGHT_2560 = 2560
-private const val WIDTH_2160 = 2160
-private const val HEIGHT_3840 = 3840
-
 object AaServiceDiscovery {
 
     /** Brand name reported to Android Auto as make/display name. */
@@ -127,7 +127,7 @@ object AaServiceDiscovery {
      * documented above but never actually implemented, so `configFromSettings`
      * could only ever pick a landscape resolution even for a portrait car.
      */
-    // protocolValue is the proto enum ordinal (1-based, in declaration order);
+    // protocolValue is the proto enum ordinal (0-based ordinal + 1, in declaration order);
     // width/height are literal panel resolutions kept as named constants below.
     enum class AaResolution(val width: Int, val height: Int) {
         R800X480(WIDTH_800, HEIGHT_480),

@@ -189,4 +189,19 @@ class AaServiceDiscoveryTest {
         assertEquals(0, widthMargin)
         assertEquals(0, heightMargin)
     }
+
+    @Test
+    fun `resolution protocol values stay pinned to their wire ordinals`() {
+        assertEquals(
+            listOf(1, 2, 3, 4, 5, 6, 7, 8, 9),
+            AaResolution.values().map { it.protocolValue },
+        )
+        assertEquals(
+            listOf(
+                800 to 480, 1280 to 720, 1920 to 1080, 2560 to 1440, 3840 to 2160,
+                720 to 1280, 1080 to 1920, 1440 to 2560, 2160 to 3840,
+            ),
+            AaResolution.values().map { it.width to it.height },
+        )
+    }
 }
