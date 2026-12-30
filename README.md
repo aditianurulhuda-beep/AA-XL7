@@ -60,7 +60,7 @@ The Home screen is the command centre. A **status ring** doubles as the connect/
 | **Not found** | Couldn't reach the head unit | Retries the search |
 | **Wi-Fi off** | Wi-Fi is disabled | Opens Wi-Fi settings |
 
-A **speedometer ring** shows GPS speed (km/h) while connected; a cruise-control icon appears in the readout once speed reaches 43 km/h.
+A **speedometer ring** shows GPS speed (km/h) while connected; a cruise-control icon appears in the readout once speed reaches 39 km/h (the GPS reading that corresponds to the car's 43 km/h cruise activation).
 
 Below the ring are **connectivity tiles** (AA Server, Hotspot, Bluetooth, Wi-Fi) as circular buttons — green when on, red when off, pulsing red/amber when the link needs attention. The tile layout adapts to portrait/landscape orientation.
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import dev.aditixl7.R
 import dev.caraalink.connection.ConnectionSnapshot
+import kotlinx.coroutines.flow.StateFlow
 import dev.caraalink.ui.theme.Dash
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,6 +116,7 @@ internal data class HomeLayoutParams(
     val hintRes: Int?,
     val connection: ConnectionSnapshot,
     val onOpenSettings: () -> Unit,
+    val speedKmhFlow: StateFlow<Float>?,
     val primaryModeActions: PrimaryModeActions,
     val onMirrorEnabledChange: (Boolean) -> Unit = {},
 )

@@ -22,17 +22,20 @@ internal const val SPEEDOMETER_MAX_KMH = 180f
 internal const val SPEEDOMETER_SWEEP_DEGREES = 300f
 internal const val SPEEDOMETER_START_ANGLE = 120f
 
-/** Cruise availability threshold (km/h); kept separate from the colour boundary. */
-internal const val CRUISE_CONTROL_MIN_SPEED_KMH = 43f
-/** Arc colours change at these boundaries: low (purple) below 43 (cruise control
- *  not yet available), amber 43–100, red above 100. */
+/** Cruise availability threshold (km/h); kept separate from the colour boundary
+ *  (43 km/h). The car's speedometer reads 43 km/h when cruise control activates,
+ *  but the phone GPS reports ~39 km/h at that moment, so the threshold tracks
+ *  the GPS reading instead of the car's speedometer. */
+internal const val CRUISE_CONTROL_MIN_SPEED_KMH = 39f
+/** Arc colours change at these boundaries: low (purple) below 43, amber 43–100,
+ *  red above 100. Kept separate from the cruise threshold (39 km/h). */
 internal const val SPEEDOMETER_LOW_BAND_KMH = 43f
 internal const val SPEEDOMETER_AMBER_THRESHOLD_KMH = 100f
 
 /** Shared readout backdrop radius (dp). */
 internal const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 70f
 /** Shared cruise icon size (dp). */
-internal const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 52f
+internal const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 60f
 
 /** Debug mock cycle: 0 → 120 → 0 km/h over [MOCK_CYCLE_DURATION_MS]. */
 internal const val MOCK_MAX_SPEED_KMH = 120f

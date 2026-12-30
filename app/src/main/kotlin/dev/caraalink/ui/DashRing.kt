@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -171,13 +172,14 @@ private fun ringLabelColor(mode: RingMode): Color = when (mode) {
 private val SPEEDOMETER_STROKE_WIDTH = 20.dp
 private val SPEEDOMETER_TRACK_STROKE_WIDTH = 12.dp
 private val SPEEDOMETER_INSET = 20.dp
-private val SPEEDOMETER_TICK_LENGTH = 12.dp
+private val SPEEDOMETER_TICK_LENGTH_MAJOR = 12.dp
+private val SPEEDOMETER_TICK_LENGTH_MINOR = 6.dp
 private val SPEEDOMETER_TICK_STROKE_WIDTH = 1.5.dp
 private const val SPEEDOMETER_MIN_SWEEP_DEGREES = 0.5f
 private const val ARC_OUTLINE_EXTRA_WIDTH = 4f
-private const val SPEEDOMETER_TICK_START_KMH = 30
+private const val SPEEDOMETER_TICK_MAJOR_STEP_KMH = 10
+private const val SPEEDOMETER_TICK_MINOR_STEP_KMH = 2
 private const val SPEEDOMETER_TICK_END_KMH = 180
-private const val SPEEDOMETER_TICK_STEP_KMH = 30
 
 /** Speedometer ring shown when connected: large digital speed in center + colored arc around. */
 @Composable
@@ -278,11 +280,13 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
             )
         }
 
-        // Speed tick marks at 30, 60, 90, 120, 150, 180
+        // Speed tick marks: minor every 2 km/h, major every 10 km/h (0..180)
         val tickRadius = diameter / 2f - trackWidth / 2f
-        val tickLength = SPEEDOMETER_TICK_LENGTH.toPx()
+        val majorTickLength = SPEEDOMETER_TICK_LENGTH_MAJOR.toPx()
+        val minorTickLength = SPEEDOMETER_TICK_LENGTH_MINOR.toPx()
         val tickStroke = SPEEDOMETER_TICK_STROKE_WIDTH.toPx()
-        for (tickKmh in SPEEDOMETER_TICK_START_KMH..SPEEDOMETER_TICK_END_KMH step SPEEDOMETER_TICK_STEP_KMH) {
+        for (tickKmh in 0..SPEEDOMETER_TICK_END_KMH step SPEEDOMETER_TICK_MINOR_STEP_KMH) {
+            val tickLength = if (tickKmh % SPEEDOMETER_TICK_MAJOR_STEP_KMH == 0) majorTickLength else minorTickLength
             val tickAngle = SPEEDOMETER_START_ANGLE + (tickKmh / SPEEDOMETER_MAX_KMH) * SPEEDOMETER_SWEEP_DEGREES
             val radians = Math.toRadians(tickAngle.toDouble())
             val innerX = center.x + (tickRadius - tickLength) * Math.cos(radians)
@@ -301,6 +305,7 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
 
 @Composable
 private fun SpeedometerLabel(speedKmh: Float) {
+    val cruiseAccent = Dash.cruiseAccent
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -308,8 +313,8 @@ private fun SpeedometerLabel(speedKmh: Float) {
             Icon(
                 painter = painterResource(dev.aditixl7.R.drawable.ic_cruise_control),
                 contentDescription = null,
-                tint = Dash.cruiseAccent,
-                modifier = Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp),
+                tint = cruiseAccent,
+                modifier = Modifier.size(SPEEDOMETER_CRUISE_ICON_SIZE_DP.dp).cruiseGlow(cruiseAccent),
             )
         } else {
             // Placeholder keeps the readout position stable.

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -11,6 +12,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 
 import dev.aditixl7.R
@@ -20,6 +24,7 @@ import dev.caraalink.settings.NetworkSettings
 /** Perintah CONNECT yang datang bersamaan: apakah ada dan kapan tiba. */
 data class ConnectCommand(val requested: Boolean = false, val atMs: Long = 0L)
 
+@Suppress("LongMethod")
 @Composable
 fun HomeScreen(
     args: HomeScreenArgs,
@@ -37,8 +42,30 @@ fun HomeScreen(
     val serverRunningState = args.serverRunningState ?: rememberServerRunning()
     val serverRunning: Boolean = serverRunningState == true
     val connection = rememberConnection()
+    val speedProvider = remember(context) { SpeedProvider(context) }
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(state, lifecycle) {
+        if (state != HomeState.CONNECTED) {
+            return@DisposableEffect onDispose { }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> speedProvider.start()
+                Lifecycle.Event.ON_STOP -> speedProvider.stop()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            speedProvider.start()
+        }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            speedProvider.stop()
+        }
+    }
     val mockMode = DebugSettings.mockMode(context)
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
     val homeConnectivity = rememberHomeConnectivity(context, connection)
@@ -144,6 +171,7 @@ fun HomeScreen(
         onRingTap = onRingTap,
         hintRes = hintRes,
         connection = connection,
+        speedKmhFlow = if (state == HomeState.CONNECTED) speedProvider.speedKmh else null,
         onOpenSettings = onOpenSettings,
         primaryModeActions = primaryModeActions,
         onMirrorEnabledChange = onMirrorEnabledChange,
