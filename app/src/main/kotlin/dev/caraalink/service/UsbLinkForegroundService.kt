@@ -426,6 +426,9 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host, UsbA
             )
         }
         if (wasWireless) {
+            // Keep the AA session alive for the next handover, but silence its
+            // audio playback now that the car link is gone.
+            AaSessionProbe.active?.stopAudio()
             stopping = false
             runCatching { foregroundPolicy.startSession(wireless = true) }
                 .onFailure { Log.w(TAG, "foreground re-declare after disconnect failed", it) }

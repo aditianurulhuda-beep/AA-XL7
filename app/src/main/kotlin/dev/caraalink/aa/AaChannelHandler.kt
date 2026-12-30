@@ -50,13 +50,29 @@ internal class AaChannelHandler(deps: Deps) {
     )
     private var micCapture: AaMicCapture? = null
     private var audioPlayer: AaAudioPlayer? = null
+    @Volatile
+    private var audioMuted: Boolean = false
 
     /** Stops the microphone capture and audio player started for the current connection. */
     fun stop() {
         micCapture?.stop()
         micCapture = null
-        audioPlayer?.stop()
-        audioPlayer = null
+        stopAudio()
+        audioMuted = false
+    }
+
+    /** Stops only the audio player, leaving the AA session (and mic capture) intact. */
+    fun stopAudio() {
+        audioMuted = true
+        audioExecutor.execute {
+            audioPlayer?.stop()
+            audioPlayer = null
+        }
+    }
+
+    /** Re-enables audio playback after a previous [stopAudio], for a handed-over session. */
+    fun resumeAudio() {
+        audioMuted = false
     }
 
     fun handleMessage(channel: AaTlsChannel, message: AaTlsChannel.Message) {
@@ -191,6 +207,9 @@ internal class AaChannelHandler(deps: Deps) {
         }
         channel.sendChannelSpecific(channelId, responseId, config)
         if (channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO) {
+            // A new car link is (re)using this AA session: unmute audio so the
+            // handed-over session plays sound again after a wireless drop.
+            resumeAudio()
             // VideoFocusNotification{focus=PROJECTED(1), unsolicited=false}:
             // openauto's VideoMediaSinkService::sendVideoFocusIndication(),
             // sent right after the setup response grants the phone focus
@@ -264,14 +283,19 @@ internal class AaChannelHandler(deps: Deps) {
                 // while music was already playing) was silently killing
                 // whatever was already playing and never resuming it,
                 // since music doesn't resend its own config afterward.
-                val player = audioPlayer
-                    ?: AaAudioPlayer(
+                val player = if (audioMuted) {
+                    null
+                } else {
+                    audioPlayer ?: AaAudioPlayer(
                         context,
                         sampleRate = 48_000,
                         channelCount = 2,
                         preview = preview,
                     ).also { audioPlayer = it }
-                audioExecutor.execute { player.setCodecConfig(chBody) }
+                }
+                if (player != null) {
+                    audioExecutor.execute { player.setCodecConfig(chBody) }
+                }
             }
         } else if (chBody.size > TIMESTAMP_BYTES) {
             val pcm = chBody.copyOfRange(TIMESTAMP_BYTES, chBody.size)
