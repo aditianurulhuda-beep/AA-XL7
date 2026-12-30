@@ -45,6 +45,25 @@ import android.content.Context
  * Whatever is chosen, the frames arrive at that size and the CarbitLink side
  * has to place them into 1920x720 rather than assume a 1:1 fit.
  */
+private const val WIDTH_800 = 800
+private const val HEIGHT_480 = 480
+private const val WIDTH_1280 = 1280
+private const val HEIGHT_720 = 720
+private const val WIDTH_1920 = 1920
+private const val HEIGHT_1080 = 1080
+private const val WIDTH_2560 = 2560
+private const val HEIGHT_1440 = 1440
+private const val WIDTH_3840 = 3840
+private const val HEIGHT_2160 = 2160
+private const val WIDTH_720 = 720
+private const val HEIGHT_1280 = 1280
+private const val WIDTH_1080 = 1080
+private const val HEIGHT_1920 = 1920
+private const val WIDTH_1440 = 1440
+private const val HEIGHT_2560 = 2560
+private const val WIDTH_2160 = 2160
+private const val HEIGHT_3840 = 3840
+
 object AaServiceDiscovery {
 
     /** Brand name reported to Android Auto as make/display name. */
@@ -108,19 +127,21 @@ object AaServiceDiscovery {
      * documented above but never actually implemented, so `configFromSettings`
      * could only ever pick a landscape resolution even for a portrait car.
      */
-    // protocolValue is the proto enum ordinal and width/height are literal panel
-    // resolutions — domain values, not logic magic; suppressed here for that reason.
-    @Suppress("MagicNumber")
-    enum class AaResolution(val protocolValue: Int, val width: Int, val height: Int) {
-        R800X480(1, 800, 480),
-        R1280X720(2, 1280, 720),
-        R1920X1080(3, 1920, 1080),
-        R2560X1440(4, 2560, 1440),
-        R3840X2160(5, 3840, 2160),
-        R720X1280(6, 720, 1280),
-        R1080X1920(7, 1080, 1920),
-        R1440X2560(8, 1440, 2560),
-        R2160X3840(9, 2160, 3840),
+    // protocolValue is the proto enum ordinal (1-based, in declaration order);
+    // width/height are literal panel resolutions kept as named constants below.
+    enum class AaResolution(val width: Int, val height: Int) {
+        R800X480(WIDTH_800, HEIGHT_480),
+        R1280X720(WIDTH_1280, HEIGHT_720),
+        R1920X1080(WIDTH_1920, HEIGHT_1080),
+        R2560X1440(WIDTH_2560, HEIGHT_1440),
+        R3840X2160(WIDTH_3840, HEIGHT_2160),
+        R720X1280(WIDTH_720, HEIGHT_1280),
+        R1080X1920(WIDTH_1080, HEIGHT_1920),
+        R1440X2560(WIDTH_1440, HEIGHT_2560),
+        R2160X3840(WIDTH_2160, HEIGHT_3840),
+        ;
+
+        val protocolValue: Int get() = ordinal + 1
     }
 
     /** `VideoFrameRateType` */
