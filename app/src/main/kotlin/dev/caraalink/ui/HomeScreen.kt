@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.flow.StateFlow
 
 import dev.aditixl7.R
 import dev.caraalink.settings.DebugSettings
@@ -24,7 +25,6 @@ import dev.caraalink.settings.NetworkSettings
 /** Perintah CONNECT yang datang bersamaan: apakah ada dan kapan tiba. */
 data class ConnectCommand(val requested: Boolean = false, val atMs: Long = 0L)
 
-@Suppress("LongMethod")
 @Composable
 fun HomeScreen(
     args: HomeScreenArgs,
@@ -45,27 +45,7 @@ fun HomeScreen(
     val speedProvider = remember(context) { SpeedProvider(context) }
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(state, lifecycle) {
-        if (state != HomeState.CONNECTED) {
-            return@DisposableEffect onDispose { }
-        }
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> speedProvider.start()
-                Lifecycle.Event.ON_STOP -> speedProvider.stop()
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            speedProvider.start()
-        }
-        onDispose {
-            lifecycle.removeObserver(observer)
-            speedProvider.stop()
-        }
-    }
+    val speedKmhFlow = rememberSpeedFlow(state, speedProvider)
     val mockMode = DebugSettings.mockMode(context)
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
     val homeConnectivity = rememberHomeConnectivity(context, connection)
@@ -171,12 +151,50 @@ fun HomeScreen(
         onRingTap = onRingTap,
         hintRes = hintRes,
         connection = connection,
-        speedKmhFlow = if (state == HomeState.CONNECTED) speedProvider.speedKmh else null,
+        speedKmhFlow = speedKmhFlow,
         onOpenSettings = onOpenSettings,
         primaryModeActions = primaryModeActions,
         onMirrorEnabledChange = onMirrorEnabledChange,
     )
     HomeScreenContent(layout, isLandscape)
+}
+
+/**
+ * Starts [speedProvider] only while [state] is [HomeState.CONNECTED] and the
+ * lifecycle is started, returning its speed flow so the home ring can show it.
+ * When not connected the flow is `null` and the ring falls back to the status
+ * ring. This keeps the idle home screen from running a high-accuracy GPS fix
+ * all the time.
+ */
+@Composable
+fun rememberSpeedFlow(
+    state: HomeState,
+    speedProvider: SpeedProvider,
+): StateFlow<Float>? {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    DisposableEffect(state, lifecycle, speedProvider) {
+        if (state != HomeState.CONNECTED) {
+            return@DisposableEffect onDispose { }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> speedProvider.start()
+                Lifecycle.Event.ON_STOP -> speedProvider.stop()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            speedProvider.start()
+        }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            speedProvider.stop()
+        }
+    }
+
+    return if (state == HomeState.CONNECTED) speedProvider.speedKmh else null
 }
 
 internal data class HomeScreenSideEffectsArgs(
