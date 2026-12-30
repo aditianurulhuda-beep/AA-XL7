@@ -181,6 +181,11 @@ class AaSessionProbe(
     var lastAttemptFailure: ProbeFailure = ProbeFailure.NONE
         private set
 
+    /** Last recovery action taken by the probe, for self-diagnosis. */
+    @Volatile
+    var lastRecoveryAction: RecoveryAction? = null
+        private set
+
     /** True only while a session is up, not during reconnect waits. */
     @Volatile
     var isConnectionActive: Boolean = false
@@ -357,6 +362,7 @@ class AaSessionProbe(
             return
         }
         logger.log("=== AA session probe ${config.host}:${config.port}")
+        lastRecoveryAction = null
         Log.i(TAG, "start")
         // CarSession's watchdog starts polling this within milliseconds of
         // start() returning, but lastVideoFrameAt otherwise stays at its 0L
@@ -529,6 +535,7 @@ class AaSessionProbe(
                 }
                 else -> {
                     escalated = true
+                    lastRecoveryAction = action
                     logger.log("--- recovery action: ${action.describe()}")
                     onRecoveryAction?.invoke(action)
                     break

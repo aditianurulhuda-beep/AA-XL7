@@ -68,7 +68,7 @@ data class DiagnosisResult(
 
 object ConnectionDoctor {
 
-    private const val VIDEO_STALL_SECONDS = 15
+    const val VIDEO_STALL_SECONDS = 15
 
     fun diagnose(input: DiagnosisInputs): DiagnosisResult {
         val stalled = isStalled(input)

@@ -2,6 +2,7 @@ package dev.caraalink.diagnostics
 
 import dev.caraalink.aa.ProbeFailure
 import dev.caraalink.aa.ProbeStage
+import dev.caraalink.aa.RecoveryAction
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.wireless.LanNetworkMode
@@ -79,5 +80,29 @@ class ConnectionDoctorTest {
             base().copy(detectedMode = LanNetworkMode.NONE, wifiEnabled = false),
         )
         assertEquals(DiagnosisAction.OPEN_WIFI_SETTINGS, result.primaryAction)
+    }
+
+    @Test
+    fun `wedge failure points to send logs`() {
+        val result = ConnectionDoctor.diagnose(
+            base().copy(
+                aaHasReceivedVideo = true,
+                aaFailure = ProbeFailure.WEDGE_TIMEOUT,
+                secondsSinceConnect = 5,
+            ),
+        )
+        assertEquals(DiagnosisAction.SEND_LOGS, result.primaryAction)
+    }
+
+    @Test
+    fun `notify user recovery marks stalled`() {
+        val result = ConnectionDoctor.diagnose(
+            base().copy(
+                recoveryAction = RecoveryAction.NotifyUser("manual"),
+                aaHasReceivedVideo = false,
+                secondsSinceConnect = 5,
+            ),
+        )
+        assertTrue(result.stalled)
     }
 }
