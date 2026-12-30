@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -402,6 +405,8 @@ private fun QiblaReadout(
             } else {
                 Locale.forLanguageTag(if (lang == "in") "id" else lang)
             }
+            val alignedLabel = stringResource(R.string.qibla_aligned)
+            val cachedLabel = stringResource(R.string.qibla_cached_location)
             val parts = buildList {
                 state.cityName?.let { add(it) }
                 add(
@@ -411,15 +416,39 @@ private fun QiblaReadout(
                         NumberFormat.getIntegerInstance(locale).format(distanceKm.roundToInt()),
                     ),
                 )
-                if (state.aligned) add(stringResource(R.string.qibla_aligned))
-                if (!state.isLiveLocation) add(stringResource(R.string.qibla_cached_location))
+                if (state.aligned) add(alignedLabel)
+                if (!state.isLiveLocation) add(cachedLabel)
             }
-            Text(
-                text = parts.joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Dash.muted,
-                textAlign = TextAlign.Center,
-            )
+            // Reserve vertical space for the "Facing the Qibla" label even
+            // when it is not shown, so the compass above does not shift when
+            // alignment toggles.
+            val reservedParts = buildList {
+                state.cityName?.let { add(it) }
+                add(
+                    stringResource(
+                        R.string.qibla_summary,
+                        bearing.toInt(),
+                        NumberFormat.getIntegerInstance(locale).format(distanceKm.roundToInt()),
+                    ),
+                )
+                add(alignedLabel)
+                if (!state.isLiveLocation) add(cachedLabel)
+            }
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = reservedParts.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Dash.muted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+                )
+                Text(
+                    text = parts.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Dash.muted,
+                    textAlign = TextAlign.Center,
+                )
+            }
         } else if (state.hasLocationPermission) {
             Text(
                 text = stringResource(R.string.qibla_location_waiting),
