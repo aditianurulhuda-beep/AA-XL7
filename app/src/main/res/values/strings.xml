@@ -278,7 +278,7 @@
     <string name="trip_stats_title">Driving time</string>
     <string name="trip_stats_text">You have been driving for 2 hours. Consider a break.</string>
     <string name="diag_title">Check your connection</string>
-    <string name="diag_run">Check</string>
+    <string name="diag_run">Diagnose connection</string>
     <string name="diag_aa_package">Android Auto installed</string>
     <string name="diag_aa_server">Android Auto server running</string>
     <string name="diag_network">Network ready</string>

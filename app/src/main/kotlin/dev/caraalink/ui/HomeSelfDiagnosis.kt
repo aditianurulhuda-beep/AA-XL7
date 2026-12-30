@@ -4,23 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import dev.aditixl7.R
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.aa.ProbeFailure
@@ -45,6 +34,8 @@ internal data class HomeSelfDiagnosisArgs(
     val wifiEnabled: Boolean,
     val connection: ConnectionSnapshot,
     val onRetry: () -> Unit,
+    val showDiagnosis: Boolean,
+    val onShowDiagnosisChange: (Boolean) -> Unit,
 )
 
 /**
@@ -54,14 +45,13 @@ internal data class HomeSelfDiagnosisArgs(
 @Composable
 internal fun HomeSelfDiagnosis(args: HomeSelfDiagnosisArgs) {
     val context = args.context
-    var showDiagnosis by remember { mutableStateOf(false) }
     var connectStartedAtMs by remember { mutableLongStateOf(0L) }
 
     TrackConnectStart(
         displayState = args.displayState,
         currentStart = connectStartedAtMs,
         setStart = { connectStartedAtMs = it },
-        onNotFound = { showDiagnosis = true },
+        onNotFound = { args.onShowDiagnosisChange(true) },
     )
 
     val aaProbe = AaSessionProbe.active
@@ -73,7 +63,7 @@ internal fun HomeSelfDiagnosis(args: HomeSelfDiagnosisArgs) {
         aaSessionActive = aaSessionActive,
         aaHasReceivedVideo = aaHasReceivedVideo,
         connectStartedAtMs = connectStartedAtMs,
-        onStalled = { showDiagnosis = true },
+        onStalled = { args.onShowDiagnosisChange(true) },
     )
 
     val inputs = DiagnosisInputs(
@@ -95,23 +85,15 @@ internal fun HomeSelfDiagnosis(args: HomeSelfDiagnosisArgs) {
         lastError = args.connection.lastError,
     )
 
-    Box(Modifier.fillMaxSize()) {
-        TextButton(
-            onClick = { showDiagnosis = true },
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-        ) {
-            Text(stringResource(R.string.diag_run))
-        }
-        if (showDiagnosis) {
-            SelfDiagnosisDialog(
-                inputs = inputs,
-                onDismiss = { showDiagnosis = false },
-                onAction = { action ->
-                    showDiagnosis = false
-                    handleDiagnosisAction(action, context, args.onRetry)
-                },
-            )
-        }
+    if (args.showDiagnosis) {
+        SelfDiagnosisDialog(
+            inputs = inputs,
+            onDismiss = { args.onShowDiagnosisChange(false) },
+            onAction = { action ->
+                args.onShowDiagnosisChange(false)
+                handleDiagnosisAction(action, context, args.onRetry)
+            },
+        )
     }
 }
 

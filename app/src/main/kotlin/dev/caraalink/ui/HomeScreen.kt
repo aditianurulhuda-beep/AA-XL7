@@ -52,6 +52,7 @@ fun HomeScreen(
     val state = homeState(serverRunning, carConnected, connection.wireless)
     val mockMode = DebugSettings.mockMode(context)
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
+    var showDiagnosis by remember { mutableStateOf(false) }
     val homeConnectivity = rememberHomeConnectivity(context, connection)
     val detectedMode = homeConnectivity.detectedMode
     val hotspotEnabled = homeConnectivity.hotspotEnabled
@@ -165,6 +166,7 @@ fun HomeScreen(
         onOpenSettings = onOpenSettings,
         primaryModeActions = primaryModeActions,
         onMirrorEnabledChange = onMirrorEnabledChange,
+        onOpenSelfDiagnosis = { showDiagnosis = true },
     )
     Box(Modifier.fillMaxSize()) {
         HomeScreenContent(layout, isLandscape)
@@ -179,6 +181,8 @@ fun HomeScreen(
                 wifiEnabled = wifiEnabled,
                 connection = connection,
                 onRetry = currentStartConnect,
+                showDiagnosis = showDiagnosis,
+                onShowDiagnosisChange = { showDiagnosis = it },
             ),
         )
     }

@@ -270,7 +270,7 @@
     <string name="trip_stats_title">Waktu mengemudi</string>
     <string name="trip_stats_text">Anda telah mengemudi selama 2 jam. Pertimbangkan istirahat.</string>
     <string name="diag_title">Periksa koneksi Anda</string>
-    <string name="diag_run">Periksa</string>
+    <string name="diag_run">Diagnosis koneksi</string>
     <string name="diag_aa_package">Android Auto terpasang</string>
     <string name="diag_aa_server">Server Android Auto berjalan</string>
     <string name="diag_network">Jaringan siap</string>
