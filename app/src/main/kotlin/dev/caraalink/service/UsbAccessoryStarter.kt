@@ -132,6 +132,23 @@ internal class UsbAccessoryStarter(
         }
     }
 
+    /**
+     * Level 2 full rebuild for cable: start a fresh cable CarSession with the
+     * same accessory. beginSession() replaces the service's current session and
+     * ignores the old one's end callback, so the replacement does not stop the
+     * service under itself.
+     */
+    fun restartForRecovery(reason: String) {
+        val accessory = pendingAccessory ?: return
+        if (host.isStopping) return
+        Log.i(TAG, "full recovery rebuild ($reason): restarting cable session")
+        usbMetrics.recordRetryAttempt()
+        host.closeWireless(disconnect = true)
+        reconnectScheduler.reset()
+        host.isStopping = false
+        beginSession(accessory)
+    }
+
     private fun beginSniffing(accessory: UsbAccessory) {
         Log.i(TAG, "beginSniffing: ${accessory.manufacturer}/${accessory.model}")
         stopDiagnostics()

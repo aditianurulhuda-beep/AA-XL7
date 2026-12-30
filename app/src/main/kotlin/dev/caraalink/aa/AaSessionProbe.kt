@@ -44,6 +44,7 @@ import dev.caraalink.diagnostics.closeQuietly
 class AaSessionProbe(
     private val context: Context,
     private val config: Config = Config(),
+    private val recoveryPolicy: AaRecoveryPolicy = AaRecoveryPolicy(),
 ) {
 
     data class Config(
@@ -59,13 +60,9 @@ class AaSessionProbe(
         // exact point, which looked like a protocol rejection but wasn't one.
         val maxMessages: Int = 2_000,
         /** Overrides the version we advertise; null uses AaFraming.PROTOCOL_MAJOR/MINOR. */
+        /** Overrides the version we advertise; null uses AaFraming.PROTOCOL_MAJOR/MINOR. */
         val versionMajor: Int? = null,
         val versionMinor: Int? = null,
-        // The server can refuse connections for ~20s after Start, so retry well past that.
-        val maxAttempts: Int = 8,
-        val retryDelayMs: Long = 2_000,
-        /** Give up after this much elapsed time with no successful handshake. */
-        val giveUpAfterMs: Long = 25_000,
         /** True only for the on-phone Car Preview session -- see AaServiceDiscovery.configFromSettings(). */
         val preview: Boolean = false,
     )
@@ -88,24 +85,6 @@ class AaSessionProbe(
             AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO -> MAX_UNACKED_VIDEO
             AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE -> 1
             else -> MAX_UNACKED_DEFAULT
-        }
-
-        /** True when no handshake has succeeded within [limitMs]; pure so it can be unit tested. */
-        internal fun handshakeTimedOut(elapsedMs: Long, limitMs: Long): Boolean = elapsedMs >= limitMs
-
-        /** What the retry loop should do after a failed attempt. Pure so it can be unit tested. */
-        internal enum class RetryAction { RESET_AND_CONTINUE, GIVE_UP, SLEEP, STOP }
-
-        internal fun retryActionAfterAttempt(
-            running: Boolean,
-            everEstablished: Boolean,
-            elapsedMs: Long,
-            giveUpAfterMs: Long,
-        ): RetryAction = when {
-            !running -> RetryAction.STOP
-            everEstablished -> RetryAction.RESET_AND_CONTINUE
-            handshakeTimedOut(elapsedMs, giveUpAfterMs) -> RetryAction.GIVE_UP
-            else -> RetryAction.SLEEP
         }
 
         @Volatile
@@ -147,6 +126,15 @@ class AaSessionProbe(
     /** Called when the initial retries ran out without a session (not after stop()). */
     @Volatile
     var onGaveUp: (() -> Unit)? = null
+
+    /**
+     * Called on the probe worker when [recoveryPolicy] asks for a supervisor
+     * action (AA rebuild, full car-link rebuild, or notify user). The probe
+     * stops its loop as soon as this is invoked; the controller applies the
+     * action on the main thread.
+     */
+    @Volatile
+    var onRecoveryAction: ((RecoveryAction) -> Unit)? = null
 
     /**
      * Called on the probe thread when [isConnectionActive] flips, before any
@@ -460,11 +448,11 @@ class AaSessionProbe(
 
     /**
      * Set once a real session establishes (service discovery accepted). After
-     * that point `run()` keeps reconnecting indefinitely rather than giving
-     * up after [Config.maxAttempts] -- a dropped link (car power cycle, phone
-     * screen lock, etc.) should auto-recover, not need a manual retrigger.
-     * Bounded retries still apply before the *first* successful session, so a
-     * genuinely absent/dead head-unit-server doesn't get hammered forever.
+     * that point the recovery policy owns retries/backoff; a dropped link
+     * (car power cycle, phone screen lock, etc.) auto-recovers instead of
+     * needing a manual retrigger. Before the first success the policy's grace
+     * (45s cable / 90s wireless) decides when to rebuild, instead of a fixed
+     * 25s give-up that could declare a slowly starting server dead.
      */
     @Volatile
     private var everEstablished = false
@@ -487,51 +475,50 @@ class AaSessionProbe(
 
     /**
      * The retry loop extracted from [run] so detekt's nested-block / return-count
-     * limits stay satisfied. Returns when `running` is false, attempts are
-     * exhausted, or no successful handshake has happened within [config.giveUpAfterMs].
-     *
-     * [onGaveUp] is invoked exactly once, here, when the loop exits while still
-     * running -- never from inside the loop body -- so the caller (onAaNotResponding)
-     * is not notified twice for a single give-up.
+     * limits stay satisfied. Every decision comes from [recoveryPolicy], which
+     * owns the wedge/no-recovery budgets, the backoff and the rebuild/cooldown
+     * state. [onRecoveryAction] is invoked for terminal actions; the loop then
+     * exits. [onGaveUp] is only a fallback for an unexpected exit while still
+     * running -- never for a policy action, which the controller handles.
      */
+    @Suppress("LoopWithTooManyJumpStatements")
     private fun retryLoop() {
         var attempt = 0
-        val startedAt = System.currentTimeMillis()
-        var shouldStop = false
-        while (running.get() && (everEstablished || attempt < config.maxAttempts)) {
-            if (shouldStop) break
+        var escalated = false
+        while (running.get()) {
             attempt++
             logger.log(
-                if (everEstablished) "--- reconnecting (auto-reconnect, session was live before)"
-                else "--- attempt $attempt/${config.maxAttempts}",
+                if (recoveryPolicy.hasEstablished()) "--- reconnecting (auto-reconnect, session was live before)"
+                else "--- attempt $attempt",
             )
-            attemptOnce()
-            when (AaSessionProbe.retryActionAfterAttempt(
-                running = running.get(),
-                everEstablished = everEstablished,
-                elapsedMs = System.currentTimeMillis() - startedAt,
-                giveUpAfterMs = config.giveUpAfterMs,
-            )) {
-                Companion.RetryAction.RESET_AND_CONTINUE -> attempt = 0
-                Companion.RetryAction.GIVE_UP -> {
-                    logger.log(
-                        "no handshake after ${config.giveUpAfterMs}ms -- giving up " +
-                            "(attempt $attempt/${config.maxAttempts})",
-                    )
-                    shouldStop = true
+            val outcome = attemptOnce(attempt)
+            if (!running.get()) break
+            val action = recoveryPolicy.record(System.currentTimeMillis(), outcome)
+            logger.log(
+                "--- recovery: ${action.describe()} (attempt ${outcome.attempt}, stage=${outcome.stage}, " +
+                    "failure=${outcome.failure}, ${outcome.elapsedMs}ms, postEstablish=${outcome.postEstablish})",
+            )
+            when (action) {
+                RecoveryAction.Continue -> Unit
+                is RecoveryAction.Retry -> {
+                    if (!sleepBetweenAttempts(action.delayMs)) break
                 }
-                Companion.RetryAction.SLEEP -> shouldStop = !sleepBetweenAttempts()
-                Companion.RetryAction.STOP -> shouldStop = true
+                else -> {
+                    escalated = true
+                    logger.log("--- recovery action: ${action.describe()}")
+                    onRecoveryAction?.invoke(action)
+                    break
+                }
             }
         }
-        logger.log("gave up after $attempt attempt(s)")
-        if (running.get()) runCatching { onGaveUp?.invoke() }
+        logger.log("probe loop ended after $attempt attempt(s)")
+        if (running.get() && !escalated) runCatching { onGaveUp?.invoke() }
     }
 
-    /** Sleeps [config.retryDelayMs] between attempts; false if interrupted by stop(). */
-    private fun sleepBetweenAttempts(): Boolean =
+    /** Sleeps [delayMs] between attempts; false if interrupted by stop(). */
+    private fun sleepBetweenAttempts(delayMs: Long): Boolean =
         try {
-            Thread.sleep(config.retryDelayMs)
+            if (delayMs > 0L) Thread.sleep(delayMs)
             true
         } catch (e: InterruptedException) {
             logger.log("sleep interrupted (stop() requested) -- ending retry loop")
@@ -544,10 +531,20 @@ class AaSessionProbe(
     private fun handleControlMessage(channel: AaTlsChannel, message: AaTlsChannel.Message) =
         controlHandler.handle(channel, message)
 
-    /** @return true if a full session ran (handshake + observation) rather than failing. */
-    private fun attemptOnce(): Boolean {
+    /** Reports one attempt as [AttemptOutcome] so the recovery policy sees the
+     * stage/failure, not just "failed". Success requires TLS plus the control
+     * channel completing service discovery; TLS alone with the head unit
+     * dropping the socket after AUTH is an incomplete attempt, not a session.
+     */
+    @Suppress("TooGenericExceptionCaught", "ReturnCount")
+    private fun attemptOnce(attempt: Int): AttemptOutcome {
+        val startedAt = System.currentTimeMillis()
+        val wasEstablished = recoveryPolicy.hasEstablished()
+        var stage = ProbeStage.CONNECT
+        var failure = ProbeFailure.NONE
         return try {
             val identity = AaIdentity.load(context)
+            stage = ProbeStage.CONNECT
             val s = try {
                 connectSocket()
             } catch (e: SocketTimeoutException) {
@@ -560,43 +557,81 @@ class AaSessionProbe(
             logger.log("tcp connected ${s.localSocketAddress} -> ${s.remoteSocketAddress}")
 
             // --- rung 1: version exchange ---
-            if (exchangeVersion(input, output)) {
-                // --- rung 2: TLS inside encapsulated-SSL control messages ---
-                val engine = createEngine(identity, config)
-                logger.log("TLS engine: client mode, ${engine.session.protocol} max=${engine.session.packetBufferSize}")
-                AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
-                if (running.get()) {
-                    val session = engine.session
-                    logger.log("TLS ESTABLISHED ${session.protocol} ${session.cipherSuite}")
-                    Log.i(TAG, "TLS established ${session.protocol} ${session.cipherSuite}")
-                    logPeer(engine)
-
-                    // --- rung 3: control channel is live, wait for the phone ---
-                    val channel = AaTlsChannel(engine, input, output, logger)
-                    activeChannel = channel
-                    nightModeSender.reset()
-
-                    val authResponse = statusOk() // AuthResponse.status = MessageStatus::STATUS_SUCCESS
-                    logger.log("TX AUTH_COMPLETE status=0")
-                    channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
-                    // grace period before the watchdog can call this stale
-                    lastVideoFrameAt = System.currentTimeMillis()
-                    lastMessageAt = lastVideoFrameAt
-                    videoThisConnection = false
-                    setConnectionActive(true)
-
-                    sessionObserver.observe(channel)
-                    true
-                } else {
-                    true
-                }
-            } else {
-                false
+            stage = ProbeStage.VERSION
+            if (!exchangeVersion(input, output)) {
+                return AttemptOutcome(
+                    attempt = attempt,
+                    success = false,
+                    postEstablish = wasEstablished,
+                    failure = ProbeFailure.WEDGE_PROTOCOL,
+                    stage = stage,
+                    elapsedMs = System.currentTimeMillis() - startedAt,
+                )
             }
-        } catch (ignored: Exception) {
-            logger.log("failed: ${ignored.javaClass.simpleName}: ${ignored.message}")
-            Log.w(TAG, "session failed", ignored)
-            false
+
+            // --- rung 2: TLS inside encapsulated-SSL control messages ---
+            stage = ProbeStage.TLS
+            val engine = createEngine(identity, config)
+            logger.log("TLS engine: client mode, ${engine.session.protocol} max=${engine.session.packetBufferSize}")
+            AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
+            if (!running.get()) {
+                return AttemptOutcome(
+                    attempt = attempt,
+                    success = false,
+                    postEstablish = wasEstablished,
+                    failure = ProbeFailure.NONE,
+                    stage = stage,
+                    elapsedMs = System.currentTimeMillis() - startedAt,
+                )
+            }
+            val session = engine.session
+            logger.log("TLS ESTABLISHED ${session.protocol} ${session.cipherSuite}")
+            Log.i(TAG, "TLS established ${session.protocol} ${session.cipherSuite}")
+            logPeer(engine)
+
+            // --- rung 3: control channel is live, wait for the phone ---
+            stage = ProbeStage.OBSERVE
+            val channel = AaTlsChannel(engine, input, output, logger)
+            activeChannel = channel
+            nightModeSender.reset()
+
+            val authResponse = statusOk() // AuthResponse.status = MessageStatus::STATUS_SUCCESS
+            logger.log("TX AUTH_COMPLETE status=0")
+            channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
+            // grace period before the watchdog can call this stale
+            lastVideoFrameAt = System.currentTimeMillis()
+            lastMessageAt = lastVideoFrameAt
+            videoThisConnection = false
+            setConnectionActive(true)
+
+            sessionObserver.observe(channel)
+            val success = everEstablished
+            if (!success) {
+                // TLS + AUTH are up but the head unit never completed service
+                // discovery (or the loop exited on maxMessages): incomplete,
+                // not a healthy session.
+                failure = ProbeFailure.TRANSIENT_INCOMPLETE
+            }
+            AttemptOutcome(
+                attempt = attempt,
+                success = success,
+                postEstablish = wasEstablished,
+                failure = if (success) ProbeFailure.NONE else failure,
+                stage = stage,
+                elapsedMs = System.currentTimeMillis() - startedAt,
+            )
+        } catch (e: Exception) {
+            failure = classifyProbeFailure(e, stage)
+            logger.log("attempt $attempt failed at $stage: $failure (${e.javaClass.simpleName}: ${e.message})")
+            Log.w(TAG, "session failed", e)
+            AttemptOutcome(
+                attempt = attempt,
+                success = false,
+                postEstablish = wasEstablished,
+                failure = failure,
+                stage = stage,
+                elapsedMs = System.currentTimeMillis() - startedAt,
+            )
         } finally {
             setConnectionActive(false)
             activeChannel = null

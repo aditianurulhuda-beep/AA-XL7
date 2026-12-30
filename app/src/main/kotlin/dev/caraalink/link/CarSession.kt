@@ -34,6 +34,8 @@ class CarSession(
     private val keepAndroidAuto: Boolean = false,
     /** AA session up/down, forwarded to the service's foreground-type policy. */
     private val onAaSessionActiveChanged: (Boolean) -> Unit = {},
+    /** Full car-link rebuild requested by the AA recovery supervisor (level 2). */
+    private val onFullRebuildRequested: (String) -> Unit = {},
     private val onEnded: (String, TransportEnd) -> Unit,
 ) : MirrorHost {
 
@@ -96,7 +98,10 @@ class CarSession(
             main,
             isReleased = { released },
             frameStats = { framePump.stats() },
-        ).also { it.onAaSessionActiveChanged = onAaSessionActiveChanged }
+        ).also {
+            it.onFullRebuildRequested = onFullRebuildRequested
+            it.onAaSessionActiveChanged = onAaSessionActiveChanged
+        }
     }
 
 
@@ -234,6 +239,7 @@ class CarSession(
     }
 
     fun stop() {
+        aaController.markUserStop()
         transport?.stop("stopped by user", TransportEnd.USER_STOP) ?: release()
     }
 
