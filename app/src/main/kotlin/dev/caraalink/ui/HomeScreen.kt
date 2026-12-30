@@ -148,7 +148,6 @@ fun HomeScreen(
             onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
         ),
     )
-
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val layout = HomeLayoutParams(
@@ -170,17 +169,10 @@ fun HomeScreen(
         HomeScreenContent(layout, isLandscape)
         HomeSelfDiagnosis(
             HomeSelfDiagnosisArgs(
-                context = context,
-                displayState = displayState,
-                serverRunning = serverRunning,
-                usbMode = usbMode,
-                detectedMode = detectedMode,
-                bluetoothEnabled = bluetoothEnabled,
-                wifiEnabled = wifiEnabled,
-                connection = connection,
-                onRetry = currentStartConnect,
-                showDiagnosis = showDiagnosis,
-                onShowDiagnosisChange = { showDiagnosis = it },
+                context = context, displayState = displayState, serverRunning = serverRunning,
+                usbMode = usbMode, detectedMode = detectedMode, bluetoothEnabled = bluetoothEnabled,
+                wifiEnabled = wifiEnabled, connection = connection, onRetry = currentStartConnect,
+                showDiagnosis = showDiagnosis, onShowDiagnosisChange = { showDiagnosis = it },
             ),
         )
     }
