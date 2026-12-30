@@ -50,19 +50,24 @@ internal class AaChannelHandler(deps: Deps) {
     )
     private var micCapture: AaMicCapture? = null
     private var audioPlayer: AaAudioPlayer? = null
+    @Volatile
+    private var audioMuted: Boolean = false
 
     /** Stops the microphone capture and audio player started for the current connection. */
     fun stop() {
         micCapture?.stop()
         micCapture = null
-        audioPlayer?.stop()
-        audioPlayer = null
+        stopAudio()
+        audioMuted = false
     }
 
     /** Stops only the audio player, leaving the AA session (and mic capture) intact. */
     fun stopAudio() {
-        audioPlayer?.stop()
-        audioPlayer = null
+        audioMuted = true
+        audioExecutor.execute {
+            audioPlayer?.stop()
+            audioPlayer = null
+        }
     }
 
     fun handleMessage(channel: AaTlsChannel, message: AaTlsChannel.Message) {
@@ -270,14 +275,19 @@ internal class AaChannelHandler(deps: Deps) {
                 // while music was already playing) was silently killing
                 // whatever was already playing and never resuming it,
                 // since music doesn't resend its own config afterward.
-                val player = audioPlayer
-                    ?: AaAudioPlayer(
+                val player = if (audioMuted) {
+                    null
+                } else {
+                    audioPlayer ?: AaAudioPlayer(
                         context,
                         sampleRate = 48_000,
                         channelCount = 2,
                         preview = preview,
                     ).also { audioPlayer = it }
-                audioExecutor.execute { player.setCodecConfig(chBody) }
+                }
+                if (player != null) {
+                    audioExecutor.execute { player.setCodecConfig(chBody) }
+                }
             }
         } else if (chBody.size > TIMESTAMP_BYTES) {
             val pcm = chBody.copyOfRange(TIMESTAMP_BYTES, chBody.size)
