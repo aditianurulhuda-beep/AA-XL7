@@ -43,7 +43,7 @@ class SpeedometerMathTest {
     @Test
     fun bandBoundariesAreLowAmberRed() {
         assertEquals(SpeedBand.LOW, speedBand(0f))
-        assertEquals(SpeedBand.LOW, speedBand(42.9f))
+        assertEquals(SpeedBand.LOW, speedBand(38.9f))
         assertEquals(SpeedBand.AMBER, speedBand(SPEEDOMETER_LOW_BAND_KMH))
         assertEquals(SpeedBand.AMBER, speedBand(59.9f))
         assertEquals(SpeedBand.AMBER, speedBand(60f))

@@ -93,7 +93,7 @@ internal object SavannaIvory : DashColors {
     // Near-white on the dark disc, matching the night palette's readout so the
     // speedometer looks the same in both themes.
     override val ringReadout = Color(0xFFE8EAED)
-    override val cruiseAccent = Color(0xFF80DEEA)
+    override val cruiseAccent = Color(0xFFFFFFFF)
 }
 
 /** "Google Maps Night" palette: deep blue-grey backgrounds, teal accents, warm highlights. */
@@ -127,7 +127,7 @@ internal object GoogleMapsNight : DashColors {
     override val ringDisc1 = Color(0xFF2C3038)
     override val ringDisc2 = Color(0xFF121518)
     override val ringReadout = Color(0xFFE8EAED)
-    override val cruiseAccent = Color(0xFF80DEEA)
+    override val cruiseAccent = Color(0xFFFFFFFF)
 }
 
 /** The palette [AaBridgeTheme] installs for the current theme mode. */

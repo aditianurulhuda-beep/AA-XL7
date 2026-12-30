@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -199,6 +200,7 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
 @Composable
 private fun SpeedometerDotsLabel(speedKmh: Float, size: Dp = 200.dp) {
     val readoutColor = Dash.ringReadout
+    val cruiseAccent = Dash.cruiseAccent
     val scale = size.value / SCALE_REFERENCE_DP
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -207,8 +209,8 @@ private fun SpeedometerDotsLabel(speedKmh: Float, size: Dp = 200.dp) {
             Icon(
                 painter = painterResource(R.drawable.ic_cruise_control),
                 contentDescription = null,
-                tint = Dash.cruiseAccent,
-                modifier = Modifier.size((SPEEDOMETER_CRUISE_ICON_SIZE_DP * scale).dp),
+                tint = cruiseAccent,
+                modifier = Modifier.size((SPEEDOMETER_CRUISE_ICON_SIZE_DP * scale).dp).cruiseGlow(cruiseAccent),
             )
         } else {
             // Placeholder keeps the readout position stable.
@@ -241,8 +243,8 @@ private const val MIN_SWEEP_ANGLE = 0.5f
 private const val LIT_ALPHA = 1f
 private const val DIM_ALPHA = 0.15f
 private const val MAJOR_TICK_STEP_KMH = 10f
-private const val DOT_COUNT = 36
-private const val TICK_STEP_KMH = 5f
+private const val TICK_STEP_KMH = 2f
+private const val DOT_COUNT = 90 // = SPEEDOMETER_MAX_KMH / TICK_STEP_KMH
 private const val SPEEDOMETER_INSET = 20f
 private const val TRACK_WIDTH = 12f
 private const val ARC_STROKE_WIDTH = 20f
