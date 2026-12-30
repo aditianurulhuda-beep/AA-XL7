@@ -1,7 +1,7 @@
 # XL7 Assistant — Optimization Status
 
-*Last updated: 2026-12-29. Replaces `docs/OPTIMIZATION_ANALYSIS.md`. Snapshot:
-`main` @ `f14394b` (PR #263 merged), CI green, latest release/changelog 2.4.5.*
+*Last updated: 2026-12-30. Replaces `docs/OPTIMIZATION_ANALYSIS.md`. Snapshot:
+`main` @ `7538d0b` (PR #268 merged), CI green, latest release/changelog 2.4.6.*
 
 > This file is a status and decision log, not a backlog. "Rejected" items were
 > deliberately declined by the owner on 2026-12-16 unless noted otherwise. Do
@@ -14,15 +14,14 @@
   cache are enabled. CI runs parallel jobs (Assemble Debug, Unit Tests, Lint,
   Detekt, Offline Resolution) behind a `build` gate, and caches the Robolectric
   `android-all` artifact.
-- **Tests:** 115 test classes total — 79 pure-JVM classes in `app/src/test`
-  (404 `@Test` methods) plus 36 Robolectric/Compose UI classes in
-  `app/src/testDebug` (154 `@Test` methods); there is no `androidTest`
-  source set. Hardware-only paths remain manual: AA
-  audio/video, head-unit rendering, Wi-Fi P2P/mDNS, USB accessory transport,
-  and ADB/USB diagnostics.
-- **Release:** latest is 2.4.5 (2026-12-29). PR #263
-  (`refactor(qd): fix reviewer nits in QdJsonHandler`) was merged on
-  2026-12-28 and is included in changelog 2.4.5.
+- **Tests:** 120 test files total — 83 pure-JVM files in `app/src/test`
+  plus 37 Robolectric/Compose UI files in `app/src/testDebug` (580 `@Test`
+  methods total); there is no `androidTest` source set. Hardware-only paths
+  remain manual: AA audio/video, head-unit rendering, Wi-Fi P2P/mDNS, USB
+  accessory transport, and ADB/USB diagnostics.
+- **Release:** latest is 2.4.6 (2026-12-30). PR #268
+  (`Adjust speedometer cruise control threshold and icon visibility`) was merged on
+  2026-12-30 and is included in changelog 2.4.6.
 
 ## Implemented
 
@@ -35,6 +34,9 @@
 | State | Done | `ConnectionStateHolder` migrated to `MutableStateFlow` (#41). |
 | Foreground service | Done | Microphone type is declared only while an AA session is up; location only for wireless scanning (SDK ≤ S_V2 + runtime permission). Standby, wireless search, and USB diagnostics do not request the microphone. |
 | Home polling | Done | Server poll backs off 2 → 10 s after 30 s; connectivity is event-driven via `NetworkCallback` plus AP/Bluetooth broadcasts. |
+| AA session recovery | Done | Automatic recovery supervisor for wedged 5277 sessions detects stalled handshakes and restarts the session without manual intervention (#266). |
+| Setup / battery | Done | Optional battery-optimization step in the setup flow, with status refreshed on resume (#267). |
+| Release tooling | Done | Seamless changelog handling in `release.sh`: auto-create entries and validate agent-written JSON (#264, #265). |
 | Diagnostics | Done | `DiagnosticLogger` keeps the last 500 lines in a ring buffer. This is consumed by `DeveloperToolsScreen` in debug builds; the old "no UI consumer yet" note is stale. |
 | QDLink | Quarantined | QDLink cable is out of focus. #254 extracted `buildBinHeader` from `binFrame`; continue only for a concrete QDLink bug. |
 
