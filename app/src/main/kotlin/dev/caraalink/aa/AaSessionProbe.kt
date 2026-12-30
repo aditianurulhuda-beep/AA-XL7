@@ -389,6 +389,11 @@ class AaSessionProbe(
         audioExecutor.shutdownNow()
     }
 
+    /** Stops only the audio player of the running session, if any, without tearing down the session. */
+    fun stopAudio() {
+        channelHandler.stopAudio()
+    }
+
     fun stop() {
         val ch = activeChannel
         draining = ch != null

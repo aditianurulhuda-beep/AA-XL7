@@ -59,6 +59,12 @@ internal class AaChannelHandler(deps: Deps) {
         audioPlayer = null
     }
 
+    /** Stops only the audio player, leaving the AA session (and mic capture) intact. */
+    fun stopAudio() {
+        audioPlayer?.stop()
+        audioPlayer = null
+    }
+
     fun handleMessage(channel: AaTlsChannel, message: AaTlsChannel.Message) {
         val channelId = message.channelId
         val chId = AaFraming.controlMessageId(message.payload)
