@@ -144,7 +144,7 @@ fun HomeConnectedScreen(
     StartSensors(gyroSensor, compassSensor)
 
     val carName = CarDisplayNames.resolve(AppearanceSettings.carDisplayName(context), connection.carName)
-    val circleSize: Dp = if (isLandscape) LANDSCAPE_CIRCLE_SIZE else PORTRAIT_CIRCLE_SIZE
+    val circleSize: Dp = speedometerCircleSize(isLandscape)
 
     val tiltLr by gyroSensor.tiltLr.collectAsStateWithLifecycle(0f)
     val tiltFb by gyroSensor.tiltFb.collectAsStateWithLifecycle(0f)
@@ -301,6 +301,4 @@ private fun ConnectedSpeedometerColumn(
     }
 }
 
-private val PORTRAIT_CIRCLE_SIZE = 200.dp
-private val LANDSCAPE_CIRCLE_SIZE = 260.dp
 private val INDICATOR_GAP = 24.dp

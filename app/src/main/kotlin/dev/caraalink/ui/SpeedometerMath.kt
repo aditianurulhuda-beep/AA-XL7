@@ -5,7 +5,7 @@ package dev.caraalink.ui
  *
  * Kept free of Android/Compose types so the mapping from a speed reading to
  * what the ring draws can be unit-tested on the JVM; [SpeedProvider] and
- * `SpeedometerRing` only feed values in and paint the results.
+ * `SpeedometerRingDots` only feed values in and paint the results.
  */
 
 /**
