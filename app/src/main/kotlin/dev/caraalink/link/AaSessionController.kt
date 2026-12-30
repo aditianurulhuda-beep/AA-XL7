@@ -10,6 +10,8 @@ import dev.caraalink.aa.AaReconnectBus
 import dev.caraalink.aa.AaRecoveryPolicy
 import dev.caraalink.aa.AaServiceDiscovery
 import dev.caraalink.aa.AaSessionProbe
+import dev.caraalink.aa.ProbeFailure
+import dev.caraalink.aa.ProbeStage
 import dev.caraalink.aa.AaVideoDecoder
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.aa.RecoveryAction
@@ -55,6 +57,27 @@ class AaSessionController(
     // `active` is null between an old probe stopping and the new one starting on the thread
     // below, so two calls could race through; this flag closes that gap.
     @Volatile private var openingAa = false
+
+    /** Last probe opened for this car session; kept so self-diagnosis can read its state. */
+    @Volatile
+    var currentProbe: AaSessionProbe? = null
+        private set
+
+    /** Stage of the last AA probe attempt (CONNECT/VERSION/TLS/OBSERVE). */
+    val lastAaStage: ProbeStage
+        get() = currentProbe?.lastAttemptStage ?: ProbeStage.CONNECT
+
+    /** Failure of the last AA probe attempt. */
+    val lastAaFailure: ProbeFailure
+        get() = currentProbe?.lastAttemptFailure ?: ProbeFailure.NONE
+
+    /** True while an AA session is up. */
+    val aaSessionActive: Boolean
+        get() = currentProbe?.isConnectionActive ?: false
+
+    /** True once video has arrived from Android Auto. */
+    val aaHasReceivedVideo: Boolean
+        get() = currentProbe?.hasReceivedVideo ?: false
 
     @Volatile private var pollThread: Thread? = null
 
@@ -236,6 +259,7 @@ class AaSessionController(
                 }
                 logger.log("openAndroidAuto: starting AA session probe")
                 val probe = AaSessionProbe(context, recoveryPolicy = recoveryPolicy)
+                currentProbe = probe
                 probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
                 probe.onGaveUp = { main.post { onAaNotResponding() } }
                 probe.onRecoveryAction = { action -> handleRecoveryAction(action) }

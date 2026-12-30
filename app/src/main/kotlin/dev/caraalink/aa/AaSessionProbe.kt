@@ -171,6 +171,16 @@ class AaSessionProbe(
     var lastMessageAt: Long = 0L
         private set
 
+    /** Last probe stage reached, for self-diagnosis. */
+    @Volatile
+    var lastAttemptStage: ProbeStage = ProbeStage.CONNECT
+        private set
+
+    /** Last probe failure, for self-diagnosis. */
+    @Volatile
+    var lastAttemptFailure: ProbeFailure = ProbeFailure.NONE
+        private set
+
     /** True only while a session is up, not during reconnect waits. */
     @Volatile
     var isConnectionActive: Boolean = false
@@ -648,6 +658,8 @@ class AaSessionProbe(
                 elapsedMs = System.currentTimeMillis() - startedAt,
             )
         } finally {
+            lastAttemptStage = stage
+            lastAttemptFailure = failure
             setConnectionActive(false)
             activeChannel = null
             videoSinkState.cachedCodecConfig = null

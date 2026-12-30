@@ -3,6 +3,10 @@ package dev.caraalink.ui
 import android.content.Context
 import android.content.res.Configuration
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -10,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -146,6 +151,7 @@ fun HomeScreen(
     )
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     val layout = HomeLayoutParams(
         modeTilesUi = modeTilesUi,
         displayState = displayState,
@@ -160,7 +166,22 @@ fun HomeScreen(
         primaryModeActions = primaryModeActions,
         onMirrorEnabledChange = onMirrorEnabledChange,
     )
-    HomeScreenContent(layout, isLandscape)
+    Box(Modifier.fillMaxSize()) {
+        HomeScreenContent(layout, isLandscape)
+        HomeSelfDiagnosis(
+            HomeSelfDiagnosisArgs(
+                context = context,
+                displayState = displayState,
+                serverRunning = serverRunning,
+                usbMode = usbMode,
+                detectedMode = detectedMode,
+                bluetoothEnabled = bluetoothEnabled,
+                wifiEnabled = wifiEnabled,
+                connection = connection,
+                onRetry = currentStartConnect,
+            ),
+        )
+    }
 }
 
 /**
