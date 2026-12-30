@@ -4,8 +4,10 @@ import dev.caraalink.settings.NetworkSettings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
@@ -30,6 +32,7 @@ import android.content.res.Configuration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
 import dev.caraalink.ui.theme.Dash
@@ -73,6 +76,7 @@ private fun StateRing(
     state: HomeState,
     ready: Boolean,
     onTap: (HomeState) -> Unit,
+    ringSize: Dp,
     speedKmhFlow: StateFlow<Float>? = null,
 ) {
     val car = painterResource(R.drawable.ic_start_stop)
@@ -100,9 +104,12 @@ private fun StateRing(
     }
 
     if (state == HomeState.CONNECTED && speedKmhFlow != null) {
-        SpeedometerRing(
+        SpeedometerRingDots(
             speedKmhFlow = speedKmhFlow,
-            modifier = Modifier.testTag(UiTags.HOME_RING),
+            modifier = Modifier
+                .size(ringSize)
+                .testTag(UiTags.HOME_RING),
+            size = ringSize,
             onClick = { onTap(state) },
         )
     } else {
@@ -196,7 +203,20 @@ internal fun RingTitleBlock(
     val context = LocalContext.current
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
     val searchElapsedSec = rememberSearchElapsedSec(p.displayState)
-    StateRing(p.displayState, p.missingText == null, p.onRingTap, speedKmhFlow = p.speedKmhFlow)
+    BoxWithConstraints {
+        val preferred = speedometerCircleSize(isLandscape = !portrait)
+        // The landscape home puts the ring in a narrow side column; cap the
+        // dashboard size so the ring stays circular instead of being clamped
+        // into an ellipse by the parent.
+        val ringSize = preferred.coerceAtMost(maxWidth).coerceAtMost(maxHeight)
+        StateRing(
+            p.displayState,
+            p.missingText == null,
+            p.onRingTap,
+            ringSize = ringSize,
+            speedKmhFlow = p.speedKmhFlow,
+        )
+    }
     Spacer(Modifier.height(if (portrait) 22.dp else 8.dp))
     Text(
         p.homeTitle,

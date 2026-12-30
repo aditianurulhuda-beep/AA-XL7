@@ -45,7 +45,6 @@ fun HomeScreen(
     val speedProvider = remember(context) { SpeedProvider(context) }
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
-    val speedKmhFlow = rememberSpeedFlow(state, speedProvider)
     val mockMode = DebugSettings.mockMode(context)
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
     val homeConnectivity = rememberHomeConnectivity(context, connection)
@@ -75,6 +74,11 @@ fun HomeScreen(
     val mockSessionActive = mockMode && mockSessionState != null
     val startConnect = rememberStartConnect(context, mockMode)
     val displayState = displayHomeState(state, mockSessionState?.takeIf { mockSessionActive })
+    // In mock mode the mock session also drives the speedometer: SpeedProvider
+    // runs its simulated speed loop when mock mode is on, so the home ring can
+    // be verified without a real link or GPS fix.
+    val speedFlowState = if (mockSessionActive) displayState else state
+    val speedKmhFlow = rememberSpeedFlow(speedFlowState, speedProvider)
     val currentStartConnect by rememberUpdatedState(startConnect)
     var hotspotHint by remember { mutableStateOf(false) }
     val prereqFlow = rememberPrereqFlow(startConnect) { hotspotHint = true }
@@ -164,7 +168,9 @@ fun HomeScreen(
  * lifecycle is started, returning its speed flow so the home ring can show it.
  * When not connected the flow is `null` and the ring falls back to the status
  * ring. This keeps the idle home screen from running a high-accuracy GPS fix
- * all the time.
+ * all the time. The caller passes the effective state: in mock mode that is
+ * the mock display state, so the simulated speed loop can run without a real
+ * link or GPS fix.
  */
 @Composable
 fun rememberSpeedFlow(

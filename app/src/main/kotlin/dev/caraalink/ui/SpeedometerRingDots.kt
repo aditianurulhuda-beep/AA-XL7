@@ -61,6 +61,7 @@ fun SpeedometerRingDots(
     DashboardRing(
         modifier = modifier
             .semantics { contentDescription = ringDescription },
+        size = size,
         onClick = onClick,
     ) {
         SpeedometerDotsCanvas(displaySpeed = displaySpeed, size = size)
@@ -172,7 +173,7 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
     val radius = g.diameter / 2f - g.trackWidth / 2f - dotOffset
     for (i in 0..DOT_COUNT) {
         val tickKmh = (i * TICK_STEP_KMH).coerceAtMost(SPEEDOMETER_MAX_KMH)
-        val angle = SPEEDOMETER_START_ANGLE + (tickKmh / SPEEDOMETER_MAX_KMH) * SPEEDOMETER_SWEEP_DEGREES
+        val angle = speedArcAngleDeg(tickKmh)
         val radians = Math.toRadians(angle.toDouble())
         val cosR = Math.cos(radians).toFloat()
         val sinR = Math.sin(radians).toFloat()
@@ -245,6 +246,15 @@ private const val DIM_ALPHA = 0.15f
 private const val MAJOR_TICK_STEP_KMH = 10f
 private const val TICK_STEP_KMH = 2f
 private const val DOT_COUNT = 90 // = SPEEDOMETER_MAX_KMH / TICK_STEP_KMH
+
+/** Ring diameter used by the dashboard speedometer (and the home ring when connected). */
+internal val SPEEDOMETER_CIRCLE_PORTRAIT = 200.dp
+internal val SPEEDOMETER_CIRCLE_LANDSCAPE = 260.dp
+
+/** Ring diameter for the current orientation; keeps the home ring in sync with the dashboard. */
+internal fun speedometerCircleSize(isLandscape: Boolean): Dp =
+    if (isLandscape) SPEEDOMETER_CIRCLE_LANDSCAPE else SPEEDOMETER_CIRCLE_PORTRAIT
+
 private const val SPEEDOMETER_INSET = 20f
 private const val TRACK_WIDTH = 12f
 private const val ARC_STROKE_WIDTH = 20f
