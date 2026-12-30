@@ -143,6 +143,9 @@
     <string name="home_aa_server">AA Server</string>
     <string name="setup_skip">Skip setup</string>
     <string name="setup_perm_required_to_skip">Complete the permission step first to continue.</string>
+    <string name="setup_battery_title">Keep XL7 Assistant running in the background (optional)</string>
+    <string name="setup_battery_body">Some phones stop background apps to save battery, which can drop the car connection. Turn off battery optimization for XL7 Assistant if your phone offers it.</string>
+    <string name="setup_battery_button">Open battery settings</string>
     <string name="tile_bluetooth">Bluetooth</string>
     <string name="tile_hotspot">Hotspot</string>
     <string name="tile_wifi">Wi-Fi</string>

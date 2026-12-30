@@ -36,6 +36,10 @@
          opening the release page and making the user do it) needs this on
          API 26+, same as any app distributed outside the Play Store. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Allow the setup card to ask Android to exempt XL7 Assistant from
+         battery optimization directly, instead of sending the user to the
+         full app list. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Package visibility (API 30+): needed to launch Android Auto for the
          one-click head-unit-server start. -->
