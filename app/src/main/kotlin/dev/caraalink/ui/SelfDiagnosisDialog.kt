@@ -101,9 +101,9 @@ private fun DiagnosisConfirmButton(
 
 @Composable
 private fun statusColor(status: DiagnosisStatus): Color = when (status) {
-    DiagnosisStatus.OK -> Color.Green
-    DiagnosisStatus.WARN -> Color.Yellow
-    DiagnosisStatus.FAIL -> Color.Red
+    DiagnosisStatus.OK -> MaterialTheme.colorScheme.primary
+    DiagnosisStatus.WARN -> MaterialTheme.colorScheme.tertiary
+    DiagnosisStatus.FAIL -> MaterialTheme.colorScheme.error
 }
 
 @Composable
