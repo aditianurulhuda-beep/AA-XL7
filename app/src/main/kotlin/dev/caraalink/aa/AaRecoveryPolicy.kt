@@ -103,26 +103,45 @@ sealed interface RecoveryAction {
  *
  * All windows are inclusive of an event at `nowMs` (`now - event <= window`).
  */
-@Suppress("MagicNumber")
 data class RecoveryConfig(
-    val preEstablishGraceMs: Long = 45_000L,
-    val wedgeConnectFailures: Int = 3,
-    val wedgeWindowMs: Long = 30_000L,
-    val maxPostEstablishFailures: Int = 3,
-    val restartWindowMs: Long = 180_000L,
-    val maxPreEstablishFailures: Int = 8,
-    val minCooldownMs: Long = 30_000L,
-    val maxAaRebuilds: Int = 1,
-    val rebuildWindowMs: Long = 300_000L,
-    val maxFullRebuilds: Int = 3,
-    val fullRebuildWindowMs: Long = 1_200_000L,
-    val backoffScheduleMs: List<Long> = listOf(5_000L, 10_000L, 20_000L, 40_000L, 60_000L),
-    val backoffCapMs: Long = 60_000L,
-    val initialRetryDelayMs: Long = 2_000L,
-    val healthyResetMs: Long = 60_000L,
-    val healthyMinFps: Float = 15f,
-    val healthyMaxSilentMs: Long = 5_000L,
-)
+    val preEstablishGraceMs: Long = DEFAULT_PRE_ESTABLISH_GRACE_MS,
+    val wedgeConnectFailures: Int = DEFAULT_WEDGE_CONNECT_FAILURES,
+    val wedgeWindowMs: Long = DEFAULT_WEDGE_WINDOW_MS,
+    val maxPostEstablishFailures: Int = DEFAULT_MAX_POST_ESTABLISH_FAILURES,
+    val restartWindowMs: Long = DEFAULT_RESTART_WINDOW_MS,
+    val maxPreEstablishFailures: Int = DEFAULT_MAX_PRE_ESTABLISH_FAILURES,
+    val minCooldownMs: Long = DEFAULT_MIN_COOLDOWN_MS,
+    val maxAaRebuilds: Int = DEFAULT_MAX_AA_REBUILDS,
+    val rebuildWindowMs: Long = DEFAULT_REBUILD_WINDOW_MS,
+    val maxFullRebuilds: Int = DEFAULT_MAX_FULL_REBUILDS,
+    val fullRebuildWindowMs: Long = DEFAULT_FULL_REBUILD_WINDOW_MS,
+    val backoffScheduleMs: List<Long> = DEFAULT_BACKOFF_SCHEDULE_MS,
+    val backoffCapMs: Long = DEFAULT_BACKOFF_CAP_MS,
+    val initialRetryDelayMs: Long = DEFAULT_INITIAL_RETRY_DELAY_MS,
+    val healthyResetMs: Long = DEFAULT_HEALTHY_RESET_MS,
+    val healthyMinFps: Float = DEFAULT_HEALTHY_MIN_FPS,
+    val healthyMaxSilentMs: Long = DEFAULT_HEALTHY_MAX_SILENT_MS,
+) {
+    companion object {
+        const val DEFAULT_PRE_ESTABLISH_GRACE_MS = 45_000L
+        const val DEFAULT_WEDGE_CONNECT_FAILURES = 3
+        const val DEFAULT_WEDGE_WINDOW_MS = 30_000L
+        const val DEFAULT_MAX_POST_ESTABLISH_FAILURES = 3
+        const val DEFAULT_RESTART_WINDOW_MS = 180_000L
+        const val DEFAULT_MAX_PRE_ESTABLISH_FAILURES = 8
+        const val DEFAULT_MIN_COOLDOWN_MS = 30_000L
+        const val DEFAULT_MAX_AA_REBUILDS = 1
+        const val DEFAULT_REBUILD_WINDOW_MS = 300_000L
+        const val DEFAULT_MAX_FULL_REBUILDS = 3
+        const val DEFAULT_FULL_REBUILD_WINDOW_MS = 1_200_000L
+        val DEFAULT_BACKOFF_SCHEDULE_MS = listOf(5_000L, 10_000L, 20_000L, 40_000L, 60_000L)
+        const val DEFAULT_BACKOFF_CAP_MS = 60_000L
+        const val DEFAULT_INITIAL_RETRY_DELAY_MS = 2_000L
+        const val DEFAULT_HEALTHY_RESET_MS = 60_000L
+        const val DEFAULT_HEALTHY_MIN_FPS = 15f
+        const val DEFAULT_HEALTHY_MAX_SILENT_MS = 5_000L
+    }
+}
 
 /**
  * Pure recovery state machine for the AA probe.
