@@ -4,6 +4,7 @@ import dev.caraalink.settings.NetworkSettings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -202,13 +203,20 @@ internal fun RingTitleBlock(
     val context = LocalContext.current
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
     val searchElapsedSec = rememberSearchElapsedSec(p.displayState)
-    StateRing(
-        p.displayState,
-        p.missingText == null,
-        p.onRingTap,
-        ringSize = speedometerCircleSize(isLandscape = !portrait),
-        speedKmhFlow = p.speedKmhFlow,
-    )
+    BoxWithConstraints {
+        val preferred = speedometerCircleSize(isLandscape = !portrait)
+        // The landscape home puts the ring in a narrow side column; cap the
+        // dashboard size so the ring stays circular instead of being clamped
+        // into an ellipse by the parent.
+        val ringSize = preferred.coerceAtMost(maxWidth).coerceAtMost(maxHeight)
+        StateRing(
+            p.displayState,
+            p.missingText == null,
+            p.onRingTap,
+            ringSize = ringSize,
+            speedKmhFlow = p.speedKmhFlow,
+        )
+    }
     Spacer(Modifier.height(if (portrait) 22.dp else 8.dp))
     Text(
         p.homeTitle,

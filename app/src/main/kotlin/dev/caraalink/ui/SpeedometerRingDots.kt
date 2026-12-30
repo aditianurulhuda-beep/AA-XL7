@@ -61,6 +61,7 @@ fun SpeedometerRingDots(
     DashboardRing(
         modifier = modifier
             .semantics { contentDescription = ringDescription },
+        size = size,
         onClick = onClick,
     ) {
         SpeedometerDotsCanvas(displaySpeed = displaySpeed, size = size)
