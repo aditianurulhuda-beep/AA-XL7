@@ -1,7 +1,6 @@
 package dev.caraalink.diagnostics
 
 import dev.caraalink.aa.ProbeFailure
-import dev.caraalink.aa.ProbeStage
 import dev.caraalink.aa.RecoveryAction
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
@@ -27,11 +26,9 @@ data class DiagnosisInputs(
     val wirelessPhase: WirelessPhase,
     val aaSessionActive: Boolean,
     val aaHasReceivedVideo: Boolean,
-    val aaStage: ProbeStage,
     val aaFailure: ProbeFailure,
     val recoveryAction: RecoveryAction?,
     val secondsSinceConnect: Int,
-    val lastError: String?,
 )
 
 enum class DiagnosisStatus { OK, WARN, FAIL }

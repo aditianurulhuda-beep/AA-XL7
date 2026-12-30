@@ -14,4 +14,7 @@ object AaReconnectBus {
     @Volatile
     var onVideoSettingsChanged: (() -> Unit)? = null
 
+    @Volatile
+    var onRestartAaRequested: (() -> Unit)? = null
+
 }

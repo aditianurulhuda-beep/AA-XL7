@@ -145,6 +145,11 @@ class AaSessionController(
         recoveryPolicy.markStopped("user stop")
     }
 
+    /** Rebuilds the AA session on the current car link, e.g. on an explicit user request. */
+    fun requestAaRestart() {
+        rebuildAaSession("user requested restart")
+    }
+
     /** Applies a policy action from the probe worker on the main thread, once at a time. */
     private fun handleRecoveryAction(action: RecoveryAction) {
         if (recoveryActionInFlight) return

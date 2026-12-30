@@ -106,6 +106,7 @@ class CarSession(
         ).also {
             it.onFullRebuildRequested = onFullRebuildRequested
             it.onAaSessionActiveChanged = onAaSessionActiveChanged
+            AaReconnectBus.onRestartAaRequested = { it.requestAaRestart() }
         }
     }
 
@@ -253,6 +254,7 @@ class CarSession(
         aaController.release()
         AndroidAutoServer.cancelNeedsTap(context)
         AaReconnectBus.onVideoSettingsChanged = null
+        AaReconnectBus.onRestartAaRequested = null
         // Closing an Android Auto connection mid-handshake wedges its server ("Already connected" later).
         if (!keepAndroidAuto) AaSessionProbe.active?.stop()
         main.post { features.stop() }

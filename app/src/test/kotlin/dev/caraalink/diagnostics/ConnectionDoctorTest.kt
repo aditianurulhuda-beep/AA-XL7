@@ -1,7 +1,6 @@
 package dev.caraalink.diagnostics
 
 import dev.caraalink.aa.ProbeFailure
-import dev.caraalink.aa.ProbeStage
 import dev.caraalink.aa.RecoveryAction
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
@@ -24,11 +23,9 @@ class ConnectionDoctorTest {
         wirelessPhase = WirelessPhase.IDLE,
         aaSessionActive = true,
         aaHasReceivedVideo = true,
-        aaStage = ProbeStage.OBSERVE,
         aaFailure = ProbeFailure.NONE,
         recoveryAction = null,
         secondsSinceConnect = 30,
-        lastError = null,
     )
 
     @Test

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,22 +12,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import dev.caraalink.aa.AaReconnectBus
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.aa.ProbeFailure
-import dev.caraalink.aa.ProbeStage
 import dev.caraalink.aa.RecoveryAction
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.diagnostics.DiagnosisAction
 import dev.caraalink.diagnostics.ConnectionDoctor
 import dev.caraalink.diagnostics.DiagnosisInputs
-import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.wireless.LanNetworkMode
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val MS_PER_SECOND = 1_000L
 private const val PROBE_POLL_MS = 1_000L
@@ -69,7 +64,6 @@ internal fun HomeSelfDiagnosis(args: HomeSelfDiagnosisArgs) {
     // polling so recomposition (and WatchStalledStart) can react to flips.
     var aaSessionActive by remember { mutableStateOf(AaSessionProbe.active?.isConnectionActive ?: false) }
     var aaHasReceivedVideo by remember { mutableStateOf(AaSessionProbe.active?.hasReceivedVideo ?: false) }
-    var aaStage by remember { mutableStateOf(AaSessionProbe.active?.lastAttemptStage ?: ProbeStage.CONNECT) }
     var aaFailure by remember { mutableStateOf(AaSessionProbe.active?.lastAttemptFailure ?: ProbeFailure.NONE) }
     var recoveryAction by remember { mutableStateOf(AaSessionProbe.active?.lastRecoveryAction) }
 
@@ -78,10 +72,9 @@ internal fun HomeSelfDiagnosis(args: HomeSelfDiagnosisArgs) {
             val probe = AaSessionProbe.active
             aaSessionActive = probe?.isConnectionActive ?: false
             aaHasReceivedVideo = probe?.hasReceivedVideo ?: false
-            aaStage = probe?.lastAttemptStage ?: ProbeStage.CONNECT
             aaFailure = probe?.lastAttemptFailure ?: ProbeFailure.NONE
             recoveryAction = probe?.lastRecoveryAction
-            kotlinx.coroutines.delay(PROBE_POLL_MS)
+            delay(PROBE_POLL_MS)
         }
     }
 
@@ -105,11 +98,9 @@ internal fun HomeSelfDiagnosis(args: HomeSelfDiagnosisArgs) {
         wirelessPhase = args.connection.wireless,
         aaSessionActive = aaSessionActive,
         aaHasReceivedVideo = aaHasReceivedVideo,
-        aaStage = aaStage,
         aaFailure = aaFailure,
         recoveryAction = recoveryAction,
         secondsSinceConnect = elapsedSeconds(connectStartedAtMs),
-        lastError = args.connection.lastError,
     )
 
     if (args.showDiagnosis) {
@@ -144,20 +135,16 @@ private fun handleDiagnosisAction(action: DiagnosisAction, context: Context, onR
         DiagnosisAction.OPEN_BLUETOOTH_SETTINGS ->
             context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         DiagnosisAction.RETRY_CONNECT -> onRetry()
-        DiagnosisAction.RESTART_AA_SERVER -> AndroidAutoServer.openSettings(context)
+        DiagnosisAction.RESTART_AA_SERVER ->
+            if (AaReconnectBus.onRestartAaRequested != null) {
+                AaReconnectBus.onRestartAaRequested?.invoke()
+            } else {
+                AndroidAutoServer.openSettings(context)
+            }
         DiagnosisAction.SEND_LOGS, DiagnosisAction.WAIT, DiagnosisAction.NONE -> Unit
     }
 }
 
-private suspend fun shareLogs(context: Context, ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
-    runCatching { withContext(ioDispatcher) { DiagnosticLogger(context, "app").shareAllLogsIntent() } }
-        .onSuccess {
-            context.startActivity(
-                Intent.createChooser(it, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        }
-        .onFailure { Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show() }
-}
 
 @Composable
 private fun TrackConnectStart(
