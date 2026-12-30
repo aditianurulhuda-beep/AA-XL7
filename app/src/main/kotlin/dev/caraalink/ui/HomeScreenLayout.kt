@@ -119,6 +119,7 @@ internal data class HomeLayoutParams(
     val speedKmhFlow: StateFlow<Float>?,
     val primaryModeActions: PrimaryModeActions,
     val onMirrorEnabledChange: (Boolean) -> Unit = {},
+    val onOpenSelfDiagnosis: () -> Unit = {},
 )
 
 @Composable
@@ -137,6 +138,7 @@ private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
                 state = p.displayState,
                 hintRes = null,
                 portrait = false,
+                onOpenSelfDiagnosis = p.onOpenSelfDiagnosis,
             )
         }
         Column(
@@ -171,6 +173,7 @@ private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
             state = p.displayState,
             hintRes = null,
             portrait = true,
+            onOpenSelfDiagnosis = p.onOpenSelfDiagnosis,
         )
     }
 }

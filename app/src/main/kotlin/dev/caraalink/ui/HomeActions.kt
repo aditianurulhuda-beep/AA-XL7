@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
@@ -48,6 +49,7 @@ internal fun HomeControls(
     state: HomeState,
     hintRes: Int?,
     portrait: Boolean,
+    onOpenSelfDiagnosis: () -> Unit = {},
 ) {
     ModeAndTiles(ui)
     if (portrait) {
@@ -63,8 +65,9 @@ internal fun HomeControls(
             HomeHintText(hintRes)
         }
     }
-    // Debug builds keep the log export on the home screen for testers.
-    // Release builds tuck it away in Settings, About instead.
+    // Self-diagnosis is always reachable from home; in debug builds the log
+    // export stays alongside it for testers.
+    SelfDiagnosisLink(onOpenSelfDiagnosis)
     if (BuildConfig.DEBUG) {
         SendLogsLink()
     }
@@ -117,6 +120,24 @@ internal fun HomeActions(
 }
 
 
+/** Opens the self-diagnosis dialog so the user can check the connection. */
+@Composable
+fun SelfDiagnosisLink(onOpen: () -> Unit) {
+    Spacer(Modifier.height(4.dp))
+    DashLink(stringResource(R.string.diag_run)) { onOpen() }
+}
+
+/** Shared log export used by both SendLogsLink and self-diagnosis. */
+suspend fun shareLogs(context: Context, ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
+    runCatching { withContext(ioDispatcher) { DiagnosticLogger(context, "app").shareAllLogsIntent() } }
+        .onSuccess {
+            context.startActivity(
+                Intent.createChooser(it, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+        .onFailure { Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show() }
+}
+
 /** Zips the logs and opens the share sheet, so a tester far away can send them over any chat app. */
 @Composable
 fun SendLogsLink(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
@@ -124,14 +145,6 @@ fun SendLogsLink(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val scope = rememberCoroutineScope()
     Spacer(Modifier.height(4.dp))
     DashLink(stringResource(R.string.home_send_logs)) {
-        scope.launch {
-            runCatching { withContext(ioDispatcher) { DiagnosticLogger(context, "app").shareAllLogsIntent() } }
-                .onSuccess {
-                    context.startActivity(
-                        Intent.createChooser(it, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-                .onFailure { Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show() }
-        }
+        scope.launch { shareLogs(context, ioDispatcher) }
     }
 }

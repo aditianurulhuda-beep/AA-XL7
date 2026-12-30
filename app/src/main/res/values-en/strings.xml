@@ -271,4 +271,25 @@
     <string name="trip_stats_channel">Trip stats</string>
     <string name="trip_stats_title">Driving time</string>
     <string name="trip_stats_text">You have been driving for 2 hours. Consider a break.</string>
+    <string name="diag_title">Check your connection</string>
+    <string name="diag_run">Diagnose connection</string>
+    <string name="diag_aa_package">Android Auto installed</string>
+    <string name="diag_aa_server">Android Auto server running</string>
+    <string name="diag_network">Network ready</string>
+    <string name="diag_bluetooth">Bluetooth on</string>
+    <string name="diag_wifi">Wi-Fi on</string>
+    <string name="diag_link">Link to head unit</string>
+    <string name="diag_aa_session">Android Auto session</string>
+    <string name="diag_video">Video from Android Auto</string>
+    <string name="diag_ok">OK</string>
+    <string name="diag_warn">Checking</string>
+    <string name="diag_fail">Problem</string>
+    <string name="diag_stalled">Connected, but Android Auto has not started yet.</string>
+    <string name="diag_action_open_aa">Open Android Auto</string>
+    <string name="diag_action_open_wifi">Open Wi-Fi settings</string>
+    <string name="diag_action_open_bt">Open Bluetooth settings</string>
+    <string name="diag_action_retry">Try again</string>
+    <string name="diag_action_restart_aa">Restart Android Auto server</string>
+    <string name="diag_action_send_logs">Send logs</string>
+    <string name="diag_action_wait">Wait</string>
 </resources>

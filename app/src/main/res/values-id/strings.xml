@@ -269,4 +269,25 @@
     <string name="trip_stats_channel">Statistik perjalanan</string>
     <string name="trip_stats_title">Waktu mengemudi</string>
     <string name="trip_stats_text">Anda telah mengemudi selama 2 jam. Pertimbangkan istirahat.</string>
+    <string name="diag_title">Periksa koneksi Anda</string>
+    <string name="diag_run">Diagnosis koneksi</string>
+    <string name="diag_aa_package">Android Auto terpasang</string>
+    <string name="diag_aa_server">Server Android Auto berjalan</string>
+    <string name="diag_network">Jaringan siap</string>
+    <string name="diag_bluetooth">Bluetooth nyala</string>
+    <string name="diag_wifi">Wi-Fi nyala</string>
+    <string name="diag_link">Tautan ke head unit</string>
+    <string name="diag_aa_session">Sesi Android Auto</string>
+    <string name="diag_video">Video dari Android Auto</string>
+    <string name="diag_ok">OK</string>
+    <string name="diag_warn">Memeriksa</string>
+    <string name="diag_fail">Masalah</string>
+    <string name="diag_stalled">Terhubung, tapi Android Auto belum mulai.</string>
+    <string name="diag_action_open_aa">Buka Android Auto</string>
+    <string name="diag_action_open_wifi">Buka setelan Wi-Fi</string>
+    <string name="diag_action_open_bt">Buka setelan Bluetooth</string>
+    <string name="diag_action_retry">Coba lagi</string>
+    <string name="diag_action_restart_aa">Mulai ulang server Android Auto</string>
+    <string name="diag_action_send_logs">Kirim log</string>
+    <string name="diag_action_wait">Tunggu</string>
 </resources>

@@ -8,10 +8,13 @@ package dev.caraalink.aa
  * sets [onVideoSettingsChanged] while an AA session is active and clears it
  * when not, so the Compose settings screens can trigger an automatic
  * reconnect without either side needing a direct reference to the other
- * (there's no app-wide singleton for the active session).
+ * (there's no app-wide singleton for the active session). [onRestartAaRequested]
+ * exposes an explicit session rebuild for the self-diagnosis button.
  */
 object AaReconnectBus {
     @Volatile
     var onVideoSettingsChanged: (() -> Unit)? = null
 
+    @Volatile
+    var onRestartAaRequested: (() -> Unit)? = null
 }
