@@ -6,7 +6,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
@@ -42,12 +41,12 @@ import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.ui.theme.Dash
 import android.util.Log
 
-private const val BATTERY_STEP_NUMBER = 5
+/** User-facing number of the battery card; label only, not tied to setup progress. */
+private const val BATTERY_CARD_NUMBER = 5
 
 private fun batteryOptimizationIgnored(context: Context): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-        (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)
-            ?.isIgnoringBatteryOptimizations(context.packageName) == true
+    (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)
+        ?.isIgnoringBatteryOptimizations(context.packageName) == true
 
 @Composable
 fun SetupContent(
@@ -124,17 +123,32 @@ fun SetupContent(
             TextButton(onClick = { startLan(context) }) { Text(stringResource(R.string.home_connect_wireless)) }
         }
         StepCard(
-            BATTERY_STEP_NUMBER,
+            BATTERY_CARD_NUMBER,
             state = if (batteryIgnored) StepDisplay.Done else StepDisplay.Active,
             R.string.setup_battery_title,
             R.string.setup_battery_body,
         ) {
             GlowButton(stringResource(R.string.setup_battery_button), {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val packageUri = Uri.parse("package:${context.packageName}")
+                runCatching {
                     context.startActivity(
-                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
+                }.onFailure {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.onFailure {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                packageUri,
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
                 }
             })
         }
