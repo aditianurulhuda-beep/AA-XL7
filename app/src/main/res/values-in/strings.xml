@@ -97,6 +97,9 @@
     <string name="setup_car_body">Colokkan, lalu pilih XL7 Assistant dan Selalu. Atau hubungkan tanpa kabel.</string>
     <string name="setup_skip">Lewati setup</string>
     <string name="setup_perm_required_to_skip">Selesaikan langkah izin terlebih dahulu untuk melanjutkan.</string>
+    <string name="setup_battery_title">Jaga XL7 Assistant tetap berjalan di latar belakang (opsional)</string>
+    <string name="setup_battery_body">Beberapa ponsel menghentikan aplikasi latar belakang untuk hemat baterai, yang bisa memutus koneksi mobil. Matikan optimasi baterai untuk XL7 Assistant jika ponsel Anda menyediakannya.</string>
+    <string name="setup_battery_button">Buka pengaturan baterai</string>
     <string name="home_aa_server">Server AA</string>
     <string name="tile_hotspot">Hotspot</string>
     <string name="tile_bluetooth">Bluetooth</string>

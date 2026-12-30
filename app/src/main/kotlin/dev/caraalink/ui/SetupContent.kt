@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,13 @@ import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.ui.theme.Dash
 import android.util.Log
+
+private const val BATTERY_STEP_NUMBER = 5
+
+private fun batteryOptimizationIgnored(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+        (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)
+            ?.isIgnoringBatteryOptimizations(context.packageName) == true
 
 @Composable
 fun SetupContent(
@@ -99,6 +107,21 @@ fun SetupContent(
             // Intentionally real, outside the mock seam: mock is a Home post-setup aid;
             // Setup completion needs the real carConnectedOnce.
             TextButton(onClick = { startLan(context) }) { Text(stringResource(R.string.home_connect_wireless)) }
+        }
+        StepCard(
+            BATTERY_STEP_NUMBER,
+            state = if (batteryOptimizationIgnored(context)) StepDisplay.Done else StepDisplay.Active,
+            R.string.setup_battery_title,
+            R.string.setup_battery_body,
+        ) {
+            GlowButton(stringResource(R.string.setup_battery_button), {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    context.startActivity(
+                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            })
         }
         SetupFooter(step = step, context = context, onDone = onDone)
     }
