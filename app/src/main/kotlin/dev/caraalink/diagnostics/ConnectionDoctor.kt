@@ -109,14 +109,7 @@ object ConnectionDoctor {
         ),
         DiagnosisCheck(
             DiagnosisCheckId.WIFI,
-            // In hotspot mode the phone hosts the network on its own radio;
-            // the Wi-Fi "client" toggle reads as off even though the link is
-            // up, so that state is normal and must not be flagged as a problem.
-            if (input.detectedMode == LanNetworkMode.HOTSPOT || input.wifiEnabled) {
-                DiagnosisStatus.OK
-            } else {
-                DiagnosisStatus.FAIL
-            },
+            if (wifiClientOk(input)) DiagnosisStatus.OK else DiagnosisStatus.FAIL,
         ),
     )
 
@@ -168,15 +161,21 @@ object ConnectionDoctor {
         }
     }
 
+    /**
+     * The Wi-Fi "client" radio is considered OK when the phone hosts the
+     * network itself (hotspot mode) or when the client toggle is on. In
+     * hotspot mode the client toggle reads as off even though the link is up,
+     * so that state is normal and must not be flagged as a problem.
+     */
+    private fun wifiClientOk(input: DiagnosisInputs): Boolean =
+        input.detectedMode == LanNetworkMode.HOTSPOT || input.wifiEnabled
+
     private fun wirelessAction(input: DiagnosisInputs): DiagnosisAction? {
         if (!input.wireless || input.usbMode) return null
         return when {
             input.detectedMode == LanNetworkMode.NONE -> DiagnosisAction.OPEN_WIFI_SETTINGS
             !input.bluetoothEnabled -> DiagnosisAction.OPEN_BLUETOOTH_SETTINGS
-            // Only treat a disabled Wi-Fi client as actionable in Wi-Fi client
-            // mode; in hotspot mode the client radio is expected to be off.
-            (!input.wifiEnabled && input.detectedMode != LanNetworkMode.HOTSPOT) ->
-                DiagnosisAction.OPEN_WIFI_SETTINGS
+            !wifiClientOk(input) -> DiagnosisAction.OPEN_WIFI_SETTINGS
             else -> null
         }
     }

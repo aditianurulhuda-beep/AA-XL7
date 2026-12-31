@@ -72,6 +72,26 @@ class ConnectionDoctorTest {
     }
 
     @Test
+    fun `hotspot with wifi client off reports wifi ok`() {
+        val result = ConnectionDoctor.diagnose(
+            base().copy(detectedMode = LanNetworkMode.HOTSPOT, wifiEnabled = false),
+        )
+        val wifi = result.checks.first { it.id == DiagnosisCheckId.WIFI }
+        assertEquals(DiagnosisStatus.OK, wifi.status)
+        assertEquals(DiagnosisAction.NONE, result.primaryAction)
+    }
+
+    @Test
+    fun `wifi client mode with wifi off reports wifi fail`() {
+        val result = ConnectionDoctor.diagnose(
+            base().copy(detectedMode = LanNetworkMode.WIFI, wifiEnabled = false),
+        )
+        val wifi = result.checks.first { it.id == DiagnosisCheckId.WIFI }
+        assertEquals(DiagnosisStatus.FAIL, wifi.status)
+        assertEquals(DiagnosisAction.OPEN_WIFI_SETTINGS, result.primaryAction)
+    }
+
+    @Test
     fun `missing hotspot points to wifi settings`() {
         val result = ConnectionDoctor.diagnose(
             base().copy(detectedMode = LanNetworkMode.NONE, wifiEnabled = false),
