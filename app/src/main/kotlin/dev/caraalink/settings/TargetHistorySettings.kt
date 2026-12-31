@@ -20,8 +20,6 @@ import org.json.JSONObject
  */
 object TargetHistorySettings {
 
-    private const val PREFS = "target_history"
-    private const val KEY = "entries"
     private const val TAG = "TargetHistorySettings"
 
     /** Maximum latitude in degrees; anything outside is not a real coordinate. */
@@ -61,7 +59,7 @@ object TargetHistorySettings {
      */
     fun add(context: Context, destination: TargetDestination): Boolean {
         if (!isValid(destination.latitude, destination.longitude)) return false
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = prefs(context)
         val entries = read(prefs)
         val updated = if (hasNewestSamePlace(entries, destination)) {
             entries
@@ -78,11 +76,11 @@ object TargetHistorySettings {
     }
 
     fun all(context: Context): List<TargetHistoryEntry> =
-        read(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)).map { it.toEntry() }
+        read(prefs(context)).map { it.toEntry() }
 
     /** Removes [name] and returns the resulting list (unchanged when absent). */
     fun remove(context: Context, name: String): List<TargetHistoryEntry> {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = prefs(context)
         val updated = read(prefs).filterNot { it.name == name }
         write(prefs, updated)
         return updated.map { it.toEntry() }
@@ -90,7 +88,7 @@ object TargetHistorySettings {
 
     /** Sets or clears the pin flag on the first entry with [name]. */
     fun setPinned(context: Context, name: String, pinned: Boolean): List<TargetHistoryEntry> {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = prefs(context)
         val entries = read(prefs)
         if (entries.none { it.name == name }) return entries.map { it.toEntry() }
         val updated = entries.map { if (it.name == name) it.copy(pinned = pinned) else it }
@@ -103,7 +101,7 @@ object TargetHistorySettings {
      * Pass [keepPinned] = false to drop everything (used by "clear all").
      */
     fun clear(context: Context, keepPinned: Boolean = true) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = prefs(context)
         val kept = if (keepPinned) read(prefs).filter { it.pinned } else emptyList()
         write(prefs, kept)
     }
@@ -123,7 +121,7 @@ object TargetHistorySettings {
     }
 
     private fun read(prefs: android.content.SharedPreferences): List<Record> {
-        val raw = prefs.getString(KEY, null) ?: return emptyList()
+        val raw = prefs.getString(PreferenceKeys.TARGET_HISTORY, null) ?: return emptyList()
         return parseArrayOrNull(raw)?.let(::parseRecords) ?: dropCorrupt(prefs)
     }
 
@@ -131,7 +129,7 @@ object TargetHistorySettings {
         // Corrupt payload: drop it rather than crash, matching the
         // recovery behaviour of ConnectionHistory.
         android.util.Log.w(TAG, "corrupt target history, starting fresh")
-        prefs.edit().remove(KEY).apply()
+        prefs.edit().remove(PreferenceKeys.TARGET_HISTORY).apply()
         return emptyList()
     }
 
@@ -175,7 +173,7 @@ object TargetHistorySettings {
                 },
             )
         }
-        prefs.edit().putString(KEY, array.toString()).apply()
+        prefs.edit().putString(PreferenceKeys.TARGET_HISTORY, array.toString()).apply()
     }
 
     private fun isValid(lat: Double, lon: Double): Boolean =

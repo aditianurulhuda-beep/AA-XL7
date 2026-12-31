@@ -75,6 +75,9 @@ object PreferenceKeys {
     const val TARGET_DESTINATION_LAT = "target_destination_lat"
     const val TARGET_DESTINATION_LON = "target_destination_lon"
 
+    /** JSON array of shared-destination history entries (newest first, max 10). */
+    const val TARGET_HISTORY = "target_history"
+
     // ---- Qibla feature (opt-in) ----
     const val QIBLA_ENABLED = "qibla_enabled"
     const val QIBLA_LOCATION_PERMISSION_REQUESTED = "qibla_location_permission_requested"

@@ -16,6 +16,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,11 +26,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import android.content.SharedPreferences
 import dev.aditixl7.R
+import dev.caraalink.settings.prefs
 import dev.caraalink.settings.TargetDestinationSettings
 import dev.caraalink.settings.TargetHistorySettings
 import dev.caraalink.ui.theme.Dash
@@ -44,7 +50,12 @@ import dev.caraalink.ui.theme.Dash
 @Composable
 fun SettingsDestinationHistoryScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var entries by remember(context) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Re-read from storage whenever the history prefs file changes (e.g. a share
+    // resolved by MainActivity after this page opened, or another screen wrote
+    // it) and whenever this page returns to the foreground.
+    val historyPrefs = remember(context) { prefs(context) }
+    var entries by remember(historyPrefs) {
         mutableStateOf(TargetHistorySettings.all(context))
     }
     var pendingClearAll by remember { mutableStateOf(false) }
@@ -52,6 +63,19 @@ fun SettingsDestinationHistoryScreen(onBack: () -> Unit) {
 
     fun refresh() {
         entries = TargetHistorySettings.all(context)
+    }
+
+    DisposableEffect(historyPrefs, lifecycle) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refresh() }
+        historyPrefs.registerOnSharedPreferenceChangeListener(listener)
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh()
+        }
+        lifecycle.addObserver(lifecycleObserver)
+        onDispose {
+            historyPrefs.unregisterOnSharedPreferenceChangeListener(listener)
+            lifecycle.removeObserver(lifecycleObserver)
+        }
     }
 
     SubScreen(

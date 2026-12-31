@@ -141,12 +141,11 @@ class TargetHistorySettingsTest {
     @Test
     fun corruptJsonIsRecoveredByDroppingIt() {
         clearAll()
-        app.getSharedPreferences("target_history", android.content.Context.MODE_PRIVATE)
-            .edit().putString("entries", "{not json").apply()
+        val prefs = prefs(app)
+        prefs.edit().putString(PreferenceKeys.TARGET_HISTORY, "{not json").apply()
         assertTrue(TargetHistorySettings.all(app).isEmpty())
         // Recovery rewrote the key instead of leaving the corrupt payload.
-        assertNull(app.getSharedPreferences("target_history", android.content.Context.MODE_PRIVATE)
-            .getString("entries", null))
+        assertNull(prefs.getString(PreferenceKeys.TARGET_HISTORY, null))
     }
 
     private fun clearAll() {
