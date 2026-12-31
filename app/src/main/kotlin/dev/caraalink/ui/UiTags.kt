@@ -20,6 +20,7 @@ object UiTags {
     const val HOME_TITLE = "home_title"
     const val HOME_MODE_STATUS = "home_mode_status"
     const val HOME_TILE_AA_SERVER = "home_tile_aa_server"
+    const val HOME_TILE_MAPS = "home_tile_maps"
     const val HOME_TILES_ROW = "home_tiles_row"
     const val HOME_SETTINGS = "home_settings"
     const val HOME_MIRROR_TOGGLE = "home_mirror_toggle"

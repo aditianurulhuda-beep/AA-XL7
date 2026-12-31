@@ -104,6 +104,7 @@
     <string name="tile_hotspot">Hotspot</string>
     <string name="tile_bluetooth">Bluetooth</string>
     <string name="tile_wifi">Wi-Fi</string>
+    <string name="tile_maps">Peta</string>
     <string name="changelog_title">Changelog</string>
     <string name="changelog_empty">Tidak ada entri changelog.</string>
     <string name="changelog_whats_new_title">Apa yang baru</string>

@@ -25,6 +25,7 @@
     <string name="tile_hotspot">Hotspot</string>
     <string name="tile_bluetooth">Bluetooth</string>
     <string name="tile_wifi">Wi-Fi</string>
+    <string name="tile_maps">Maps</string>
     <string name="home_search_elapsed">Searching… %1$s</string>
     <string name="home_search_stage_mid">Keep the car screen on its phone-link page — the app keeps searching.</string>
     <string name="home_search_stage_late">Still waiting? Reopen the phone-link page in the car, or tap the ring to restart the search.</string>

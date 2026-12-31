@@ -3,6 +3,8 @@ package dev.caraalink.ui
 import dev.caraalink.settings.NetworkSettings
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -226,8 +228,30 @@ private fun ConnectivityToggles(
             ),
             onClick = { NetworkSettings.openWifiSettings(context) },
         )
+        ConnectivityTile(
+            spec = ConnectivityTileSpec(
+                label = stringResource(R.string.tile_maps),
+                iconRes = R.drawable.ic_map,
+                on = true,
+                warning = false,
+                modeActive = false,
+            ),
+            onClick = { openGoogleMaps(context) },
+            modifier = Modifier.testTag(UiTags.HOME_TILE_MAPS),
+        )
     }
 }
+
+/** Opens Google Maps so the user can pick a place and share it to this app. */
+private fun openGoogleMaps(context: Context) {
+    val launch = context.packageManager.getLaunchIntentForPackage(GOOGLE_MAPS_PACKAGE)
+        ?: Intent(Intent.ACTION_VIEW, Uri.parse(GOOGLE_MAPS_WEB_URL))
+    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(launch)
+}
+
+private const val GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps"
+private const val GOOGLE_MAPS_WEB_URL = "https://www.google.com/maps"
 
 
 @Composable
