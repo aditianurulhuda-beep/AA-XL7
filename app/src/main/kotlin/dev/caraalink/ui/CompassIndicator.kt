@@ -303,7 +303,7 @@ private const val COMPASS_POINT_STEP_SIMPLE_DEGREES = 90f
 private const val HALF_TURN_DEGREES = 180f
 private const val FULL_TURN_DEGREES = 360f
 private const val COMPASS_LABEL_HIDE_NEAR_QIBLA_DEGREES = 45f
-private const val QIBLA_MARKER_SIZE_RATIO = 0.16f
+private const val QIBLA_MARKER_SIZE_RATIO = 0.12f
 
 private const val TARGET_MARKER_WIDTH_RATIO = 0.07f
 private const val TARGET_MARKER_HEIGHT_RATIO = 0.045f
