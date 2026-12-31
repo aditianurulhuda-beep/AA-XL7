@@ -109,7 +109,14 @@ object ConnectionDoctor {
         ),
         DiagnosisCheck(
             DiagnosisCheckId.WIFI,
-            if (input.wifiEnabled) DiagnosisStatus.OK else DiagnosisStatus.FAIL,
+            // In hotspot mode the phone hosts the network on its own radio;
+            // the Wi-Fi "client" toggle reads as off even though the link is
+            // up, so that state is normal and must not be flagged as a problem.
+            if (input.detectedMode == LanNetworkMode.HOTSPOT || input.wifiEnabled) {
+                DiagnosisStatus.OK
+            } else {
+                DiagnosisStatus.FAIL
+            },
         ),
     )
 
@@ -166,7 +173,10 @@ object ConnectionDoctor {
         return when {
             input.detectedMode == LanNetworkMode.NONE -> DiagnosisAction.OPEN_WIFI_SETTINGS
             !input.bluetoothEnabled -> DiagnosisAction.OPEN_BLUETOOTH_SETTINGS
-            !input.wifiEnabled -> DiagnosisAction.OPEN_WIFI_SETTINGS
+            // Only treat a disabled Wi-Fi client as actionable in Wi-Fi client
+            // mode; in hotspot mode the client radio is expected to be off.
+            (!input.wifiEnabled && input.detectedMode != LanNetworkMode.HOTSPOT) ->
+                DiagnosisAction.OPEN_WIFI_SETTINGS
             else -> null
         }
     }
