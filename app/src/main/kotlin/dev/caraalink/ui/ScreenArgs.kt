@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.dp
 data class TopBarModes(
     val qiblaEnabled: Boolean = false,
     val mirrorEnabled: Boolean = false,
+    val targetInfo: TopBarTargetInfo? = null,
 )
 
 /** Grouped top-bar configuration for [PrimaryPageScaffold]. */
@@ -46,4 +47,13 @@ data class CompassIndicatorOptions(
     val tag: String = UiTags.HOME_COMPASS,
     val simpleCompass: Boolean = false,
     val qiblaAligned: Boolean = false,
+    val targetBearingDegrees: Float? = null,
+)
+
+/** Destination readout shown in the dashboard top bar while a target is active. */
+data class TopBarTargetInfo(
+    val name: String,
+    val distance: String,
+    val deviation: String,
+    val onClear: () -> Unit,
 )

@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.IconButton
@@ -51,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
@@ -113,59 +115,101 @@ fun DashTopBar(
 ) {
     val qiblaEnabled = modes.qiblaEnabled
     val mirrorEnabled = modes.mirrorEnabled
-    Row(
+    val targetInfo = modes.targetInfo
+    Column(
         Modifier.fillMaxWidth().padding(
             start = 24.dp,
             end = 12.dp,
             top = 8.dp,
         ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                Wordmark()
-            }
-        }
         Row(
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (connectDisconnect != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Wordmark()
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (connectDisconnect != null) {
+                    OutlinedIconButton(
+                        onClick = connectDisconnect.onClick,
+                        modifier = if (connectDisconnect.tag != null) {
+                            Modifier.testTag(connectDisconnect.tag)
+                        } else {
+                            Modifier
+                        },
+                        border = BorderStroke(1.dp, Dash.teal),
+                        shape = CircleShape,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_start_stop),
+                            contentDescription = stringResource(connectDisconnect.contentDescription),
+                            tint = Dash.teal,
+                        )
+                    }
+                }
+                PrimaryModeSwitcher(
+                    activePage = activePage,
+                    qiblaEnabled = qiblaEnabled,
+                    mirrorEnabled = mirrorEnabled,
+                    onSelectPage = onSelectPage,
+                )
                 OutlinedIconButton(
-                    onClick = connectDisconnect.onClick,
-                    modifier = if (connectDisconnect.tag != null) {
-                        Modifier.testTag(connectDisconnect.tag)
-                    } else {
-                        Modifier
-                    },
+                    onClick = onOpenSettings,
+                    modifier = Modifier.testTag(UiTags.HOME_SETTINGS),
                     border = BorderStroke(1.dp, Dash.teal),
                     shape = CircleShape,
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_start_stop),
-                        contentDescription = stringResource(connectDisconnect.contentDescription),
+                        Icons.Rounded.Settings,
+                        contentDescription = stringResource(R.string.settings),
                         tint = Dash.teal,
                     )
                 }
             }
-            PrimaryModeSwitcher(
-                activePage = activePage,
-                qiblaEnabled = qiblaEnabled,
-                mirrorEnabled = mirrorEnabled,
-                onSelectPage = onSelectPage,
-            )
-            OutlinedIconButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.testTag(UiTags.HOME_SETTINGS),
-                border = BorderStroke(1.dp, Dash.teal),
-                shape = CircleShape,
+        }
+        if (targetInfo != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = TARGET_INFO_TOP_PADDING),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
+                Text(
+                    text = "${targetInfo.name} · ${targetInfo.distance} · ${targetInfo.deviation}",
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(UiTags.HOME_TARGET_INFO),
+                    color = Dash.text,
+                    fontSize = TARGET_INFO_FONT_SIZE_SP,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                IconButton(
+                    onClick = targetInfo.onClear,
+                    modifier = Modifier.size(TARGET_CLEAR_BUTTON_SIZE).testTag(UiTags.HOME_TARGET_CLEAR),
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.target_clear),
+                        tint = Dash.muted,
+                        modifier = Modifier.size(TARGET_CLEAR_ICON_SIZE),
+                    )
+                }
             }
         }
     }
 }
+
+private val TARGET_INFO_TOP_PADDING = 2.dp
+private val TARGET_INFO_FONT_SIZE_SP = 11.sp
+private val TARGET_CLEAR_BUTTON_SIZE = 28.dp
+private val TARGET_CLEAR_ICON_SIZE = 16.dp
 
 /** The app-name wordmark with byline, shared by the top bar and [BrandBar]. */
 @Composable

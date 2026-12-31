@@ -237,6 +237,14 @@
     <string name="clino_pitch_label">Angguk</string>
     <string name="clino_danger_marker">Bahaya</string>
 
+    <!-- Destination compass (Google Maps share) -->
+    <string name="target_default_name">Tujuan</string>
+    <string name="target_share_saved">Tujuan disimpan: %1$s</string>
+    <string name="target_share_failed">Tidak bisa membaca tujuan yang dibagikan</string>
+    <string name="target_clear">Hapus tujuan</string>
+    <string name="target_deviation_right">%1$d° ke kanan</string>
+    <string name="target_deviation_left">%1$d° ke kiri</string>
+
     <!-- Qibla feature & page -->
     <string name="settings_section_features">Fitur</string>
     <string name="switch_qibla">Beralih ke Kiblat</string>
