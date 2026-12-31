@@ -243,7 +243,11 @@ class MainActivity : AppCompatActivity() {
                     getString(R.string.target_default_name),
                 )
             }.onFailure { uiLog.log("target share resolve failed: ${it.message}") }.getOrNull()
-            if (destination == null || !TargetDestinationSettings.save(this@MainActivity, destination)) {
+            if (destination == null) {
+                uiLog.log("target share unresolved: see TargetShareResolver log")
+                Toast.makeText(this@MainActivity, R.string.target_share_failed, Toast.LENGTH_SHORT).show()
+            } else if (!TargetDestinationSettings.save(this@MainActivity, destination)) {
+                uiLog.log("target share save rejected: invalid coordinates")
                 Toast.makeText(this@MainActivity, R.string.target_share_failed, Toast.LENGTH_SHORT).show()
             } else {
                 TargetHistorySettings.add(this@MainActivity, destination)

@@ -4,6 +4,7 @@ import android.content.Context
 import android.location.Address
 import android.location.Geocoder
 import android.os.Build
+import android.util.Log
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
@@ -32,6 +33,7 @@ internal suspend fun resolveSharedTarget(
     resolvers = TargetShareResolvers(
         redirectResolver = ::followRedirects,
         geocode = { query -> geocode(context, query) },
+        log = { Log.w(TAG, it) },
     ),
 )
 
@@ -39,6 +41,7 @@ internal suspend fun resolveSharedTarget(
 internal data class TargetShareResolvers(
     val redirectResolver: (String) -> String = ::followRedirects,
     val geocode: suspend (String) -> Pair<Double, Double>? = { null },
+    val log: (String) -> Unit = { },
 )
 
 /** Core resolver with injectable network and geocoder steps, for tests. */
@@ -49,7 +52,10 @@ internal suspend fun resolveSharedTarget(
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     resolvers: TargetShareResolvers = TargetShareResolvers(),
 ): TargetDestination? = withContext(ioDispatcher) {
-    val originalUrl = MapsShareParser.extractMapsUrl(text) ?: return@withContext null
+    val originalUrl = MapsShareParser.extractMapsUrl(text) ?: run {
+        resolvers.log("shared text contains no Google Maps URL")
+        return@withContext null
+    }
     val resolvedUrl = if (MapsShareParser.isShortMapsLink(originalUrl)) {
         runCatching { resolvers.redirectResolver(originalUrl) }.getOrDefault(originalUrl)
     } else {
@@ -62,10 +68,19 @@ internal suspend fun resolveSharedTarget(
     if (coordinates != null) {
         TargetDestination(name, coordinates.latitude, coordinates.longitude)
     } else {
-        val query = hint?.takeIf { it.isNotBlank() } ?: return@withContext null
+        val query = hint?.takeIf { it.isNotBlank() } ?: run {
+            resolvers.log("no coordinates in link and no place-name hint")
+            return@withContext null
+        }
         resolvers.geocode(query)?.let { TargetDestination(name, it.first, it.second) }
+            ?: run {
+                resolvers.log("geocoding returned nothing for \"$query\"")
+                null
+            }
     }
 }
+
+private const val TAG = "TargetShareResolver"
 
 private const val MAX_REDIRECTS = 5
 private const val REDIRECT_MIN = 300
