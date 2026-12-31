@@ -6,7 +6,12 @@ private const val SECONDS_PER_MINUTE = 60
 private const val SECONDS_PER_HOUR = 3600
 private const val HOURS_PER_DAY = 24
 
-/** Returns the first prayer time strictly after [now], or null if none remains today. */
+/**
+ * Returns the first prayer or sunrise time strictly after [now], or null if none
+ * remains today. Sunrise is included because the Fajr window ends at sunrise
+ * (see [dev.caraalink.sensor.PrayerTimes.activePrayer]); during Fajr the
+ * countdown therefore points at sunrise rather than at Dhuhr.
+ */
 fun nextPrayerTime(prayerTimes: PrayerTimes, now: LocalTime): LocalTime? {
     val candidates = listOfNotNull(
         prayerTimes.fajr,
