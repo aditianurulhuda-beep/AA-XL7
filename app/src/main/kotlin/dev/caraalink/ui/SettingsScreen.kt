@@ -66,6 +66,16 @@ fun SettingsScreen(
                     onClick = { onNavigateDestination(SettingsDestination.CONNECTION) },
                 )
             }
+            SectionHeader(stringResource(R.string.settings_section_destination))
+            DashGroup {
+                SettingsRow(
+                    painterResource(R.drawable.ic_map),
+                    stringResource(R.string.settings_target_history_title),
+                    supporting = stringResource(R.string.settings_target_history_supporting),
+                    tag = UiTags.SETTINGS_DESTINATION,
+                    onClick = { onNavigateDestination(SettingsDestination.DESTINATION_HISTORY) },
+                )
+            }
             SectionHeader(stringResource(R.string.settings_section_video))
             DashGroup {
                 SettingsRow(

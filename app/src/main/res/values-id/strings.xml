@@ -41,6 +41,7 @@
     <string name="settings_section_language">Bahasa</string>
     <string name="settings_section_appearance">Tampilan</string>
     <string name="settings_section_connection">Koneksi</string>
+    <string name="settings_section_destination">Destinasi</string>
     <string name="settings_section_video">Video</string>
     <string name="settings_car_screen_shape">Bentuk layar mobil</string>
     <string name="settings_car_screen_shape_auto">Otomatis</string>
@@ -298,4 +299,19 @@
     <string name="diag_action_restart_aa">Mulai ulang server Android Auto</string>
     <string name="diag_action_send_logs">Kirim log</string>
     <string name="diag_action_wait">Tunggu</string>
+    <string name="settings_target_history_title">Riwayat tujuan yang dibagikan</string>
+    <string name="settings_target_history_supporting">Tempat yang pernah dibagikan, maksimal 10</string>
+    <string name="target_history_empty">Belum ada tujuan yang dibagikan</string>
+    <string name="target_history_clear_all">Hapus semua</string>
+    <string name="target_history_clear_all_title">Hapus semua riwayat?</string>
+    <string name="target_history_clear_all_message">Semua tujuan yang tidak di-pin akan dihapus.</string>
+    <string name="target_history_clear_all_pinned_kept">Tujuan yang di-pin akan tetap tersimpan. Lanjutkan?</string>
+    <string name="target_history_remove_title">Hapus tujuan ini?</string>
+    <string name="target_history_remove">Hapus</string>
+    <string name="target_history_pin">Pin</string>
+    <string name="target_history_pinned">Di-pin</string>
+    <string name="target_history_unpin">Lepas pin</string>
+    <string name="target_history_active">Aktif</string>
+    <string name="action_clear">Hapus</string>
+    <string name="action_remove">Hapus</string>
 </resources>

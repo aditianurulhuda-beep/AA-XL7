@@ -15,10 +15,6 @@ internal data class SharedCoordinates(
  */
 internal object MapsShareParser {
 
-    private const val MAX_LATITUDE = 90.0
-    private const val MIN_LATITUDE = -90.0
-    private const val MAX_LONGITUDE = 180.0
-    private const val MIN_LONGITUDE = -180.0
     private const val SHORT_HOST = "maps.app.goo.gl"
     private const val GOO_HOST = "goo.gl"
     private const val MAPS_PATH = "/maps"
@@ -28,6 +24,7 @@ internal object MapsShareParser {
 
     private val URL_REGEX = Regex("https?://[^\\s<>\"']+")
     private val LAZY_COORD_PAIR_REGEX = Regex("(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)")
+    private val LOOSE_COORD_PAIR_REGEX = Regex("(-?\\d+(?:\\.\\d+)?),\\s*(-?\\d+(?:\\.\\d+)?)")
     private val AT_PATTERN = Regex("@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)")
     private val DATA_PATTERN = Regex("!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)")
     private val PLACE_PATH_PATTERN = Regex("/place/([^/?#]+)")
@@ -71,12 +68,25 @@ internal object MapsShareParser {
             ?: DATA_PATTERN.find(url)?.let { parsePair(it.groupValues[1], it.groupValues[2]) }
     }
 
+    /** Place-name from the `/place/<name>` path segment, for geocoding when the
+     *  subject hint is too short (e.g. a full address in the link path). */
+    fun placePathName(url: String?): String? = url?.let { fromPlacePath(it) }
+
     /** Best place-name hint from share subject, share text, or the URL itself. */
     fun nameHint(text: String?, subject: String?, url: String?): String? =
         cleanName(subject)
             ?: text?.lineSequence()?.mapNotNull { line -> cleanName(line) }?.firstOrNull()
             ?: url?.let { fromPlacePath(it) }
             ?: url?.let { fromQueryName(it) }
+
+    /**
+     * First valid "lat, lon" numeric pair anywhere in [text], for shares whose
+     * link carries no coordinates. Returns null when no usable pair exists.
+     */
+    fun parseLooseCoordinates(text: String?): SharedCoordinates? {
+        val match = text?.let { LOOSE_COORD_PAIR_REGEX.find(it) } ?: return null
+        return parsePair(match.groupValues[1], match.groupValues[2])
+    }
 
     /** Query value for [key], URL-decoded. Exposed for place-name hints. */
     fun queryValue(url: String, key: String): String? {
@@ -126,12 +136,6 @@ internal object MapsShareParser {
         } else {
             null
         }
-    }
-
-    private fun isValidCoordinates(latitude: Double, longitude: Double): Boolean {
-        val latInRange = latitude.isFinite() && latitude in MIN_LATITUDE..MAX_LATITUDE
-        val lonInRange = longitude.isFinite() && longitude in MIN_LONGITUDE..MAX_LONGITUDE
-        return latInRange && lonInRange
     }
 
     private fun cleanName(raw: String?): String? {

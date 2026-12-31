@@ -34,6 +34,7 @@ import dev.caraalink.settings.LanguageSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.SetupSettings
 import dev.caraalink.settings.TargetDestinationSettings
+import dev.caraalink.settings.TargetHistorySettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.settings.prefs
 import dev.caraalink.target.resolveSharedTarget
@@ -242,9 +243,14 @@ class MainActivity : AppCompatActivity() {
                     getString(R.string.target_default_name),
                 )
             }.onFailure { uiLog.log("target share resolve failed: ${it.message}") }.getOrNull()
-            if (destination == null || !TargetDestinationSettings.save(this@MainActivity, destination)) {
+            if (destination == null) {
+                uiLog.log("target share unresolved: see TargetShareResolver log")
+                Toast.makeText(this@MainActivity, R.string.target_share_failed, Toast.LENGTH_SHORT).show()
+            } else if (!TargetDestinationSettings.save(this@MainActivity, destination)) {
+                uiLog.log("target share save rejected: invalid coordinates")
                 Toast.makeText(this@MainActivity, R.string.target_share_failed, Toast.LENGTH_SHORT).show()
             } else {
+                TargetHistorySettings.add(this@MainActivity, destination)
                 uiLog.log("target share saved: ${destination.name}")
                 Toast.makeText(
                     this@MainActivity,

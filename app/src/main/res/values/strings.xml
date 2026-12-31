@@ -50,6 +50,7 @@
     <string name="settings_section_language">Language</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_connection">Connection</string>
+    <string name="settings_section_destination">Destination</string>
     <string name="settings_section_video">Video</string>
     <string name="settings_car_screen_shape">Car screen shape</string>
     <string name="settings_car_screen_shape_auto">Auto</string>
@@ -309,4 +310,19 @@
     <string name="diag_action_restart_aa">Restart Android Auto server</string>
     <string name="diag_action_send_logs">Send logs</string>
     <string name="diag_action_wait">Wait</string>
+    <string name="settings_target_history_title">Shared destination history</string>
+    <string name="settings_target_history_supporting">Places you shared before, max 10</string>
+    <string name="target_history_empty">No shared destinations yet</string>
+    <string name="target_history_clear_all">Clear all</string>
+    <string name="target_history_clear_all_title">Clear all history?</string>
+    <string name="target_history_clear_all_message">Every unpinned destination will be removed.</string>
+    <string name="target_history_clear_all_pinned_kept">Pinned destinations stay. Continue?</string>
+    <string name="target_history_remove_title">Remove this destination?</string>
+    <string name="target_history_remove">Remove</string>
+    <string name="target_history_pin">Pin</string>
+    <string name="target_history_pinned">Pinned</string>
+    <string name="target_history_unpin">Unpin</string>
+    <string name="target_history_active">Active</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_remove">Remove</string>
 </resources>

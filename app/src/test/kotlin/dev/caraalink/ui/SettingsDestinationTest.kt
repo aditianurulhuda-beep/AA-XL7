@@ -7,7 +7,7 @@ class SettingsDestinationTest {
 
     @Test
     fun hasExpectedEntries() {
-        assertEquals(5, SettingsDestination.values().size)
+        assertEquals(6, SettingsDestination.values().size)
     }
 
     @Test
@@ -17,5 +17,6 @@ class SettingsDestinationTest {
         assertEquals(SettingsDestination.DEV_TOOLS, SettingsDestination.valueOf("DEV_TOOLS"))
         assertEquals(SettingsDestination.CONNECTION, SettingsDestination.valueOf("CONNECTION"))
         assertEquals(SettingsDestination.VIDEO, SettingsDestination.valueOf("VIDEO"))
+        assertEquals(SettingsDestination.DESTINATION_HISTORY, SettingsDestination.valueOf("DESTINATION_HISTORY"))
     }
 }
