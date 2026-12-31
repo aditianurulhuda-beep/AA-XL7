@@ -3,6 +3,8 @@ package dev.caraalink.ui
 import dev.caraalink.settings.NetworkSettings
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -170,9 +172,10 @@ private data class ConnectivityTileSpec(
     val on: Boolean,
     val warning: Boolean = false,
     val modeActive: Boolean = false,
+    val actionOnly: Boolean = false,
 )
 
-/** Always-visible connectivity toggles (AA server / hotspot / Bluetooth / Wi-Fi) as small dashboard buttons. */
+/** Always-visible connectivity toggles (AA server / hotspot / Bluetooth / Wi-Fi) plus the Maps launcher. */
 @Composable
 private fun ConnectivityToggles(
     state: ConnectivityState,
@@ -226,9 +229,31 @@ private fun ConnectivityToggles(
             ),
             onClick = { NetworkSettings.openWifiSettings(context) },
         )
+        ConnectivityTile(
+            spec = ConnectivityTileSpec(
+                label = stringResource(R.string.tile_maps),
+                iconRes = R.drawable.ic_map,
+                on = false,
+                warning = false,
+                modeActive = false,
+                actionOnly = true,
+            ),
+            onClick = { openGoogleMaps(context) },
+            modifier = Modifier.testTag(UiTags.HOME_TILE_MAPS),
+        )
     }
 }
 
+/** Opens Google Maps so the user can pick a place and share it to this app. */
+private fun openGoogleMaps(context: Context) {
+    val launch = context.packageManager.getLaunchIntentForPackage(GOOGLE_MAPS_PACKAGE)
+        ?: Intent(Intent.ACTION_VIEW, Uri.parse(GOOGLE_MAPS_WEB_URL))
+    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(launch) }
+}
+
+private const val GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps"
+private const val GOOGLE_MAPS_WEB_URL = "https://www.google.com/maps"
 
 @Composable
 private fun ConnectivityTile(
@@ -241,10 +266,23 @@ private fun ConnectivityTile(
     val on = spec.on
     val warning = spec.warning
     val modeActive = spec.modeActive
-    val color = if (on) Dash.teal else Dash.tileOff
-    val ringColor = if (modeActive) ModeBlue else color.copy(alpha = TILE_BORDER_ALPHA)
+    val actionOnly = spec.actionOnly
+    val color = when {
+        actionOnly -> Dash.muted
+        on -> Dash.teal
+        else -> Dash.tileOff
+    }
+    val ringColor = when {
+        actionOnly -> Dash.tileBorder
+        modeActive -> ModeBlue
+        else -> color.copy(alpha = TILE_BORDER_ALPHA)
+    }
     // Translucent so the tile gradient keeps working in both palettes.
-    val fillColor = if (modeActive) ModeBlue.copy(alpha = TILE_MODE_FILL_ALPHA) else Dash.tile
+    val fillColor = when {
+        actionOnly -> Dash.tile
+        modeActive -> ModeBlue.copy(alpha = TILE_MODE_FILL_ALPHA)
+        else -> Dash.tile
+    }
     val haptic = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -266,7 +304,7 @@ private fun ConnectivityTile(
             Icon(
                 painterResource(iconRes),
                 contentDescription = label,
-                tint = connectivityStatusColor(on, warning),
+                tint = connectivityStatusColor(on, warning, actionOnly),
                 modifier = Modifier.size(TILE_ICON_SIZE),
             )
         }
@@ -288,7 +326,7 @@ private fun ConnectivityTile(
  * solid red when off, and a slow red/amber pulse while attention is needed.
  */
 @Composable
-private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
+private fun connectivityStatusColor(on: Boolean, warning: Boolean, actionOnly: Boolean = false): Color {
     val alertColor = Dash.alert
     // Always declare the animation (Compose requires unconditional calls);
     // only the returned colour depends on the current state.
@@ -305,6 +343,7 @@ private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
             ),
             label = "iconPulse",
         )
+    if (actionOnly) return Dash.muted
     return if (warning) {
         lerp(alertColor, Dash.amber, pulse)
     } else if (on) Dash.success else alertColor

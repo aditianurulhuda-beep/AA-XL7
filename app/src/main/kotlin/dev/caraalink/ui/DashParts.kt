@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
@@ -113,63 +114,75 @@ fun DashTopBar(
 ) {
     val qiblaEnabled = modes.qiblaEnabled
     val mirrorEnabled = modes.mirrorEnabled
-    Row(
+    val targetInfo = modes.targetInfo
+    Column(
         Modifier.fillMaxWidth().padding(
             start = 24.dp,
             end = 12.dp,
             top = 8.dp,
         ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                Wordmark()
-            }
-        }
         Row(
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (connectDisconnect != null) {
+            Row(Modifier.weight(1f).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Wordmark(targetInfo)
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (connectDisconnect != null) {
+                    OutlinedIconButton(
+                        onClick = connectDisconnect.onClick,
+                        modifier = if (connectDisconnect.tag != null) {
+                            Modifier.testTag(connectDisconnect.tag)
+                        } else {
+                            Modifier
+                        },
+                        border = BorderStroke(1.dp, Dash.teal),
+                        shape = CircleShape,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_start_stop),
+                            contentDescription = stringResource(connectDisconnect.contentDescription),
+                            tint = Dash.teal,
+                        )
+                    }
+                }
+                PrimaryModeSwitcher(
+                    activePage = activePage,
+                    qiblaEnabled = qiblaEnabled,
+                    mirrorEnabled = mirrorEnabled,
+                    onSelectPage = onSelectPage,
+                )
                 OutlinedIconButton(
-                    onClick = connectDisconnect.onClick,
-                    modifier = if (connectDisconnect.tag != null) {
-                        Modifier.testTag(connectDisconnect.tag)
-                    } else {
-                        Modifier
-                    },
+                    onClick = onOpenSettings,
+                    modifier = Modifier.testTag(UiTags.HOME_SETTINGS),
                     border = BorderStroke(1.dp, Dash.teal),
                     shape = CircleShape,
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_start_stop),
-                        contentDescription = stringResource(connectDisconnect.contentDescription),
+                        Icons.Rounded.Settings,
+                        contentDescription = stringResource(R.string.settings),
                         tint = Dash.teal,
                     )
                 }
-            }
-            PrimaryModeSwitcher(
-                activePage = activePage,
-                qiblaEnabled = qiblaEnabled,
-                mirrorEnabled = mirrorEnabled,
-                onSelectPage = onSelectPage,
-            )
-            OutlinedIconButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.testTag(UiTags.HOME_SETTINGS),
-                border = BorderStroke(1.dp, Dash.teal),
-                shape = CircleShape,
-            ) {
-                Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
             }
         }
     }
 }
 
-/** The app-name wordmark with byline, shared by the top bar and [BrandBar]. */
+private val TARGET_INFO_FONT_SIZE_SP = 11.sp
+
+/** The app-name wordmark with byline, shared by the top bar and [BrandBar].
+ *  When [targetInfo] is set, the target summary replaces the byline. */
 @Composable
-fun Wordmark() {
+fun Wordmark(targetInfo: TopBarTargetInfo? = null) {
     Text(
         stringResource(R.string.app_name).uppercase(),
         color = Dash.teal,
@@ -177,7 +190,18 @@ fun Wordmark() {
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 1.5.sp,
     )
-    Byline()
+    if (targetInfo != null) {
+        Text(
+            text = "${targetInfo.name} · ${targetInfo.distance} · ${targetInfo.deviation}",
+            modifier = Modifier.testTag(UiTags.HOME_TARGET_INFO),
+            color = Dash.muted,
+            fontSize = TARGET_INFO_FONT_SIZE_SP,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    } else {
+        Byline()
+    }
 }
 
 /** Rounded dashboard-card surface shared by [DashGroup] and the setup/help cards. */

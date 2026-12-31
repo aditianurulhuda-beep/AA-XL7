@@ -70,6 +70,11 @@ object PreferenceKeys {
     // ---- Language / locale ----
     const val APP_LANGUAGE = "app_language"
 
+    // ---- Shared destination (Google Maps share) ----
+    const val TARGET_DESTINATION_NAME = "target_destination_name"
+    const val TARGET_DESTINATION_LAT = "target_destination_lat"
+    const val TARGET_DESTINATION_LON = "target_destination_lon"
+
     // ---- Qibla feature (opt-in) ----
     const val QIBLA_ENABLED = "qibla_enabled"
     const val QIBLA_LOCATION_PERMISSION_REQUESTED = "qibla_location_permission_requested"

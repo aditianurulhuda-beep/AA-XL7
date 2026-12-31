@@ -33,8 +33,10 @@ import dev.caraalink.settings.AppearanceSettings
 import dev.caraalink.settings.LanguageSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.SetupSettings
+import dev.caraalink.settings.TargetDestinationSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.settings.prefs
+import dev.caraalink.target.resolveSharedTarget
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.Screen
 import dev.caraalink.ui.isRepeatedAttach
@@ -43,11 +45,17 @@ import androidx.core.content.IntentCompat
 import dev.caraalink.ui.theme.isDarkTheme
 import dev.caraalink.update.UpdateChecker
 import dev.aditixl7.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
 
     private val uiLog by lazy { DiagnosticLogger(this, "ui") }
+    private val shareScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     companion object {
         private const val TAG = "MainActivity"
@@ -103,6 +111,7 @@ class MainActivity : AppCompatActivity() {
         ConnectionMetrics.recordAppOpened(this)
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
+        maybeHandleTargetShare(intent, recreated = savedInstanceState != null)
         val firstScreen = if (
             SetupSettings.setupComplete(this) &&
             permissionsGranted(this)
@@ -214,6 +223,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Reads a shared Google Maps destination and stores it for the dashboard compass. */
+    private fun maybeHandleTargetShare(intent: Intent?, recreated: Boolean) {
+        val shareIntent = intent?.takeIf {
+            it.action == Intent.ACTION_SEND &&
+                !recreated &&
+                it.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
+                it.type?.startsWith("text/plain") == true
+        } ?: return
+        val text = shareIntent.getStringExtra(Intent.EXTRA_TEXT)
+        val subject = shareIntent.getStringExtra(Intent.EXTRA_SUBJECT)
+        shareScope.launch {
+            val destination = runCatching {
+                resolveSharedTarget(
+                    this@MainActivity,
+                    text,
+                    subject,
+                    getString(R.string.target_default_name),
+                )
+            }.onFailure { uiLog.log("target share resolve failed: ${it.message}") }.getOrNull()
+            if (destination == null || !TargetDestinationSettings.save(this@MainActivity, destination)) {
+                Toast.makeText(this@MainActivity, R.string.target_share_failed, Toast.LENGTH_SHORT).show()
+            } else {
+                uiLog.log("target share saved: ${destination.name}")
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.target_share_saved, destination.name),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        shareScope.cancel()
+        super.onDestroy()
+    }
+
     // When the app is already running, picking it in the USB chooser delivers
     // the attach intent here instead of onCreate.
     override fun onResume() {
@@ -308,6 +354,7 @@ class MainActivity : AppCompatActivity() {
         ConnectionMetrics.recordAppOpened(this)
         maybeAutoStartOnAttach(intent)
         maybeStartAaTls(intent)
+        maybeHandleTargetShare(intent, recreated = false)
     }
 
 }

@@ -4,9 +4,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,7 +24,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,7 +54,13 @@ private val COMPASS_POINTS_SIMPLE = listOf("N", "E", "S", "W")
 
 private data class CompassPoint(val label: String, val degrees: Float)
 
-/** Kompas: bezel lingkaran, lingkaran (tick + label) berputar sesuai heading, logo app statis di tengah. */
+/**
+ * Kompas: bezel lingkaran, label mata angin berputar sesuai heading. Mode biasa:
+ * logo app statis di tengah dengan teks derajat heading. Mode tujuan
+ * ([CompassIndicatorOptions.targetBearingDegrees] terisi): logo app berputar
+ * menunjuk arah tujuan, teks derajat dihapus, dan segitiga merah di tepi atas
+ * menandai arah hadap saat ini.
+ */
 @Composable
 fun CompassIndicator(
     headingDegrees: Float,
@@ -59,6 +72,23 @@ fun CompassIndicator(
     val tag = options.tag
     val simpleCompass = options.simpleCompass
     val qiblaAligned = options.qiblaAligned
+    val targetBearingDegrees = options.targetBearingDegrees?.takeIf { it.isFinite() }
+    val logoRotation = targetBearingDegrees?.let { qiblaPointerDegrees(headingDegrees, it) } ?: 0f
+    val haptic = LocalHapticFeedback.current
+    val currentLongPress = rememberUpdatedState(options.onTargetLongPress)
+    val targetLongPressEnabled = targetBearingDegrees != null && options.onTargetLongPress != null
+    val longPressModifier = if (targetLongPressEnabled) {
+        // Keyed on Unit so a heading update does not restart the detector
+        // while the user is still holding the compass.
+        Modifier.pointerInput(Unit) {
+            detectTapGestures(onLongPress = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                currentLongPress.value?.invoke()
+            })
+        }
+    } else {
+        Modifier
+    }
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
@@ -75,6 +105,7 @@ fun CompassIndicator(
                     CircleShape,
                 )
                 .clip(CircleShape)
+                .then(longPressModifier)
                 .testTag(tag),
             contentAlignment = Alignment.Center,
         ) {
@@ -100,18 +131,28 @@ fun CompassIndicator(
                 Image(
                     painter = painterResource(R.drawable.ic_qs_logo),
                     contentDescription = null,
-                    modifier = Modifier.size(logoSizeDp.dp),
+                    modifier = Modifier
+                        .size(logoSizeDp.dp)
+                        .rotate(logoRotation),
                 )
             }
-            Text(
-                text = "${headingDegrees.toInt()}°",
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(y = (size.value * LOGO_SIZE_RATIO / 2).dp + (8f * size.value / SCALE_REFERENCE_DP).dp),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-            )
+            if (targetBearingDegrees == null) {
+                Text(
+                    text = "${headingDegrees.toInt()}°",
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .offset(y = (size.value * LOGO_SIZE_RATIO / 2).dp + (8f * size.value / SCALE_REFERENCE_DP).dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (targetBearingDegrees != null) {
+                CurrentHeadingMarker(
+                    size = size,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
         }
         if (qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite()) {
             val pointer = qiblaPointerDegrees(headingDegrees, qiblaBearingDegrees)
@@ -139,6 +180,33 @@ fun CompassIndicator(
             }
         }
     }
+}
+
+/** Segitiga merah di tepi atas: penanda arah hadap ponsel saat ini. */
+@Composable
+private fun CurrentHeadingMarker(
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val width = (size.value * TARGET_MARKER_WIDTH_RATIO).dp
+    val height = (size.value * TARGET_MARKER_HEIGHT_RATIO).dp
+    Box(
+        modifier = modifier
+            .padding(top = (size.value * TARGET_MARKER_TOP_RATIO).dp)
+            .size(width = width, height = height)
+            .testTag(UiTags.HOME_TARGET_HEADING_MARKER)
+            .drawBehind {
+                val markerWidth = this.size.width
+                val markerHeight = this.size.height
+                val path = Path().apply {
+                    moveTo(markerWidth / 2f, markerHeight)
+                    lineTo(0f, 0f)
+                    lineTo(markerWidth, 0f)
+                    close()
+                }
+                drawPath(path, TARGET_HEADING_MARKER_COLOR)
+            },
+    )
 }
 
 /** Label 8 mata angin berputar mengikuti lingkaran. */
@@ -202,4 +270,10 @@ private const val COMPASS_LABEL_HIDE_NEAR_QIBLA_DEGREES = 45f
 private const val QIBLA_MARKER_SIZE_RATIO = 0.16f
 private const val QIBLA_MARKER_COLOR_VALUE = 0xFFFFD54FL
 private val QIBLA_MARKER_COLOR = Color(QIBLA_MARKER_COLOR_VALUE)
+
+private const val TARGET_MARKER_WIDTH_RATIO = 0.07f
+private const val TARGET_MARKER_HEIGHT_RATIO = 0.045f
+private const val TARGET_MARKER_TOP_RATIO = 0.025f
+private const val TARGET_HEADING_MARKER_COLOR_VALUE = 0xFFE53935
+private val TARGET_HEADING_MARKER_COLOR = Color(TARGET_HEADING_MARKER_COLOR_VALUE)
 

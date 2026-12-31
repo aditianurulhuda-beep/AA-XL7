@@ -95,4 +95,11 @@ class HomeModeTilesTest : ComposeFlowTest() {
             started?.component?.className,
         )
     }
+
+    @Test
+    fun `maps tile is present on wireless home`() {
+        seed()
+        setContent()
+        composeRule.onNodeWithTag(UiTags.HOME_TILE_MAPS).assertExists()
+    }
 }
