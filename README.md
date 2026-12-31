@@ -113,6 +113,8 @@ Settings are grouped into **Language → Appearance → Features → Connection 
 
 ### Appearance
 - **Theme:** System default (follows day/night), Light (Savanna Ivory), or Dark (Google Maps Night style).
+- **App orientation:** Auto (follow phone), Landscape, or Portrait — applied immediately, no relaunch needed.
+- **Car name:** customizable display name for the connected car (max 10 characters, default "Suzuki XL7").
 
 ### Features
 - **Qibla page:** opt-in. Enables the Qibla screen with a compass (Ka'bah direction marker, N/E/S/W rose, landscape layout) and offline prayer times with sunrise. The clino, slip-skid and speedometer indicators live on the Dashboard, which is always available.
@@ -122,11 +124,9 @@ Settings are grouped into **Language → Appearance → Features → Connection 
 - **Connection mode:** Auto (USB if cable connected), USB (forced), or Wireless (forced).
 - **Auto-start when car Bluetooth connects:** starts the link automatically when the remembered car Bluetooth device connects (app must be open on Home/READY).
 - **Car Bluetooth device:** pick and remember the car's paired Bluetooth head unit used for auto-start.
-- **App orientation:** Auto (follow phone), Landscape, or Portrait — applied immediately, no relaunch needed.
 - **Wireless car:** the last connected head unit is remembered by name/address; tap **Forget** to clear it.
 - **Mic / speaker for Android Auto:** audio route (see Every drive above).
 - **Microphone gain:** 0.1× – 5.0× slider.
-- **Car name:** customizable display name for the connected car (max 10 characters, default "Suzuki XL7").
 
 ### Video
 - **Car screen shape:** Auto (detected from the head unit), Landscape, or Portrait.

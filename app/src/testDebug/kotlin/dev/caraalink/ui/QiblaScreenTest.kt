@@ -38,6 +38,7 @@ class QiblaScreenTest : ComposeFlowTest() {
         var lastEnabled: Boolean? = null
         setThemedContent {
             SettingsScreen(
+                activity = fakeActivity(),
                 onBack = {},
                 actions = SettingsScreenActions(
                     onNavigateDestination = {},

@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import android.app.Activity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
@@ -21,8 +22,18 @@ import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.update.UpdateChecker
 
+/**
+ * Main Settings screen.
+ *
+ * [activity] is passed explicitly so [UiOrientationRow] can lock the app's
+ * screen orientation immediately (`activity.requestedOrientation`). It is not
+ * obtained via `LocalContext.current as Activity`: there the context may be a
+ * wrapped context whose chain does not reach the Activity, so a hard `as`
+ * cast can throw `ClassCastException`.
+ */
 @Composable
 fun SettingsScreen(
+    activity: Activity,
     onBack: () -> Unit,
     actions: SettingsScreenActions,
 ) {
@@ -41,6 +52,8 @@ fun SettingsScreen(
             LanguageRow(onLanguageChange)
             SectionHeader(stringResource(R.string.settings_section_appearance))
             ThemeModeRow()
+            UiOrientationRow(activity)
+            CarNameRow()
             SectionHeader(stringResource(R.string.settings_section_features))
             QiblaFeatureRows(onEnabledChange = onQiblaEnabledChange)
             MirrorModeRow(onEnabledChange = onMirrorEnabledChange)
