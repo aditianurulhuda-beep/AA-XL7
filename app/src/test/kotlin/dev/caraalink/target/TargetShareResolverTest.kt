@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -136,5 +137,27 @@ class TargetShareResolverTest {
         assertEquals("Toko Bu Ratna", result!!.name)
         assertEquals(-6.9292, result.latitude, 0.0001)
         assertEquals(109.6721, result.longitude, 0.0001)
+    }
+
+    @Test
+    fun triesPlacePathNameWhenSubjectHintMisses() = runTest {
+        val queries = mutableListOf<String>()
+        val result = resolveSharedTarget(
+            text = "Check out on Google Maps: https://www.google.com/maps/place/Toko+Bu+Ratna,+Kabupaten+Pekalongan/data=!4m2!3m1!1s0x1",
+            subject = "Toko Bu Ratna",
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(
+                geocode = { q ->
+                    queries += q
+                    if (q.contains("Pekalongan")) -6.9 to 109.6 else null
+                },
+                webGeocode = { null },
+            ),
+        )
+        assertNotNull(result)
+        assertEquals("Toko Bu Ratna", result!!.name)
+        assertTrue(queries.contains("Toko Bu Ratna"))
+        assertTrue(queries.any { it.contains("Pekalongan") })
     }
 }

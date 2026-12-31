@@ -74,15 +74,19 @@ internal suspend fun resolveSharedTarget(
         TargetDestination(name, coordinates.latitude, coordinates.longitude)
     } else {
         if (originalUrl == null) resolvers.log("shared text contains no Google Maps URL")
-        val query = hint?.takeIf { it.isNotBlank() } ?: run {
+        val placeName = MapsShareParser.placePathName(originalUrl)
+        val candidates = listOfNotNull(hint, placeName).filter { it.isNotBlank() }.distinct()
+        if (candidates.isEmpty()) {
             resolvers.log("no coordinates in link and no place-name hint")
             return@withContext null
         }
-        val geocoded = resolvers.geocode(query) ?: resolvers.webGeocode(query)
+        val geocoded = candidates.firstNotNullOfOrNull { q ->
+            resolvers.geocode(q) ?: resolvers.webGeocode(q)
+        }
         if (geocoded != null) {
             TargetDestination(name, geocoded.first, geocoded.second)
         } else {
-            resolvers.log("geocoding returned nothing for \"$query\"")
+            resolvers.log("geocoding returned nothing for $candidates")
             null
         }
     }

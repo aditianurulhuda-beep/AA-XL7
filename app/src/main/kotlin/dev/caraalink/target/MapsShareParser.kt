@@ -72,6 +72,10 @@ internal object MapsShareParser {
             ?: DATA_PATTERN.find(url)?.let { parsePair(it.groupValues[1], it.groupValues[2]) }
     }
 
+    /** Place-name from the `/place/<name>` path segment, for geocoding when the
+     *  subject hint is too short (e.g. a full address in the link path). */
+    fun placePathName(url: String?): String? = url?.let { fromPlacePath(it) }
+
     /** Best place-name hint from share subject, share text, or the URL itself. */
     fun nameHint(text: String?, subject: String?, url: String?): String? =
         cleanName(subject)
