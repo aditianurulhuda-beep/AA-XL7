@@ -10,6 +10,7 @@ private const val HOURS_PER_DAY = 24
 fun nextPrayerTime(prayerTimes: PrayerTimes, now: LocalTime): LocalTime? {
     val candidates = listOfNotNull(
         prayerTimes.fajr,
+        prayerTimes.sunrise,
         prayerTimes.dhuhr,
         prayerTimes.asr,
         prayerTimes.maghrib,
