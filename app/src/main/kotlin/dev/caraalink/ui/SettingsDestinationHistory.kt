@@ -199,7 +199,7 @@ private fun HistoryRow(
                 if (entry.pinned) {
                     Icon(
                         painter = painterResource(R.drawable.ic_pin),
-                        contentDescription = stringResource(R.string.target_history_pin),
+                        contentDescription = stringResource(R.string.target_history_pinned),
                         tint = Dash.teal,
                         modifier = Modifier
                             .padding(start = 4.dp)
