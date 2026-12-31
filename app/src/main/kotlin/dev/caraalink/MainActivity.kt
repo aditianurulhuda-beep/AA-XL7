@@ -34,9 +34,9 @@ import dev.caraalink.settings.LanguageSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.SetupSettings
 import dev.caraalink.settings.TargetDestinationSettings
-import dev.caraalink.target.resolveSharedTarget
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.settings.prefs
+import dev.caraalink.target.resolveSharedTarget
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.Screen
 import dev.caraalink.ui.isRepeatedAttach
@@ -242,10 +242,9 @@ class MainActivity : AppCompatActivity() {
                     getString(R.string.target_default_name),
                 )
             }.onFailure { uiLog.log("target share resolve failed: ${it.message}") }.getOrNull()
-            if (destination == null) {
+            if (destination == null || !TargetDestinationSettings.save(this@MainActivity, destination)) {
                 Toast.makeText(this@MainActivity, R.string.target_share_failed, Toast.LENGTH_SHORT).show()
             } else {
-                TargetDestinationSettings.save(this@MainActivity, destination)
                 uiLog.log("target share saved: ${destination.name}")
                 Toast.makeText(
                     this@MainActivity,

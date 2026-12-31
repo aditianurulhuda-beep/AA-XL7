@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
@@ -351,7 +352,7 @@ private fun rememberTopBarTargetInfo(target: TargetCompassState?): TopBarTargetI
     )
 }
 
-private fun formatTargetDistance(context: android.content.Context, distanceKm: Double): String {
+private fun formatTargetDistance(context: Context, distanceKm: Double): String {
     val locale = targetLocale(context)
     return if (distanceKm < METERS_THRESHOLD_KM) {
         val meters = (distanceKm * METERS_PER_KM).roundToInt()
@@ -368,7 +369,7 @@ private fun formatTargetDistance(context: android.content.Context, distanceKm: D
     }
 }
 
-private fun formatTargetDeviation(context: android.content.Context, deviationDegrees: Float): String {
+private fun formatTargetDeviation(context: Context, deviationDegrees: Float): String {
     val rounded = abs(deviationDegrees).roundToInt()
     return when {
         rounded == 0 -> context.getString(R.string.target_deviation_zero)
@@ -377,7 +378,7 @@ private fun formatTargetDeviation(context: android.content.Context, deviationDeg
     }
 }
 
-private fun targetLocale(context: android.content.Context): Locale {
+private fun targetLocale(context: Context): Locale {
     val lang = LanguageSettings.effectiveLanguage(context)
     return if (lang.isBlank()) {
         Locale.getDefault()

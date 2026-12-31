@@ -24,10 +24,34 @@ internal suspend fun resolveSharedTarget(
     subject: String?,
     defaultName: String,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+): TargetDestination? = resolveSharedTarget(
+    text = text,
+    subject = subject,
+    defaultName = defaultName,
+    ioDispatcher = ioDispatcher,
+    resolvers = TargetShareResolvers(
+        redirectResolver = ::followRedirects,
+        geocode = { query -> geocode(context, query) },
+    ),
+)
+
+/** Injectable network and geocoder steps, replaced with stubs in tests. */
+internal data class TargetShareResolvers(
+    val redirectResolver: (String) -> String = ::followRedirects,
+    val geocode: suspend (String) -> Pair<Double, Double>? = { null },
+)
+
+/** Core resolver with injectable network and geocoder steps, for tests. */
+internal suspend fun resolveSharedTarget(
+    text: String?,
+    subject: String?,
+    defaultName: String,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    resolvers: TargetShareResolvers = TargetShareResolvers(),
 ): TargetDestination? = withContext(ioDispatcher) {
     val originalUrl = MapsShareParser.extractMapsUrl(text) ?: return@withContext null
     val resolvedUrl = if (MapsShareParser.isShortMapsLink(originalUrl)) {
-        runCatching { followRedirects(originalUrl) }.getOrDefault(originalUrl)
+        runCatching { resolvers.redirectResolver(originalUrl) }.getOrDefault(originalUrl)
     } else {
         originalUrl
     }
@@ -39,7 +63,7 @@ internal suspend fun resolveSharedTarget(
         TargetDestination(name, coordinates.latitude, coordinates.longitude)
     } else {
         val query = hint?.takeIf { it.isNotBlank() } ?: return@withContext null
-        geocode(context, query)?.let { TargetDestination(name, it.first, it.second) }
+        resolvers.geocode(query)?.let { TargetDestination(name, it.first, it.second) }
     }
 }
 

@@ -73,6 +73,7 @@ A single chevron button cycles through the primary screens: **Home → Mirror (i
 - **Home** — the command centre described above.
 - **Mirror** — control the car display from the phone: the car page (default YouTube) runs on the head unit display while the phone shows a remote control with an on-screen virtual keyboard (QWERTY, portrait/landscape adaptive, Shift, symbols), arrow/Tab navigation, reload, and a clear-field key, plus HTML5 fullscreen video on the car screen. Requires Mirror mode to be enabled in Settings.
 - **Dashboard** — the connected dashboard: clino artificial horizon with zeroing, an 8-point compass rose with the app logo, a GPS speedometer ring, slip-skid indicator, and the car name. Landscape layout enlarges the indicators.
+- **Destination compass** — share a place from Google Maps to XL7 Assistant (the **Maps** tile on Home opens Google Maps). The dashboard compass then points to that target: the logo rotates to the target bearing, a red triangle marks the current heading, and the wordmark shows the destination name, distance, and deviation. Long-press the compass ring to clear the target.
 - **Qibla** — compass pointing to the Ka'bah (N/E/S/W), offline prayer times (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha) with a live "Now" clock and countdown to the next prayer, plus bearing/distance/city readout. Requires the Qibla feature to be enabled in Settings.
 
 ## Every drive

@@ -24,13 +24,15 @@ object TargetDestinationSettings {
         }
     }
 
-    fun save(context: Context, destination: TargetDestination) {
-        if (!validCoordinates(destination.latitude, destination.longitude)) return
+    /** Stores [destination] and returns false when its coordinates are invalid. */
+    fun save(context: Context, destination: TargetDestination): Boolean {
+        if (!validCoordinates(destination.latitude, destination.longitude)) return false
         prefs(context).edit {
             putString(PreferenceKeys.TARGET_DESTINATION_NAME, destination.name)
             putString(PreferenceKeys.TARGET_DESTINATION_LAT, destination.latitude.toString())
             putString(PreferenceKeys.TARGET_DESTINATION_LON, destination.longitude.toString())
         }
+        return true
     }
 
     fun clear(context: Context) {

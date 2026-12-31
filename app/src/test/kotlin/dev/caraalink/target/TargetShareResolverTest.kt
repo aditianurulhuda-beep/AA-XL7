@@ -1,0 +1,107 @@
+package dev.caraalink.target
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TargetShareResolverTest {
+
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    @Test
+    fun resolvesCoordinatesFromLongLinkWithoutRedirect() = runTest {
+        val result = resolveSharedTarget(
+            text = "Monas\nhttps://www.google.com/maps/place/Monas/@-6.1753924,106.8271528,17z",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(
+                redirectResolver = { error("redirect must not run for long links") },
+            ),
+        )
+        assertNotNull(result)
+        assertEquals("Monas", result!!.name)
+        assertEquals(-6.1753924, result.latitude, 0.0000001)
+        assertEquals(106.8271528, result.longitude, 0.0000001)
+    }
+
+    @Test
+    fun followsShortLinkRedirectToCoordinates() = runTest {
+        val result = resolveSharedTarget(
+            text = "Monas\nhttps://maps.app.goo.gl/AbCdEf",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(
+                redirectResolver = {
+                    "https://www.google.com/maps/place/Monas/@-6.1753924,106.8271528,17z"
+                },
+            ),
+        )
+        assertNotNull(result)
+        assertEquals(-6.1753924, result!!.latitude, 0.0000001)
+    }
+
+    @Test
+    fun keepsShortLinkWhenRedirectFails() = runTest {
+        val result = resolveSharedTarget(
+            text = "https://maps.app.goo.gl/AbCdEf",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(
+                redirectResolver = { error("network down") },
+            ),
+        )
+        assertNull(result)
+    }
+
+    @Test
+    fun fallsBackToGeocoderWhenLinkHasNoCoordinates() = runTest {
+        var geocodedQuery: String? = null
+        val result = resolveSharedTarget(
+            text = "Kota Tua\nhttps://www.google.com/maps/place/Kota+Tua",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(
+                geocode = { query ->
+                    geocodedQuery = query
+                    -6.1376 to 106.8133
+                },
+            ),
+        )
+        assertNotNull(result)
+        assertEquals("Kota Tua", result!!.name)
+        assertEquals(-6.1376, result.latitude, 0.0001)
+        assertEquals("Kota Tua", geocodedQuery)
+    }
+
+    @Test
+    fun returnsNullWhenGeocoderFindsNothing() = runTest {
+        val result = resolveSharedTarget(
+            text = "Unknown Place\nhttps://www.google.com/maps/place/Unknown+Place",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(geocode = { null }),
+        )
+        assertNull(result)
+    }
+
+    @Test
+    fun returnsNullWhenTextHasNoMapsLink() = runTest {
+        val result = resolveSharedTarget(
+            text = "just text",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+        )
+        assertNull(result)
+    }
+}

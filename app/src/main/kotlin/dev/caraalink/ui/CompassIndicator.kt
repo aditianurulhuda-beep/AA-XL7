@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,12 +75,15 @@ fun CompassIndicator(
     val targetBearingDegrees = options.targetBearingDegrees?.takeIf { it.isFinite() }
     val logoRotation = targetBearingDegrees?.let { qiblaPointerDegrees(headingDegrees, it) } ?: 0f
     val haptic = LocalHapticFeedback.current
-    val targetLongPress = options.onTargetLongPress?.takeIf { targetBearingDegrees != null }
-    val longPressModifier = if (targetLongPress != null) {
-        Modifier.pointerInput(targetLongPress) {
+    val currentLongPress = rememberUpdatedState(options.onTargetLongPress)
+    val targetLongPressEnabled = targetBearingDegrees != null && options.onTargetLongPress != null
+    val longPressModifier = if (targetLongPressEnabled) {
+        // Keyed on Unit so a heading update does not restart the detector
+        // while the user is still holding the compass.
+        Modifier.pointerInput(Unit) {
             detectTapGestures(onLongPress = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                targetLongPress()
+                currentLongPress.value?.invoke()
             })
         }
     } else {
