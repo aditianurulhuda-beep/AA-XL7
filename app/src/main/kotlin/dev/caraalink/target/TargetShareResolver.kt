@@ -58,38 +58,41 @@ internal suspend fun resolveSharedTarget(
 ): TargetDestination? = withContext(ioDispatcher) {
     val originalUrl = MapsShareParser.extractMapsUrl(text)
     val shortLink = originalUrl?.let { MapsShareParser.isShortMapsLink(it) }
-    resolvers.log("resolving share: url=$originalUrl short=$shortLink subject=$subject")
-    val urlCoordinates = originalUrl?.let { url ->
-        val resolved = if (MapsShareParser.isShortMapsLink(url)) {
-            runCatching { resolvers.redirectResolver(url) }.getOrDefault(url)
-        } else {
-            url
-        }
-        MapsShareParser.parseCoordinates(resolved) ?: MapsShareParser.parseCoordinates(url)
+    val resolvedUrl = when {
+        originalUrl == null -> null
+        shortLink == true -> runCatching { resolvers.redirectResolver(originalUrl) }.getOrDefault(originalUrl)
+        else -> originalUrl
     }
-    val coordinates = urlCoordinates ?: MapsShareParser.parseLooseCoordinates(text)
-    val hint = MapsShareParser.nameHint(text, subject, originalUrl)
+    resolvers.log("resolving share: url=$originalUrl short=$shortLink subject=$subject")
+    val coordinates = resolvedUrl?.let { MapsShareParser.parseCoordinates(it) }
+        ?: MapsShareParser.parseLooseCoordinates(text)
+    val hint = MapsShareParser.nameHint(text, subject, resolvedUrl)
     val name = hint?.takeIf { it.isNotBlank() } ?: defaultName
     if (coordinates != null) {
         TargetDestination(name, coordinates.latitude, coordinates.longitude)
     } else {
         if (originalUrl == null) resolvers.log("shared text contains no Google Maps URL")
-        val placeName = MapsShareParser.placePathName(originalUrl)
-        val candidates = listOfNotNull(hint, placeName).filter { it.isNotBlank() }.distinct()
-        if (candidates.isEmpty()) {
-            resolvers.log("no coordinates in link and no place-name hint")
-            return@withContext null
-        }
-        val geocoded = candidates.firstNotNullOfOrNull { q ->
-            resolvers.geocode(q) ?: resolvers.webGeocode(q)
-        }
-        if (geocoded != null) {
-            TargetDestination(name, geocoded.first, geocoded.second)
-        } else {
-            resolvers.log("geocoding returned nothing for $candidates")
-            null
-        }
+        geocodeDestination(name, hint, MapsShareParser.placePathName(resolvedUrl), resolvers)
     }
+}
+
+/** Try geocoding the hint then the fuller place-path address; null when both miss. */
+private suspend fun geocodeDestination(
+    name: String,
+    hint: String?,
+    placeName: String?,
+    resolvers: TargetShareResolvers,
+): TargetDestination? {
+    val candidates = listOfNotNull(hint, placeName).filter { it.isNotBlank() }.distinct()
+    if (candidates.isEmpty()) resolvers.log("no coordinates in link and no place-name hint")
+    val geocoded = candidates.firstNotNullOfOrNull { q ->
+        resolvers.geocode(q) ?: resolvers.webGeocode(q)
+    }
+    if (geocoded == null) {
+        if (candidates.isNotEmpty()) resolvers.log("geocoding returned nothing for $candidates")
+        return null
+    }
+    return TargetDestination(name, geocoded.first, geocoded.second)
 }
 
 private const val TAG = "TargetShareResolver"
