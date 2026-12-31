@@ -15,10 +15,6 @@ internal data class SharedCoordinates(
  */
 internal object MapsShareParser {
 
-    private const val MAX_LATITUDE = 90.0
-    private const val MIN_LATITUDE = -90.0
-    private const val MAX_LONGITUDE = 180.0
-    private const val MIN_LONGITUDE = -180.0
     private const val SHORT_HOST = "maps.app.goo.gl"
     private const val GOO_HOST = "goo.gl"
     private const val MAPS_PATH = "/maps"
@@ -140,12 +136,6 @@ internal object MapsShareParser {
         } else {
             null
         }
-    }
-
-    private fun isValidCoordinates(latitude: Double, longitude: Double): Boolean {
-        val latInRange = latitude.isFinite() && latitude in MIN_LATITUDE..MAX_LATITUDE
-        val lonInRange = longitude.isFinite() && longitude in MIN_LONGITUDE..MAX_LONGITUDE
-        return latInRange && lonInRange
     }
 
     private fun cleanName(raw: String?): String? {

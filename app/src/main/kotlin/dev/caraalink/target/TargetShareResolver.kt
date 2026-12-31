@@ -58,12 +58,15 @@ internal suspend fun resolveSharedTarget(
 ): TargetDestination? = withContext(ioDispatcher) {
     val originalUrl = MapsShareParser.extractMapsUrl(text)
     val shortLink = originalUrl?.let { MapsShareParser.isShortMapsLink(it) }
+    // Never log the URL or subject: a Maps link often carries a home address.
+    resolvers.log(
+        "resolving share: hasUrl=${originalUrl != null} short=$shortLink hasSubject=${!subject.isNullOrBlank()}",
+    )
     val resolvedUrl = when {
         originalUrl == null -> null
         shortLink == true -> runCatching { resolvers.redirectResolver(originalUrl) }.getOrDefault(originalUrl)
         else -> originalUrl
     }
-    resolvers.log("resolving share: url=$originalUrl short=$shortLink subject=$subject")
     val coordinates = resolvedUrl?.let { MapsShareParser.parseCoordinates(it) }
         ?: MapsShareParser.parseLooseCoordinates(text)
     val hint = MapsShareParser.nameHint(text, subject, resolvedUrl)
@@ -85,11 +88,19 @@ private suspend fun geocodeDestination(
 ): TargetDestination? {
     val candidates = listOfNotNull(hint, placeName).filter { it.isNotBlank() }.distinct()
     if (candidates.isEmpty()) resolvers.log("no coordinates in link and no place-name hint")
-    val geocoded = candidates.firstNotNullOfOrNull { q ->
-        resolvers.geocode(q) ?: resolvers.webGeocode(q)
+    var geocoded: Pair<Double, Double>? = null
+    for (candidate in candidates) {
+        geocoded = resolvers.geocode(candidate)
+        if (geocoded == null) {
+            // Third party (OpenStreetMap Nominatim) only receives the query when
+            // the platform Geocoder already missed; note it in the app log.
+            resolvers.log("platform geocoder missed; trying web geocoder (OpenStreetMap)")
+            geocoded = resolvers.webGeocode(candidate)
+        }
+        if (geocoded != null) break
     }
     if (geocoded == null) {
-        if (candidates.isNotEmpty()) resolvers.log("geocoding returned nothing for $candidates")
+        if (candidates.isNotEmpty()) resolvers.log("geocoding returned nothing for ${candidates.size} candidate(s)")
         return null
     }
     return TargetDestination(name, geocoded.first, geocoded.second)
@@ -102,6 +113,8 @@ private const val REDIRECT_MIN = 300
 private const val REDIRECT_MAX = 399
 private const val NETWORK_TIMEOUT_MS = 8_000
 private const val USER_AGENT = "Mozilla/5.0 (Android) XL7Assistant"
+/** Nominatim policy requires a User-Agent identifying the app. */
+private const val WEB_USER_AGENT = "XL7Assistant/1.0 (+https://github.com/aditianurulhuda-beep/AA-XL7)"
 
 /** Follow HTTP redirects manually so the short link does not download a full page. */
 private fun followRedirects(url: String): String {
@@ -144,7 +157,7 @@ private suspend fun geocode(context: Context, query: String): Pair<Double, Doubl
         @Suppress("DEPRECATION")
         geocoder.getFromLocationName(query, MAX_GEOCODER_RESULTS)
     }
-    addresses?.firstOrNull { validCoordinates(it.latitude, it.longitude) }
+    addresses?.firstOrNull { isValidCoordinates(it.latitude, it.longitude) }
         ?.let { it.latitude to it.longitude }
 }.getOrNull()
 
@@ -158,7 +171,7 @@ private fun webGeocode(query: String): Pair<Double, Double>? = runCatching {
         requestMethod = "GET"
         connectTimeout = NETWORK_TIMEOUT_MS
         readTimeout = NETWORK_TIMEOUT_MS
-        setRequestProperty("User-Agent", USER_AGENT)
+        setRequestProperty("User-Agent", WEB_USER_AGENT)
     }
     val body = try {
         connection.inputStream.bufferedReader().use { it.readText() }
@@ -168,15 +181,7 @@ private fun webGeocode(query: String): Pair<Double, Double>? = runCatching {
     val first = JSONArray(body).optJSONObject(0) ?: return@runCatching null
     val lat = first.optString("lat").toDoubleOrNull()
     val lon = first.optString("lon").toDoubleOrNull()
-    if (lat == null || lon == null || !validCoordinates(lat, lon)) null else lat to lon
+    if (lat == null || lon == null || !isValidCoordinates(lat, lon)) null else lat to lon
 }.getOrNull()
 
 private const val MAX_GEOCODER_RESULTS = 3
-
-private const val MAX_LATITUDE = 90.0
-private const val MIN_LATITUDE = -90.0
-private const val MAX_LONGITUDE = 180.0
-private const val MIN_LONGITUDE = -180.0
-
-private fun validCoordinates(lat: Double, lon: Double): Boolean =
-    lat.isFinite() && lon.isFinite() && lat in MIN_LATITUDE..MAX_LATITUDE && lon in MIN_LONGITUDE..MAX_LONGITUDE

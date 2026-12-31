@@ -312,7 +312,6 @@
     <string name="target_history_remove">Remove</string>
     <string name="target_history_pin">Pin</string>
     <string name="target_history_unpin">Unpin</string>
-    <string name="target_history_pinned">Pinned destination</string>
     <string name="target_history_active">Active</string>
     <string name="action_clear">Clear</string>
     <string name="action_remove">Remove</string>

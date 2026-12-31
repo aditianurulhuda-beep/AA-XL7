@@ -309,8 +309,7 @@
     <string name="target_history_remove_title">Hapus tujuan ini?</string>
     <string name="target_history_remove">Hapus</string>
     <string name="target_history_pin">Pin</string>
-    <string name="target_history_unpin">Buat pin</string>
-    <string name="target_history_pinned">Tujuan yang di-pin</string>
+    <string name="target_history_unpin">Lepas pin</string>
     <string name="target_history_active">Aktif</string>
     <string name="action_clear">Hapus</string>
     <string name="action_remove">Hapus</string>

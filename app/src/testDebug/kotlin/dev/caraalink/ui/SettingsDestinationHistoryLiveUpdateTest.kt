@@ -21,7 +21,7 @@ class SettingsDestinationHistoryLiveUpdateTest : ComposeFlowTest() {
     @Test
     fun rowAppearsWhenShareLandsAfterScreenOpened() {
         val app = RuntimeEnvironment.getApplication()
-        TargetHistorySettings.clear(app, keepPinned = false)
+        TargetHistorySettings.clear(app)
 
         // Page opened with empty history (user navigated here before sharing).
         setThemedContent { SettingsDestinationHistoryScreen(onBack = {}) }
@@ -38,7 +38,7 @@ class SettingsDestinationHistoryLiveUpdateTest : ComposeFlowTest() {
     @Test
     fun rowAppearsOnResumeAfterShareWhileBackgrounded() {
         val app = RuntimeEnvironment.getApplication()
-        TargetHistorySettings.clear(app, keepPinned = false)
+        TargetHistorySettings.clear(app)
 
         setThemedContent { SettingsDestinationHistoryScreen(onBack = {}) }
         composeRule.onNodeWithText("No shared destinations yet").assertExists()

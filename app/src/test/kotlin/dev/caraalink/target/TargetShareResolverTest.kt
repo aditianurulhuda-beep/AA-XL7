@@ -140,8 +140,7 @@ class TargetShareResolverTest {
     }
 
     @Test
-    fun triesPlacePathNameWhenSubjectHintMisses() = runTest {
-        val queries = mutableListOf<String>()
+    fun triesPlacePathNameWhenSubjectHintMisses() = runTest {        val queries = mutableListOf<String>()
         val result = resolveSharedTarget(
             text = "Check out on Google Maps: https://www.google.com/maps/place/Toko+Bu+Ratna,+Kabupaten+Pekalongan/data=!4m2!3m1!1s0x1",
             subject = "Toko Bu Ratna",
@@ -159,5 +158,39 @@ class TargetShareResolverTest {
         assertEquals("Toko Bu Ratna", result!!.name)
         assertTrue(queries.contains("Toko Bu Ratna"))
         assertTrue(queries.any { it.contains("Pekalongan") })
+    }
+
+    @Test
+    fun diagnosticLogDoesNotLeakUrlOrSubject() = runTest {
+        val logs = mutableListOf<String>()
+        val result = resolveSharedTarget(
+            text = "Some Place\nhttps://maps.app.goo.gl/p1gfdi1qrfr1db7U8",
+            subject = "Private Place Name",
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(
+                redirectResolver = { "https://www.google.com/maps/place/Some+Place/@-6.1,106.8" },
+                log = { logs += it },
+            ),
+        )
+        assertNotNull(result)
+        assertTrue(logs.all { !it.contains("goo.gl") && !it.contains("Private Place Name") })
+        assertTrue(logs.any { it.contains("short=true") })
+    }
+
+    @Test
+    fun skipsWebGeocoderWhenPlatformGeocoderSucceeds() = runTest {
+        val result = resolveSharedTarget(
+            text = "Monas\nhttps://www.google.com/maps/place/Monas",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(
+                geocode = { -6.1753924 to 106.8271528 },
+                webGeocode = { error("web geocoder must not be called") },
+            ),
+        )
+        assertNotNull(result)
+        assertEquals(-6.1753924, result!!.latitude, 0.0001)
     }
 }

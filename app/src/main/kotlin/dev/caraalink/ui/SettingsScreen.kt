@@ -72,7 +72,7 @@ fun SettingsScreen(
                     painterResource(R.drawable.ic_map),
                     stringResource(R.string.settings_target_history_title),
                     supporting = stringResource(R.string.settings_target_history_supporting),
-                    tag = UiTags.HOME_TARGET_HISTORY,
+                    tag = UiTags.SETTINGS_DESTINATION,
                     onClick = { onNavigateDestination(SettingsDestination.DESTINATION_HISTORY) },
                 )
             }

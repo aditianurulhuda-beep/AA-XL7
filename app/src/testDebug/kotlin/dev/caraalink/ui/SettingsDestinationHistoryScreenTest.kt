@@ -37,7 +37,7 @@ class SettingsDestinationHistoryScreenTest : ComposeFlowTest() {
             )
         }
 
-        composeRule.onNodeWithTag(UiTags.HOME_TARGET_HISTORY).performScrollTo().performClick()
+        composeRule.onNodeWithTag(UiTags.SETTINGS_DESTINATION).performScrollTo().performClick()
 
         assertEquals(listOf(SettingsDestination.DESTINATION_HISTORY), destinations)
     }
@@ -48,7 +48,7 @@ class SettingsDestinationHistoryScreenTest : ComposeFlowTest() {
             SettingsDestinationHistoryScreen(onBack = {})
         }
 
-        composeRule.onNodeWithTag(UiTags.HOME_TARGET_HISTORY).assertExists()
+        composeRule.onNodeWithTag(UiTags.SETTINGS_DESTINATION_HISTORY).assertExists()
         composeRule.onNodeWithText("No shared destinations yet").assertExists()
     }
 }
