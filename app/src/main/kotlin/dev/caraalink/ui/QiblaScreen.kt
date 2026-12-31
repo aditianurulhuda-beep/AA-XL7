@@ -319,7 +319,7 @@ private fun QiblaContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 PrayerTimesGroup(prayerTimes, compact = true)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 DashGroup {
                     QiblaReadout(state, onGrantPermission, permanentlyDenied, onOpenAppSettings)
                 }

@@ -46,7 +46,7 @@ internal fun PrayerTimesGroup(prayerTimes: PrayerTimes?, compact: Boolean = fals
     DashGroup {
         if (prayerTimes != null) {
             Column(
-                Modifier.padding(if (compact) 8.dp else 16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES),
+                Modifier.padding(if (compact) 6.dp else 16.dp).testTag(UiTags.QIBLA_PRAYER_TIMES),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 prayerTimes.fajr?.let { PrayerTimeRow(R.string.prayer_fajr, it) }
