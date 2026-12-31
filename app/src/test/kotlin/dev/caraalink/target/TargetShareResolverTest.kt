@@ -119,4 +119,22 @@ class TargetShareResolverTest {
         assertEquals(-6.9292, result.latitude, 0.0001)
         assertEquals(109.6721, result.longitude, 0.0001)
     }
+
+    @Test
+    fun fallsBackToWebGeocoderWhenPlatformGeocoderMisses() = runTest {
+        val result = resolveSharedTarget(
+            text = "Toko Bu Ratna",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(
+                geocode = { null },
+                webGeocode = { -6.9292 to 109.6721 },
+            ),
+        )
+        assertNotNull(result)
+        assertEquals("Toko Bu Ratna", result!!.name)
+        assertEquals(-6.9292, result.latitude, 0.0001)
+        assertEquals(109.6721, result.longitude, 0.0001)
+    }
 }

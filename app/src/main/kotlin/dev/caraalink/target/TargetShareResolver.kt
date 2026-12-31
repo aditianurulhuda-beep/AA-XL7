@@ -7,12 +7,14 @@ import android.os.Build
 import android.util.Log
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 
 /**
  * Resolves a Google Maps share into a [TargetDestination]. Coordinates are
@@ -33,6 +35,7 @@ internal suspend fun resolveSharedTarget(
     resolvers = TargetShareResolvers(
         redirectResolver = ::followRedirects,
         geocode = { query -> geocode(context, query) },
+        webGeocode = { query -> webGeocode(query) },
         log = { Log.w(TAG, it) },
     ),
 )
@@ -41,6 +44,7 @@ internal suspend fun resolveSharedTarget(
 internal data class TargetShareResolvers(
     val redirectResolver: (String) -> String = ::followRedirects,
     val geocode: suspend (String) -> Pair<Double, Double>? = { null },
+    val webGeocode: suspend (String) -> Pair<Double, Double>? = { null },
     val log: (String) -> Unit = { },
 )
 
@@ -72,11 +76,13 @@ internal suspend fun resolveSharedTarget(
             resolvers.log("no coordinates in link and no place-name hint")
             return@withContext null
         }
-        resolvers.geocode(query)?.let { TargetDestination(name, it.first, it.second) }
-            ?: run {
-                resolvers.log("geocoding returned nothing for \"$query\"")
-                null
-            }
+        val geocoded = resolvers.geocode(query) ?: resolvers.webGeocode(query)
+        if (geocoded != null) {
+            TargetDestination(name, geocoded.first, geocoded.second)
+        } else {
+            resolvers.log("geocoding returned nothing for \"$query\"")
+            null
+        }
     }
 }
 
@@ -131,6 +137,29 @@ private suspend fun geocode(context: Context, query: String): Pair<Double, Doubl
     }
     addresses?.firstOrNull { validCoordinates(it.latitude, it.longitude) }
         ?.let { it.latitude to it.longitude }
+}.getOrNull()
+
+private const val WEB_GEOCODE_URL = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q="
+
+/** Web geocoding fallback (OpenStreetMap Nominatim) when the platform Geocoder misses. */
+private fun webGeocode(query: String): Pair<Double, Double>? = runCatching {
+    val url = URL(WEB_GEOCODE_URL + URLEncoder.encode(query, "UTF-8"))
+    val connection = (url.openConnection() as HttpURLConnection).apply {
+        instanceFollowRedirects = true
+        requestMethod = "GET"
+        connectTimeout = NETWORK_TIMEOUT_MS
+        readTimeout = NETWORK_TIMEOUT_MS
+        setRequestProperty("User-Agent", USER_AGENT)
+    }
+    val body = try {
+        connection.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        connection.disconnect()
+    }
+    val first = JSONArray(body).optJSONObject(0) ?: return@runCatching null
+    val lat = first.optString("lat").toDoubleOrNull()
+    val lon = first.optString("lon").toDoubleOrNull()
+    if (lat == null || lon == null || !validCoordinates(lat, lon)) null else lat to lon
 }.getOrNull()
 
 private const val MAX_GEOCODER_RESULTS = 3
