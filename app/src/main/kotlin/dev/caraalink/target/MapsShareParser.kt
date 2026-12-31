@@ -28,6 +28,7 @@ internal object MapsShareParser {
 
     private val URL_REGEX = Regex("https?://[^\\s<>\"']+")
     private val LAZY_COORD_PAIR_REGEX = Regex("(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)")
+    private val LOOSE_COORD_PAIR_REGEX = Regex("(-?\\d+(?:\\.\\d+)?),\\s*(-?\\d+(?:\\.\\d+)?)")
     private val AT_PATTERN = Regex("@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)")
     private val DATA_PATTERN = Regex("!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)")
     private val PLACE_PATH_PATTERN = Regex("/place/([^/?#]+)")
@@ -77,6 +78,15 @@ internal object MapsShareParser {
             ?: text?.lineSequence()?.mapNotNull { line -> cleanName(line) }?.firstOrNull()
             ?: url?.let { fromPlacePath(it) }
             ?: url?.let { fromQueryName(it) }
+
+    /**
+     * First valid "lat, lon" numeric pair anywhere in [text], for shares whose
+     * link carries no coordinates. Returns null when no usable pair exists.
+     */
+    fun parseLooseCoordinates(text: String?): SharedCoordinates? {
+        val match = text?.let { LOOSE_COORD_PAIR_REGEX.find(it) } ?: return null
+        return parsePair(match.groupValues[1], match.groupValues[2])
+    }
 
     /** Query value for [key], URL-decoded. Exposed for place-name hints. */
     fun queryValue(url: String, key: String): String? {

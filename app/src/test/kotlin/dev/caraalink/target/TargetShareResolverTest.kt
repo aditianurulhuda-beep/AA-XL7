@@ -104,4 +104,19 @@ class TargetShareResolverTest {
         )
         assertNull(result)
     }
+
+    @Test
+    fun usesLooseTextCoordinatesWhenShortLinkRedirectFails() = runTest {
+        val result = resolveSharedTarget(
+            text = "Toko Bu Ratna\n-6.9292,109.6721\nhttps://maps.app.goo.gl/AbCdEf",
+            subject = null,
+            defaultName = "Destination",
+            ioDispatcher = dispatcher,
+            resolvers = TargetShareResolvers(redirectResolver = { error("network down") }),
+        )
+        assertNotNull(result)
+        assertEquals("Toko Bu Ratna", result!!.name)
+        assertEquals(-6.9292, result.latitude, 0.0001)
+        assertEquals(109.6721, result.longitude, 0.0001)
+    }
 }

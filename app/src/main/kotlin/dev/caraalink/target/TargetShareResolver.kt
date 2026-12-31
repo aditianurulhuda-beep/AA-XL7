@@ -52,22 +52,22 @@ internal suspend fun resolveSharedTarget(
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     resolvers: TargetShareResolvers = TargetShareResolvers(),
 ): TargetDestination? = withContext(ioDispatcher) {
-    val originalUrl = MapsShareParser.extractMapsUrl(text) ?: run {
-        resolvers.log("shared text contains no Google Maps URL")
-        return@withContext null
+    val originalUrl = MapsShareParser.extractMapsUrl(text)
+    val urlCoordinates = originalUrl?.let { url ->
+        val resolved = if (MapsShareParser.isShortMapsLink(url)) {
+            runCatching { resolvers.redirectResolver(url) }.getOrDefault(url)
+        } else {
+            url
+        }
+        MapsShareParser.parseCoordinates(resolved) ?: MapsShareParser.parseCoordinates(url)
     }
-    val resolvedUrl = if (MapsShareParser.isShortMapsLink(originalUrl)) {
-        runCatching { resolvers.redirectResolver(originalUrl) }.getOrDefault(originalUrl)
-    } else {
-        originalUrl
-    }
-    val coordinates = MapsShareParser.parseCoordinates(resolvedUrl)
-        ?: MapsShareParser.parseCoordinates(originalUrl)
-    val hint = MapsShareParser.nameHint(text, subject, resolvedUrl)
+    val coordinates = urlCoordinates ?: MapsShareParser.parseLooseCoordinates(text)
+    val hint = MapsShareParser.nameHint(text, subject, originalUrl)
     val name = hint?.takeIf { it.isNotBlank() } ?: defaultName
     if (coordinates != null) {
         TargetDestination(name, coordinates.latitude, coordinates.longitude)
     } else {
+        if (originalUrl == null) resolvers.log("shared text contains no Google Maps URL")
         val query = hint?.takeIf { it.isNotBlank() } ?: run {
             resolvers.log("no coordinates in link and no place-name hint")
             return@withContext null
@@ -129,7 +129,16 @@ private suspend fun geocode(context: Context, query: String): Pair<Double, Doubl
         @Suppress("DEPRECATION")
         geocoder.getFromLocationName(query, MAX_GEOCODER_RESULTS)
     }
-    addresses?.firstOrNull()?.let { it.latitude to it.longitude }
+    addresses?.firstOrNull { validCoordinates(it.latitude, it.longitude) }
+        ?.let { it.latitude to it.longitude }
 }.getOrNull()
 
-private const val MAX_GEOCODER_RESULTS = 1
+private const val MAX_GEOCODER_RESULTS = 3
+
+private const val MAX_LATITUDE = 90.0
+private const val MIN_LATITUDE = -90.0
+private const val MAX_LONGITUDE = 180.0
+private const val MIN_LONGITUDE = -180.0
+
+private fun validCoordinates(lat: Double, lon: Double): Boolean =
+    lat.isFinite() && lon.isFinite() && lat in MIN_LATITUDE..MAX_LATITUDE && lon in MIN_LONGITUDE..MAX_LONGITUDE

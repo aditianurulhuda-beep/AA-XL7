@@ -19,6 +19,20 @@ class MapsShareParserTest {
     }
 
     @Test
+    fun parsesLooseCoordinatesFromPlainText() {
+        val coordinates = MapsShareParser.parseLooseCoordinates("Toko Bu Ratna -6.9292, 109.6721")
+        assertNotNull(coordinates)
+        assertEquals(-6.9292, coordinates!!.latitude, 0.0001)
+        assertEquals(109.6721, coordinates.longitude, 0.0001)
+    }
+
+    @Test
+    fun looseCoordinatesNullWhenNoNumericPair() {
+        assertNull(MapsShareParser.parseLooseCoordinates("Toko Bu Ratna"))
+        assertNull(MapsShareParser.parseLooseCoordinates(null))
+    }
+
+    @Test
     fun parsesCoordinatesFromEncodedDataBlock() {
         val url = "https://www.google.com/maps/place/Monas/data=!4m2!3m1!1s0x2e69f3!3d-6.1753924!4d106.8271528"
         val coordinates = MapsShareParser.parseCoordinates(url)
