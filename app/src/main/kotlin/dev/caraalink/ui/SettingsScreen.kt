@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import android.app.Activity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
@@ -23,6 +24,7 @@ import dev.caraalink.update.UpdateChecker
 
 @Composable
 fun SettingsScreen(
+    activity: Activity,
     onBack: () -> Unit,
     actions: SettingsScreenActions,
 ) {
@@ -41,6 +43,8 @@ fun SettingsScreen(
             LanguageRow(onLanguageChange)
             SectionHeader(stringResource(R.string.settings_section_appearance))
             ThemeModeRow()
+            UiOrientationRow(activity)
+            CarNameRow()
             SectionHeader(stringResource(R.string.settings_section_features))
             QiblaFeatureRows(onEnabledChange = onQiblaEnabledChange)
             MirrorModeRow(onEnabledChange = onMirrorEnabledChange)

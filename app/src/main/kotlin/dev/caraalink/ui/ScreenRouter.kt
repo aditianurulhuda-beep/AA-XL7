@@ -126,6 +126,7 @@ internal fun MainNavigation(args: MainNavigationArgs) {
             primaryModeActions = primaryActions,
         )
         Screen.SETTINGS -> SettingsScreen(
+            activity = args.activity,
             onBack = back,
             actions = SettingsScreenActions(
                 onNavigateDestination = { onScreenChange(settingsScreen(it), true) },
@@ -147,7 +148,6 @@ internal fun MainNavigation(args: MainNavigationArgs) {
         Screen.CHANGELOG -> ChangelogScreen(onBack = back)
         Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
         Screen.SETTINGS_CONNECTION -> SettingsConnectionScreen(
-            activity = args.activity,
             onBack = back,
         )
         Screen.SETTINGS_VIDEO -> SettingsVideoScreen(onBack = back)

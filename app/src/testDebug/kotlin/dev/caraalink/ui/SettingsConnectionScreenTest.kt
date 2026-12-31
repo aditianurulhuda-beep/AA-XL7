@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -21,13 +22,12 @@ class SettingsConnectionScreenTest : ComposeFlowTest() {
     @Test
     fun settingsConnectionScreenMountsWithoutCrash() {
         setThemedContent {
-            SettingsConnectionScreen(activity = fakeActivity(), onBack = {})
+            SettingsConnectionScreen(onBack = {})
         }
 
-        // SubScreen uppercases its title ("CONNECTION"); the orientation row
-        // label is rendered as-is ("App orientation"), so assert on that to
-        // confirm the page mounted and composed without crashing.
-        composeRule.onNodeWithText("App orientation").assertExists()
+        // SubScreen uppercases its title; assert on the stable tag instead of
+        // the uppercased locale string so the ID build stays testable.
+        composeRule.onNodeWithTag(UiTags.SETTINGS_CONNECTION_SUB_SCREEN).assertExists()
     }
 
     @Test
@@ -35,6 +35,7 @@ class SettingsConnectionScreenTest : ComposeFlowTest() {
         val destinations = mutableListOf<SettingsDestination>()
         setThemedContent {
             SettingsScreen(
+                activity = fakeActivity(),
                 onBack = {},
                 actions = SettingsScreenActions(
                     onNavigateDestination = { destinations += it },
@@ -45,7 +46,7 @@ class SettingsConnectionScreenTest : ComposeFlowTest() {
             )
         }
 
-        composeRule.onNodeWithText("Connection").performScrollTo().performClick()
+        composeRule.onNodeWithTag(UiTags.SETTINGS_CONNECTION).performScrollTo().performClick()
 
         assertEquals(listOf(SettingsDestination.CONNECTION), destinations)
     }
@@ -55,6 +56,7 @@ class SettingsConnectionScreenTest : ComposeFlowTest() {
         val destinations = mutableListOf<SettingsDestination>()
         setThemedContent {
             SettingsScreen(
+                activity = fakeActivity(),
                 onBack = {},
                 actions = SettingsScreenActions(
                     onNavigateDestination = { destinations += it },
@@ -65,7 +67,7 @@ class SettingsConnectionScreenTest : ComposeFlowTest() {
             )
         }
 
-        composeRule.onNodeWithText("Video").performScrollTo().performClick()
+        composeRule.onNodeWithTag(UiTags.SETTINGS_VIDEO).performScrollTo().performClick()
 
         assertEquals(listOf(SettingsDestination.VIDEO), destinations)
     }
