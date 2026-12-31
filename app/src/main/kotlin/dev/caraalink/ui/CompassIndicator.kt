@@ -47,22 +47,22 @@ import dev.caraalink.ui.theme.Dash
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** 8 mata angin; derajat dihitung dari indeks (45° per penjuru). */
+/** 8 compass points; degrees computed from index (45° per point). */
 private val COMPASS_POINTS_FULL = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
     .mapIndexed { index, name -> CompassPoint(name, index * COMPASS_POINT_STEP_FULL_DEGREES) }
 
-/** 4 mata angin; derajat dihitung dari indeks (90° per penjuru). */
+/** 4 compass points; degrees computed from index (90° per point). */
 private val COMPASS_POINTS_SIMPLE = listOf("N", "E", "S", "W")
     .mapIndexed { index, name -> CompassPoint(name, index * COMPASS_POINT_STEP_SIMPLE_DEGREES) }
 
 private data class CompassPoint(val label: String, val degrees: Float)
 
 /**
- * Kompas: bezel lingkaran, label mata angin berputar sesuai heading. Mode biasa:
- * logo app statis di tengah dengan teks derajat heading. Mode tujuan
- * ([CompassIndicatorOptions.targetBearingDegrees] terisi): logo app berputar
- * menunjuk arah tujuan, teks derajat dihapus, dan segitiga merah di tepi atas
- * menandai arah hadap saat ini.
+ * Compass: circular bezel, cardinal labels rotate with heading. Normal mode:
+ * app logo static in centre with heading degrees text. Destination mode
+ * ([CompassIndicatorOptions.targetBearingDegrees] set): app logo rotates
+ * to point towards the target, degrees text removed, and red triangle at top rim
+ * marks current heading.
  */
 @Composable
 fun CompassIndicator(
@@ -170,7 +170,7 @@ fun CompassIndicator(
     }
 }
 
-/** Segitiga merah di tepi atas: penanda arah hadap ponsel saat ini. */
+/** Red triangle at the top rim: marker for the phone's current heading. */
 @Composable
 private fun CurrentHeadingMarker(
     size: Dp,
@@ -197,7 +197,7 @@ private fun CurrentHeadingMarker(
     )
 }
 
-/** Label 8 mata angin berputar mengikuti lingkaran. */
+/** The 8 cardinal direction labels that rotate around the compass circle. */
 @Composable
 private fun CompassLabels(
     size: Dp,
@@ -249,15 +249,16 @@ private fun compassCenterColorFilter(qiblaMode: Boolean): ColorFilter? =
     if (qiblaMode) ColorFilter.tint(QIBLA_CENTER_TINT) else null
 
 /**
- * Segitiga kiblat di tepi bezel kompas. Seluruh kotak berputar sekitar pusat
- * kompas menurut [pointer], jadi posisi dan arah segitiga cùng menunjuk kiblat.
- * Segitiga berukuran [QIBLA_MARKER_SIZE_RATIO] x ukuran kompas dengan alas
- * selaras di rim atas.
+ * Qibla triangle on the compass bezel. The whole box rotates around the compass
+ * centre according to [pointer], so the triangle's position and orientation
+ * both point towards Qibla.
+ * The triangle is sized [QIBLA_MARKER_SIZE_RATIO] x compass size, with its base
+ * flush at the top rim.
  *
- * Warna: [Dash.success] (hijau) saat Qibla [qiblaAligned], [QIBLA_MARKER_COLOR]
- * (kuning/amber) saat belum. Sengaja beda dari [TARGET_HEADING_MARKER_COLOR]
- * (merah) yang dipakai [CurrentHeadingMarker] untuk arah hadap ponsel di mode
- * tujuan, agar warna merah hanya punya satu arti.
+ * Colour: [Dash.success] (green) when Qibla is [qiblaAligned], [QIBLA_MARKER_COLOR]
+ * (yellow/amber) otherwise. Deliberately distinct from [TARGET_HEADING_MARKER_COLOR]
+ * (red) used by [CurrentHeadingMarker] for the phone heading in destination mode,
+ * so red only ever means one thing.
  */
 @Composable
 private fun QiblaBezelMarker(
