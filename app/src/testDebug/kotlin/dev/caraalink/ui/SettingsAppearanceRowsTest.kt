@@ -28,7 +28,9 @@ class SettingsAppearanceRowsTest : ComposeFlowTest() {
             )
         }
 
-        composeRule.onNodeWithText("App orientation").assertExists()
-        composeRule.onNodeWithText("Car name").assertExists()
+        // Scroll to each row so the test also proves they are reachable, not
+        // merely present in the composition (closer to what a user does).
+        composeRule.onNodeWithText("App orientation").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Car name").performScrollTo().assertExists()
     }
 }
