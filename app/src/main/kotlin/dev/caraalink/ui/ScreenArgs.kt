@@ -48,6 +48,7 @@ data class CompassIndicatorOptions(
     val simpleCompass: Boolean = false,
     val qiblaAligned: Boolean = false,
     val targetBearingDegrees: Float? = null,
+    val onTargetLongPress: (() -> Unit)? = null,
 )
 
 /** Destination readout shown in the dashboard top bar while a target is active. */
@@ -55,5 +56,4 @@ data class TopBarTargetInfo(
     val name: String,
     val distance: String,
     val deviation: String,
-    val onClear: () -> Unit,
 )

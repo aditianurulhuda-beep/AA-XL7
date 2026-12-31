@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.IconButton
@@ -128,9 +127,9 @@ fun DashTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Wordmark()
+                    Wordmark(targetInfo)
                 }
             }
             Row(
@@ -175,45 +174,15 @@ fun DashTopBar(
                 }
             }
         }
-        if (targetInfo != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = TARGET_INFO_TOP_PADDING),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "${targetInfo.name} · ${targetInfo.distance} · ${targetInfo.deviation}",
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag(UiTags.HOME_TARGET_INFO),
-                    color = Dash.text,
-                    fontSize = TARGET_INFO_FONT_SIZE_SP,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                IconButton(
-                    onClick = targetInfo.onClear,
-                    modifier = Modifier.size(TARGET_CLEAR_BUTTON_SIZE).testTag(UiTags.HOME_TARGET_CLEAR),
-                ) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.target_clear),
-                        tint = Dash.muted,
-                        modifier = Modifier.size(TARGET_CLEAR_ICON_SIZE),
-                    )
-                }
-            }
-        }
     }
 }
 
-private val TARGET_INFO_TOP_PADDING = 2.dp
 private val TARGET_INFO_FONT_SIZE_SP = 11.sp
-private val TARGET_CLEAR_BUTTON_SIZE = 28.dp
-private val TARGET_CLEAR_ICON_SIZE = 16.dp
 
-/** The app-name wordmark with byline, shared by the top bar and [BrandBar]. */
+/** The app-name wordmark with byline, shared by the top bar and [BrandBar].
+ *  When [targetInfo] is set, the target summary replaces the byline. */
 @Composable
-fun Wordmark() {
+fun Wordmark(targetInfo: TopBarTargetInfo? = null) {
     Text(
         stringResource(R.string.app_name).uppercase(),
         color = Dash.teal,
@@ -221,7 +190,18 @@ fun Wordmark() {
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 1.5.sp,
     )
-    Byline()
+    if (targetInfo != null) {
+        Text(
+            text = "${targetInfo.name} · ${targetInfo.distance} · ${targetInfo.deviation}",
+            modifier = Modifier.testTag(UiTags.HOME_TARGET_INFO),
+            color = Dash.muted,
+            fontSize = TARGET_INFO_FONT_SIZE_SP,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    } else {
+        Byline()
+    }
 }
 
 /** Rounded dashboard-card surface shared by [DashGroup] and the setup/help cards. */

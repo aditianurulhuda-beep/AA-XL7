@@ -249,7 +249,6 @@
     <string name="target_default_name">Destination</string>
     <string name="target_share_saved">Destination set: %1$s</string>
     <string name="target_share_failed">Could not read the shared destination</string>
-    <string name="target_clear">Remove destination</string>
     <string name="target_distance_m" translatable="false">%1$s m</string>
     <string name="target_distance_km" translatable="false">%1$s km</string>
     <string name="target_deviation_right">%1$d° right</string>

@@ -16,7 +16,6 @@ object UiTags {
     const val HOME_COMPASS = "home_compass"
     const val HOME_TARGET_HEADING_MARKER = "home_target_heading_marker"
     const val HOME_TARGET_INFO = "home_target_info"
-    const val HOME_TARGET_CLEAR = "home_target_clear"
     const val HOME_RING = "home_ring"
     const val HOME_TITLE = "home_title"
     const val HOME_MODE_STATUS = "home_mode_status"

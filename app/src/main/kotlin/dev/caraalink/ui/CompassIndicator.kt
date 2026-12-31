@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -24,6 +25,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +73,18 @@ fun CompassIndicator(
     val qiblaAligned = options.qiblaAligned
     val targetBearingDegrees = options.targetBearingDegrees?.takeIf { it.isFinite() }
     val logoRotation = targetBearingDegrees?.let { qiblaPointerDegrees(headingDegrees, it) } ?: 0f
+    val haptic = LocalHapticFeedback.current
+    val targetLongPress = options.onTargetLongPress?.takeIf { targetBearingDegrees != null }
+    val longPressModifier = if (targetLongPress != null) {
+        Modifier.pointerInput(targetLongPress) {
+            detectTapGestures(onLongPress = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                targetLongPress()
+            })
+        }
+    } else {
+        Modifier
+    }
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
@@ -85,6 +101,7 @@ fun CompassIndicator(
                     CircleShape,
                 )
                 .clip(CircleShape)
+                .then(longPressModifier)
                 .testTag(tag),
             contentAlignment = Alignment.Center,
         ) {

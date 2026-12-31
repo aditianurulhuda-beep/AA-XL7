@@ -154,6 +154,7 @@ fun HomeConnectedPage(
                 targetBearingDegrees = targetState.target?.bearingDegrees,
             ),
             onZeroTilt = { gyroSensor.zero() },
+            onClearTarget = { TargetDestinationSettings.clear(context) },
         )
     }
 }
@@ -176,6 +177,7 @@ internal fun HomeConnectedScreen(
     speedKmhFlow: StateFlow<Float>,
     readings: DashboardReadings = DashboardReadings(),
     onZeroTilt: () -> Unit = {},
+    onClearTarget: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -192,6 +194,7 @@ internal fun HomeConnectedScreen(
         tiltFb = readings.tiltFb,
         heading = readings.heading,
         targetBearingDegrees = readings.targetBearingDegrees,
+        onClearTarget = onClearTarget,
         speedKmhFlow = speedKmhFlow,
         carName = carName,
         circleSize = circleSize,
@@ -345,7 +348,6 @@ private fun rememberTopBarTargetInfo(target: TargetCompassState?): TopBarTargetI
         name = target.destination.name,
         distance = distance,
         deviation = deviation,
-        onClear = { TargetDestinationSettings.clear(context) },
     )
 }
 
@@ -447,6 +449,7 @@ private data class ConnectedIndicators(
     val tiltFb: Float,
     val heading: Float,
     val targetBearingDegrees: Float?,
+    val onClearTarget: () -> Unit,
     val speedKmhFlow: StateFlow<Float>,
     val carName: String,
     val circleSize: Dp,
@@ -471,6 +474,7 @@ private fun LandscapeIndicators(
             options = CompassIndicatorOptions(
                 size = i.circleSize,
                 targetBearingDegrees = i.targetBearingDegrees,
+                onTargetLongPress = i.onClearTarget,
             ),
         )
         ConnectedSpeedometerColumn(i.speedKmhFlow, i.circleSize)
@@ -496,6 +500,7 @@ private fun PortraitIndicators(
             options = CompassIndicatorOptions(
                 size = i.circleSize,
                 targetBearingDegrees = i.targetBearingDegrees,
+                onTargetLongPress = i.onClearTarget,
             ),
         )
         Spacer(Modifier.height(INDICATOR_GAP))

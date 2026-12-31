@@ -1,9 +1,10 @@
 package dev.caraalink.ui
 
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,8 +44,7 @@ class TargetCompassTest : ComposeFlowTest() {
     }
 
     @Test
-    fun topBarShowsTargetInfoAndClearAction() {
-        var cleared = false
+    fun topBarShowsTargetInfoInsteadOfByline() {
         setThemedContent {
             DashTopBar(
                 activePage = PrimaryPage.DASHBOARD,
@@ -53,7 +53,6 @@ class TargetCompassTest : ComposeFlowTest() {
                         name = "Monas",
                         distance = "1.2 km",
                         deviation = "35° right",
-                        onClear = { cleared = true },
                     ),
                 ),
                 onOpenSettings = {},
@@ -64,7 +63,23 @@ class TargetCompassTest : ComposeFlowTest() {
         composeRule.onNodeWithTag(UiTags.HOME_TARGET_INFO)
             .assertExists()
             .assertTextContains("Monas", substring = true)
-        composeRule.onNodeWithTag(UiTags.HOME_TARGET_CLEAR).performClick()
+    }
+
+    @Test
+    fun longPressCompassClearsTargetOnlyInTargetMode() {
+        var cleared = false
+        setThemedContent {
+            CompassIndicator(
+                headingDegrees = 0f,
+                options = CompassIndicatorOptions(
+                    size = 200.dp,
+                    targetBearingDegrees = 90f,
+                    onTargetLongPress = { cleared = true },
+                ),
+            )
+        }
+
+        composeRule.onNodeWithTag(UiTags.HOME_COMPASS).performTouchInput { longClick() }
         assertTrue(cleared)
     }
 }
