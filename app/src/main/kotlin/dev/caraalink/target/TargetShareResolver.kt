@@ -57,6 +57,8 @@ internal suspend fun resolveSharedTarget(
     resolvers: TargetShareResolvers = TargetShareResolvers(),
 ): TargetDestination? = withContext(ioDispatcher) {
     val originalUrl = MapsShareParser.extractMapsUrl(text)
+    val shortLink = originalUrl?.let { MapsShareParser.isShortMapsLink(it) }
+    resolvers.log("resolving share: url=$originalUrl short=$shortLink subject=$subject")
     val urlCoordinates = originalUrl?.let { url ->
         val resolved = if (MapsShareParser.isShortMapsLink(url)) {
             runCatching { resolvers.redirectResolver(url) }.getOrDefault(url)
