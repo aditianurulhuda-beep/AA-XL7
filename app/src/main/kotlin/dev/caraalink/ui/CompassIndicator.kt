@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -129,8 +131,11 @@ fun CompassIndicator(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_qs_logo),
+                    painter = painterResource(
+                        compassCenterPainterRes(qiblaModeEnabled(qiblaBearingDegrees)),
+                    ),
                     contentDescription = null,
+                    colorFilter = compassCenterColorFilter(qiblaModeEnabled(qiblaBearingDegrees)),
                     modifier = Modifier
                         .size(logoSizeDp.dp)
                         .rotate(logoRotation),
@@ -154,28 +159,13 @@ fun CompassIndicator(
                 )
             }
         }
-        if (qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite()) {
-            val pointer = qiblaPointerDegrees(headingDegrees, qiblaBearingDegrees)
-            Box(
-                modifier = Modifier
-                    .size(size)
-                    .rotate(pointer),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_kabah),
-                    contentDescription = stringResource(R.string.qibla_marker),
-                    tint = if (
-                        qiblaAligned ||
-                        isQiblaAligned(headingDegrees, qiblaBearingDegrees)
-                    ) {
-                        Dash.success
-                    } else {
-                        QIBLA_MARKER_COLOR
-                    },
-                    modifier = Modifier
-                        .size((size.value * QIBLA_MARKER_SIZE_RATIO).dp)
-                        .testTag(UiTags.QIBLA_MARKER),
+        if (qiblaModeEnabled(qiblaBearingDegrees)) {
+            qiblaBearingDegrees?.let { bearing ->
+                QiblaBezelMarker(
+                    size = size,
+                    headingDegrees = headingDegrees,
+                    qiblaBearingDegrees = bearing,
+                    qiblaAligned = qiblaAligned,
                 )
             }
         }
@@ -249,6 +239,52 @@ private fun CompassLabels(
     }
 }
 
+private fun qiblaModeEnabled(qiblaBearingDegrees: Float?): Boolean =
+    qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite()
+
+private fun compassCenterPainterRes(qiblaMode: Boolean): Int =
+    if (qiblaMode) R.drawable.ic_kabah else R.drawable.ic_qs_logo
+
+private fun compassCenterColorFilter(qiblaMode: Boolean): ColorFilter? =
+    if (qiblaMode) ColorFilter.tint(Color.White) else null
+
+@Composable
+private fun QiblaBezelMarker(
+    size: Dp,
+    headingDegrees: Float,
+    qiblaBearingDegrees: Float,
+    qiblaAligned: Boolean,
+) {
+    val pointer = qiblaPointerDegrees(headingDegrees, qiblaBearingDegrees)
+    val aligned = qiblaAligned || isQiblaAligned(headingDegrees, qiblaBearingDegrees)
+    val qiblaMarkerDescription = stringResource(R.string.qibla_marker)
+    val markerColor = if (aligned) Dash.success else TARGET_HEADING_MARKER_COLOR
+    Box(
+        modifier = Modifier
+            .size(size)
+            .rotate(pointer),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(
+            modifier = Modifier
+                .size((size.value * QIBLA_MARKER_SIZE_RATIO).dp)
+                .testTag(UiTags.QIBLA_MARKER)
+                .semantics { contentDescription = qiblaMarkerDescription }
+                .drawBehind {
+                    val markerWidth = this.size.width
+                    val markerHeight = this.size.height
+                    val path = Path().apply {
+                        moveTo(markerWidth / 2f, markerHeight)
+                        lineTo(0f, 0f)
+                        lineTo(markerWidth, 0f)
+                        close()
+                    }
+                    drawPath(path, markerColor)
+                },
+        )
+    }
+}
+
 private const val SCALE_REFERENCE_DP = 200f
 // Mirrors MaterialTheme.typography.titleMedium font size.
 private const val COMPASS_LABEL_FONT_BASE_SP = 14f
@@ -268,8 +304,6 @@ private const val HALF_TURN_DEGREES = 180f
 private const val FULL_TURN_DEGREES = 360f
 private const val COMPASS_LABEL_HIDE_NEAR_QIBLA_DEGREES = 45f
 private const val QIBLA_MARKER_SIZE_RATIO = 0.16f
-private const val QIBLA_MARKER_COLOR_VALUE = 0xFFFFD54FL
-private val QIBLA_MARKER_COLOR = Color(QIBLA_MARKER_COLOR_VALUE)
 
 private const val TARGET_MARKER_WIDTH_RATIO = 0.07f
 private const val TARGET_MARKER_HEIGHT_RATIO = 0.045f
