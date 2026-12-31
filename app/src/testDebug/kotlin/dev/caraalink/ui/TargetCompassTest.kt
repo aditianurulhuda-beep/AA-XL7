@@ -82,4 +82,48 @@ class TargetCompassTest : ComposeFlowTest() {
         composeRule.onNodeWithTag(UiTags.HOME_COMPASS).performTouchInput { longClick() }
         assertTrue(cleared)
     }
+
+    @Test
+    fun qiblaMarkerAbsentWhenNoQiblaBearing() {
+        setThemedContent {
+            CompassIndicator(
+                headingDegrees = 0f,
+                options = CompassIndicatorOptions(size = 200.dp, qiblaBearingDegrees = null),
+            )
+        }
+
+        composeRule.onNodeWithTag(UiTags.QIBLA_MARKER).assertDoesNotExist()
+    }
+
+    @Test
+    fun qiblaMarkerPresentWhenQiblaBearingProvided() {
+        setThemedContent {
+            CompassIndicator(
+                headingDegrees = 0f,
+                options = CompassIndicatorOptions(
+                    size = 200.dp,
+                    qiblaBearingDegrees = 90f,
+                    qiblaAligned = false,
+                ),
+            )
+        }
+
+        composeRule.onNodeWithTag(UiTags.QIBLA_MARKER).assertExists()
+    }
+
+    @Test
+    fun qiblaMarkerPresentWhenAligned() {
+        setThemedContent {
+            CompassIndicator(
+                headingDegrees = 0f,
+                options = CompassIndicatorOptions(
+                    size = 200.dp,
+                    qiblaBearingDegrees = 90f,
+                    qiblaAligned = true,
+                ),
+            )
+        }
+
+        composeRule.onNodeWithTag(UiTags.QIBLA_MARKER).assertExists()
+    }
 }

@@ -24,15 +24,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,22 +47,22 @@ import dev.caraalink.ui.theme.Dash
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** 8 mata angin; derajat dihitung dari indeks (45° per penjuru). */
+/** 8 compass points; degrees computed from index (45° per point). */
 private val COMPASS_POINTS_FULL = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
     .mapIndexed { index, name -> CompassPoint(name, index * COMPASS_POINT_STEP_FULL_DEGREES) }
 
-/** 4 mata angin; derajat dihitung dari indeks (90° per penjuru). */
+/** 4 compass points; degrees computed from index (90° per point). */
 private val COMPASS_POINTS_SIMPLE = listOf("N", "E", "S", "W")
     .mapIndexed { index, name -> CompassPoint(name, index * COMPASS_POINT_STEP_SIMPLE_DEGREES) }
 
 private data class CompassPoint(val label: String, val degrees: Float)
 
 /**
- * Kompas: bezel lingkaran, label mata angin berputar sesuai heading. Mode biasa:
- * logo app statis di tengah dengan teks derajat heading. Mode tujuan
- * ([CompassIndicatorOptions.targetBearingDegrees] terisi): logo app berputar
- * menunjuk arah tujuan, teks derajat dihapus, dan segitiga merah di tepi atas
- * menandai arah hadap saat ini.
+ * Compass: circular bezel, cardinal labels rotate with heading. Normal mode:
+ * app logo static in centre with heading degrees text. Destination mode
+ * ([CompassIndicatorOptions.targetBearingDegrees] set): app logo rotates
+ * to point towards the target, degrees text removed, and red triangle at top rim
+ * marks current heading.
  */
 @Composable
 fun CompassIndicator(
@@ -72,6 +75,7 @@ fun CompassIndicator(
     val tag = options.tag
     val simpleCompass = options.simpleCompass
     val qiblaAligned = options.qiblaAligned
+    val qiblaMode = qiblaModeEnabled(qiblaBearingDegrees)
     val targetBearingDegrees = options.targetBearingDegrees?.takeIf { it.isFinite() }
     val logoRotation = targetBearingDegrees?.let { qiblaPointerDegrees(headingDegrees, it) } ?: 0f
     val haptic = LocalHapticFeedback.current
@@ -129,8 +133,9 @@ fun CompassIndicator(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_qs_logo),
+                    painter = painterResource(compassCenterPainterRes(qiblaMode)),
                     contentDescription = null,
+                    colorFilter = compassCenterColorFilter(qiblaMode),
                     modifier = Modifier
                         .size(logoSizeDp.dp)
                         .rotate(logoRotation),
@@ -154,35 +159,18 @@ fun CompassIndicator(
                 )
             }
         }
-        if (qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite()) {
-            val pointer = qiblaPointerDegrees(headingDegrees, qiblaBearingDegrees)
-            Box(
-                modifier = Modifier
-                    .size(size)
-                    .rotate(pointer),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_kabah),
-                    contentDescription = stringResource(R.string.qibla_marker),
-                    tint = if (
-                        qiblaAligned ||
-                        isQiblaAligned(headingDegrees, qiblaBearingDegrees)
-                    ) {
-                        Dash.success
-                    } else {
-                        QIBLA_MARKER_COLOR
-                    },
-                    modifier = Modifier
-                        .size((size.value * QIBLA_MARKER_SIZE_RATIO).dp)
-                        .testTag(UiTags.QIBLA_MARKER),
-                )
-            }
+        qiblaBearingDegrees?.takeIf { it.isFinite() }?.let { bearing ->
+            QiblaBezelMarker(
+                size = size,
+                headingDegrees = headingDegrees,
+                qiblaBearingDegrees = bearing,
+                qiblaAligned = qiblaAligned,
+            )
         }
     }
 }
 
-/** Segitiga merah di tepi atas: penanda arah hadap ponsel saat ini. */
+/** Red triangle at the top rim: marker for the phone's current heading. */
 @Composable
 private fun CurrentHeadingMarker(
     size: Dp,
@@ -209,7 +197,7 @@ private fun CurrentHeadingMarker(
     )
 }
 
-/** Label 8 mata angin berputar mengikuti lingkaran. */
+/** The 8 cardinal direction labels that rotate around the compass circle. */
 @Composable
 private fun CompassLabels(
     size: Dp,
@@ -249,6 +237,62 @@ private fun CompassLabels(
     }
 }
 
+private fun qiblaModeEnabled(qiblaBearingDegrees: Float?): Boolean =
+    qiblaBearingDegrees != null && qiblaBearingDegrees.isFinite()
+
+private fun compassCenterPainterRes(qiblaMode: Boolean): Int =
+    if (qiblaMode) R.drawable.ic_kabah else R.drawable.ic_qs_logo
+
+private val QIBLA_CENTER_TINT = Color.White
+
+private fun compassCenterColorFilter(qiblaMode: Boolean): ColorFilter? =
+    if (qiblaMode) ColorFilter.tint(QIBLA_CENTER_TINT) else null
+
+/**
+ * Qibla triangle on the compass bezel. The whole box rotates around the compass
+ * centre according to [pointer], so the triangle's position and orientation
+ * both point towards Qibla.
+ * The triangle is sized [QIBLA_MARKER_SIZE_RATIO] x compass size, with its base
+ * flush at the top rim.
+ *
+ * Colour: [Dash.success] (green) when Qibla is [qiblaAligned], [QIBLA_MARKER_COLOR]
+ * (yellow/amber) otherwise. Deliberately distinct from [TARGET_HEADING_MARKER_COLOR]
+ * (red) used by [CurrentHeadingMarker] for the phone heading in destination mode,
+ * so red only ever means one thing.
+ */
+@Composable
+private fun QiblaBezelMarker(
+    size: Dp,
+    headingDegrees: Float,
+    qiblaBearingDegrees: Float,
+    qiblaAligned: Boolean,
+) {
+    val pointer = qiblaPointerDegrees(headingDegrees, qiblaBearingDegrees)
+    val aligned = qiblaAligned || isQiblaAligned(headingDegrees, qiblaBearingDegrees)
+    val qiblaMarkerDescription = stringResource(R.string.qibla_marker)
+    val markerColor = if (aligned) Dash.success else QIBLA_MARKER_COLOR
+    val density = LocalDensity.current
+    val markerSizePx = with(density) { (size.value * QIBLA_MARKER_SIZE_RATIO).dp.toPx() }
+
+    Box(
+        modifier = Modifier
+            .size(size)
+            .rotate(pointer)
+            .testTag(UiTags.QIBLA_MARKER)
+            .semantics { contentDescription = qiblaMarkerDescription }
+            .drawBehind {
+                val cx = this.size.width / 2f
+                val path = Path().apply {
+                    moveTo(cx, markerSizePx)
+                    lineTo(cx - markerSizePx / 2f, 0f)
+                    lineTo(cx + markerSizePx / 2f, 0f)
+                    close()
+                }
+                drawPath(path, markerColor)
+            },
+    )
+}
+
 private const val SCALE_REFERENCE_DP = 200f
 // Mirrors MaterialTheme.typography.titleMedium font size.
 private const val COMPASS_LABEL_FONT_BASE_SP = 14f
@@ -267,13 +311,14 @@ private const val COMPASS_POINT_STEP_SIMPLE_DEGREES = 90f
 private const val HALF_TURN_DEGREES = 180f
 private const val FULL_TURN_DEGREES = 360f
 private const val COMPASS_LABEL_HIDE_NEAR_QIBLA_DEGREES = 45f
-private const val QIBLA_MARKER_SIZE_RATIO = 0.16f
-private const val QIBLA_MARKER_COLOR_VALUE = 0xFFFFD54FL
-private val QIBLA_MARKER_COLOR = Color(QIBLA_MARKER_COLOR_VALUE)
+private const val QIBLA_MARKER_SIZE_RATIO = 0.12f
 
 private const val TARGET_MARKER_WIDTH_RATIO = 0.07f
 private const val TARGET_MARKER_HEIGHT_RATIO = 0.045f
 private const val TARGET_MARKER_TOP_RATIO = 0.025f
 private const val TARGET_HEADING_MARKER_COLOR_VALUE = 0xFFE53935
 private val TARGET_HEADING_MARKER_COLOR = Color(TARGET_HEADING_MARKER_COLOR_VALUE)
+
+private const val QIBLA_MARKER_COLOR_VALUE = 0xFFFFD54F
+private val QIBLA_MARKER_COLOR = Color(QIBLA_MARKER_COLOR_VALUE)
 
