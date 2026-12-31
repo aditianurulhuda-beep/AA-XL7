@@ -1,0 +1,222 @@
+package dev.caraalink.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.aditixl7.R
+import dev.caraalink.settings.TargetDestinationSettings
+import dev.caraalink.settings.TargetHistorySettings
+import dev.caraalink.ui.theme.Dash
+
+/**
+ * Settings sub-page: destinations the user shared before, newest first, capped
+ * at [TargetHistorySettings.MAX_ENTRIES]. Unpinned entries drop off
+ * automatically past the cap; pinned entries survive. Each row can be re-used
+ * as the active destination, pinned/unpinned, or removed; "Clear all" keeps
+ * pinned entries unless confirmed.
+ */
+@Composable
+fun SettingsDestinationHistoryScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var entries by remember(context) {
+        mutableStateOf(TargetHistorySettings.all(context))
+    }
+    var pendingClearAll by remember { mutableStateOf(false) }
+    var pendingRemove by remember { mutableStateOf<TargetHistorySettings.TargetHistoryEntry?>(null) }
+
+    fun refresh() {
+        entries = TargetHistorySettings.all(context)
+    }
+
+    SubScreen(
+        title = stringResource(R.string.settings_target_history_title),
+        onBack = onBack,
+        tag = UiTags.HOME_TARGET_HISTORY,
+    ) {
+        if (entries.isEmpty()) {
+            Text(
+                text = stringResource(R.string.target_history_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Dash.muted,
+                modifier = Modifier.padding(24.dp),
+            )
+        } else {
+            entries.forEach { entry ->
+                HistoryRow(
+                    entry = entry,
+                    isActive = TargetDestinationSettings.load(context)?.let {
+                        it.latitude == entry.latitude && it.longitude == entry.longitude
+                    } == true,
+                    onUse = {
+                        TargetDestinationSettings.save(context, entry.toTargetDestination())
+                        refresh()
+                    },
+                    onTogglePin = {
+                        TargetHistorySettings.setPinned(context, entry.name, !entry.pinned)
+                        refresh()
+                    },
+                    onRemove = { pendingRemove = entry },
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { pendingClearAll = true }
+                    .testTag(UiTags.HOME_TARGET_HISTORY_CLEAR_ALL)
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.target_history_clear_all),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+
+    pendingRemove?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            title = { Text(stringResource(R.string.target_history_remove_title)) },
+            text = { Text(entry.name) },
+            confirmButton = {
+                TextButton(onClick = {
+                    TargetHistorySettings.remove(context, entry.name)
+                    pendingRemove = null
+                    refresh()
+                }) { Text(stringResource(R.string.action_remove)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemove = null }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
+
+    if (pendingClearAll) {
+        AlertDialog(
+            onDismissRequest = { pendingClearAll = false },
+            title = { Text(stringResource(R.string.target_history_clear_all_title)) },
+            text = {
+                Text(
+                    if (entries.any { it.pinned }) {
+                        stringResource(R.string.target_history_clear_all_pinned_kept)
+                    } else {
+                        stringResource(R.string.target_history_clear_all_message)
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    TargetHistorySettings.clear(context, keepPinned = true)
+                    pendingClearAll = false
+                    refresh()
+                }) { Text(stringResource(R.string.action_clear)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingClearAll = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun HistoryRow(
+    entry: TargetHistorySettings.TargetHistoryEntry,
+    isActive: Boolean,
+    onUse: () -> Unit,
+    onTogglePin: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onUse)
+            .testTag(UiTags.HOME_TARGET_HISTORY_ROW),
+        headlineContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = entry.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (entry.pinned) {
+                    Text(
+                        text = " 📌 ",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Dash.teal,
+                    )
+                }
+                if (isActive) {
+                    Text(
+                        text = stringResource(R.string.target_history_active),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Dash.muted,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
+        },
+        supportingContent = {
+            Text(
+                text = coordinatesLabel(entry.latitude, entry.longitude),
+                style = MaterialTheme.typography.bodySmall,
+                color = Dash.muted,
+            )
+        },
+        trailingContent = {
+            Row {
+                TextButton(
+                    onClick = onTogglePin,
+                    modifier = Modifier.testTag(UiTags.HOME_TARGET_HISTORY_PIN),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (entry.pinned) R.string.target_history_unpin else R.string.target_history_pin,
+                        ),
+                        color = if (entry.pinned) Dash.teal else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                IconButton(onClick = onRemove, modifier = Modifier.testTag(UiTags.HOME_TARGET_HISTORY_REMOVE)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = stringResource(R.string.target_history_remove),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+    )
+}
+
+private fun coordinatesLabel(lat: Double, lon: Double): String = "%.4f, %.4f".format(lat, lon)

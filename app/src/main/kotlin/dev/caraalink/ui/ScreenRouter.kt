@@ -7,13 +7,14 @@ import dev.caraalink.connection.ConnectionSnapshot
 enum class Screen {
     SETUP, HOME, HOME_CONNECTED, SETTINGS, HELP, ABOUT,
     CHANGELOG, DEV_TOOLS, QIBLA, MIRROR,
-    SETTINGS_CONNECTION, SETTINGS_VIDEO
+    SETTINGS_CONNECTION, SETTINGS_VIDEO, SETTINGS_DESTINATION_HISTORY
 }
 
 internal val PRIMARY_SCREENS = setOf(Screen.HOME, Screen.HOME_CONNECTED, Screen.QIBLA, Screen.MIRROR)
 private val SETTINGS_BACK_SCREENS = setOf(
     Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS,
     Screen.SETTINGS_CONNECTION, Screen.SETTINGS_VIDEO,
+    Screen.SETTINGS_DESTINATION_HISTORY,
 )
 
 /** Navigation context carried into the screen router: whether the current screen
@@ -73,6 +74,7 @@ private fun settingsScreen(destination: SettingsDestination): Screen = when (des
     SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
     SettingsDestination.CONNECTION -> Screen.SETTINGS_CONNECTION
     SettingsDestination.VIDEO -> Screen.SETTINGS_VIDEO
+    SettingsDestination.DESTINATION_HISTORY -> Screen.SETTINGS_DESTINATION_HISTORY
 }
 
 /** Routes the active [Screen] to its corresponding composable. */
@@ -151,6 +153,7 @@ internal fun MainNavigation(args: MainNavigationArgs) {
             onBack = back,
         )
         Screen.SETTINGS_VIDEO -> SettingsVideoScreen(onBack = back)
+        Screen.SETTINGS_DESTINATION_HISTORY -> SettingsDestinationHistoryScreen(onBack = back)
         Screen.QIBLA -> QiblaScreen(
             onSelectPage = { onScreenChange(primaryScreen(it), false) },
             onOpenSettings = { onScreenChange(Screen.SETTINGS, false) },

@@ -41,6 +41,7 @@
     <string name="settings_section_language">Bahasa</string>
     <string name="settings_section_appearance">Tampilan</string>
     <string name="settings_section_connection">Koneksi</string>
+    <string name="settings_section_destination">Destinasi</string>
     <string name="settings_section_video">Video</string>
     <string name="settings_car_screen_shape">Bentuk layar mobil</string>
     <string name="settings_car_screen_shape_auto">Otomatis</string>
@@ -298,4 +299,19 @@
     <string name="diag_action_restart_aa">Mulai ulang server Android Auto</string>
     <string name="diag_action_send_logs">Kirim log</string>
     <string name="diag_action_wait">Tunggu</string>
+    <string name="settings_target_history_title">Sejarah tujuan yang dikongsi</string>
+    <string name="settings_target_history_supporting">Tempat yang pernah dikongsi, maksimum 10</string>
+    <string name="target_history_empty">Belum ada tujuan yang dikongsi</string>
+    <string name="target_history_clear_all">Kosongkan semua</string>
+    <string name="target_history_clear_all_title">Kosongkan semua sejarah?</string>
+    <string name="target_history_clear_all_message">Semua tujuan yang tidak dipinakan akan dibuang.</string>
+    <string name="target_history_clear_all_pinned_kept">Tujuan yang dipinakan kekal. Seterusnya?</string>
+    <string name="target_history_remove_title">Buang tujuan ini?</string>
+    <string name="target_history_remove">Buang</string>
+    <string name="target_history_pin">Pin</string>
+    <string name="target_history_unpin">Buat pin</string>
+    <string name="target_history_pinned">Tujuan yang dipinakan</string>
+    <string name="target_history_active">Aktif</string>
+    <string name="action_clear">Kosongkan</string>
+    <string name="action_remove">Buang</string>
 </resources>

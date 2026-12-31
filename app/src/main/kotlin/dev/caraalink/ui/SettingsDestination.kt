@@ -1,5 +1,5 @@
 package dev.caraalink.ui
 
 /** Sub-pages Settings can navigate to; the host activity owns the back stack. */
-enum class SettingsDestination { HELP, ABOUT, DEV_TOOLS, CONNECTION, VIDEO }
+enum class SettingsDestination { HELP, ABOUT, DEV_TOOLS, CONNECTION, VIDEO, DESTINATION_HISTORY }
 
