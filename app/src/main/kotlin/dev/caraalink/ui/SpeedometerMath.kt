@@ -15,9 +15,9 @@ package dev.caraalink.ui
 internal const val SPEEDOMETER_MAX_KMH = 180f
 
 /**
- * Arc geometry: starts at 6 o'clock (90°) and sweeps clockwise through
- * 9, 12 and 3 o'clock to 5 o'clock (60°), leaving a small gap at the bottom.
- * 90° + 330° = 420° = 60°.
+ * Dial geometry: starts at 6 o'clock (90°) and sweeps clockwise through
+ * 9, 12 and 3 o'clock to 5 o'clock (60°), leaving a 30° gap as the last
+ * 30 degrees before 6 o'clock. 90° + 330° = 420° = 60°.
  */
 internal const val SPEEDOMETER_SWEEP_DEGREES = 330f
 internal const val SPEEDOMETER_START_ANGLE = 90f

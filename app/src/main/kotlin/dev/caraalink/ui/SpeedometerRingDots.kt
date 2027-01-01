@@ -17,9 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -96,11 +94,8 @@ private data class SpeedometerColors(
 
 private data class SpeedometerGeometry(
     val center: Offset,
-    val topLeft: Offset,
-    val arcSize: Size,
     val diameter: Float,
     val trackWidth: Float,
-    val strokeWidth: Float,
     val discRadius: Float,
 )
 
@@ -110,12 +105,9 @@ private fun DrawScope.speedometerGeometry(): SpeedometerGeometry {
     val diameter = size.minDimension - inset * 2f
     return SpeedometerGeometry(
         center = Offset(size.width / 2f, size.height / 2f),
-        topLeft = Offset((size.width - diameter) / 2f, inset),
-        arcSize = Size(diameter, diameter),
         diameter = diameter,
         trackWidth = TRACK_WIDTH * scale,
-        strokeWidth = ARC_STROKE_WIDTH * scale,
-        discRadius = diameter / 2f + (ARC_STROKE_WIDTH * scale) / 2f,
+        discRadius = diameter / 2f + (DISC_RADIUS_PADDING * scale) / 2f,
     )
 }
 
@@ -211,7 +203,7 @@ internal fun speedometerCircleSize(isLandscape: Boolean): Dp =
 
 private const val SPEEDOMETER_INSET = 20f
 private const val TRACK_WIDTH = 12f
-private const val ARC_STROKE_WIDTH = 20f
+private const val DISC_RADIUS_PADDING = 20f
 private const val DOT_OFFSET_PX = 2f
 private const val TICK_LINE_LENGTH_PX = 28f
 private const val TICK_LINE_LENGTH_LONG_PX = 40f
