@@ -14,6 +14,7 @@ import dev.caraalink.aa.AaVideoDecoder
 import dev.caraalink.aa.ProbeFailure
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.aa.RecoveryAction
+import dev.caraalink.aa.RecoveryConfig
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.PerfStats
 import dev.caraalink.video.CarDisplay
@@ -25,25 +26,41 @@ import dev.caraalink.video.CarScreen
  * the watchdog that restarts a frozen session. Extracted from CarSession
  * so the transport lifecycle there stays one concern; the pure decision
  * functions (mayAutoOpenAa/aaStalled/lostServer) remain on CarSession's
- * companion. [main] is CarSession's shared main handler -- watchdog
- * cancellation therefore removes only [aaWatchdogTick] by identity,
- * never removeCallbacksAndMessages(null), which would cancel unrelated
- * posts sharing the handler.
+ * companion. The Handler field is CarSession's shared handler (its main
+ * looper) -- watchdog cancellation therefore removes only [aaWatchdogTick]
+ * by identity, never removeCallbacksAndMessages(null), which would cancel
+ * unrelated posts sharing the handler.
  */
-@Suppress("LongParameterList")
 class AaSessionController(
-    private val context: Context,
-    private val logger: DiagnosticLogger,
-    private val display: CarDisplay,
-    private val main: Handler,
-    private val isReleased: () -> Boolean,
-    private val frameStats: () -> MirrorFramePump.Stats,
-    private val recoveryConfig: dev.caraalink.aa.RecoveryConfig = dev.caraalink.aa.RecoveryConfig(),
+    private val config: Config,
 ) {
     /**
+     * The controller's dependencies and recovery policy, grouped so the
+     * constructor stays short: the context/logger/display/Handler objects the
+     * session drives, the two callbacks back into [CarSession], and the recovery
+     * policy.
+     */
+    class Config @Suppress("LongParameterList") constructor(
+        val context: Context,
+        val logger: DiagnosticLogger,
+        val display: CarDisplay,
+        val main: Handler,
+        val isReleased: () -> Boolean,
+        val frameStats: () -> MirrorFramePump.Stats,
+        /**
+         * Recovery budgets/policy for this controller. Defaults to the standard
+         * policy; [CarSession] passes a 90s `preEstablishGraceMs` when
+         * `keepAndroidAuto` is on, so a wireless hand-off does not charge the
+         * in-flight server start against the rebuild budget.
+         */
+        val recoveryConfig: RecoveryConfig = RecoveryConfig(),
+    )
+
+    /**
      * AA session up/down, forwarded to the service's foreground-type policy
-     * (null: ignore). A settable property rather than a constructor parameter
-     * so the constructor stays under detekt's parameter-count threshold.
+     * (null: ignore). Assigned by the owner after construction instead of being
+     * a constructor parameter, so it is not another entry in an already long
+     * [Config] list.
      */
     @Volatile
     var onAaSessionActiveChanged: ((Boolean) -> Unit)? = null
@@ -91,7 +108,7 @@ class AaSessionController(
     private var statsAt = Triple(0L, 0L, 0L)
 
     /** Shared with every probe of this car session; survives probe restarts. */
-    private val recoveryPolicy = AaRecoveryPolicy(recoveryConfig)
+    private val recoveryPolicy = AaRecoveryPolicy(config.recoveryConfig)
 
     /** Full car-link rebuild requested by the AA recovery supervisor (level 2). */
     @Volatile
@@ -113,16 +130,16 @@ class AaSessionController(
      * new handshake, which gearhead's single-use server cannot answer.
      */
     fun hideAaForCarMenu() {
-        if (display.mode != CarDisplay.Mode.AA) return
-        main.removeCallbacks(aaWatchdogTick)
+        if (config.display.mode != CarDisplay.Mode.AA) return
+        config.main.removeCallbacks(aaWatchdogTick)
         keepAaOnSurfaceRelease = true
         autoLaunchedAa = false
-        display.showStatus(CarScreen.CLOSED)
+        config.display.showStatus(CarScreen.CLOSED)
     }
 
 
     fun release() {
-        main.removeCallbacks(aaWatchdogTick)
+        config.main.removeCallbacks(aaWatchdogTick)
         pollThread?.interrupt()
         pollThread = null
         aaDecoder?.stop()
@@ -152,14 +169,14 @@ class AaSessionController(
     private fun handleRecoveryAction(action: RecoveryAction) {
         if (recoveryActionInFlight) return
         recoveryActionInFlight = true
-        main.post {
+        config.main.post {
             try {
                 when (action) {
                     RecoveryAction.Continue, is RecoveryAction.Retry -> Unit
                     is RecoveryAction.RebuildAa -> rebuildAaSession(action.reason)
                     is RecoveryAction.FullRebuild -> fullRebuild(action.reason)
                     is RecoveryAction.NotifyUser -> notifyRecovery(action.reason)
-                    is RecoveryAction.Stop -> logger.log("AA recovery: stop requested (${action.reason})")
+                    is RecoveryAction.Stop -> config.logger.log("AA recovery: stop requested (${action.reason})")
                 }
             } finally {
                 recoveryActionInFlight = false
@@ -171,21 +188,21 @@ class AaSessionController(
     private fun rebuildAaSession(reason: String) {
         if (rebuildInFlight) return
         rebuildInFlight = true
-        logger.log("AA recovery: rebuilding AA session ($reason)")
+        config.logger.log("AA recovery: rebuilding AA session ($reason)")
         PerfStats.aaRecoveryActions++
         PerfStats.aaRebuilds++
         // Await the old socket on a worker so the UI thread is not blocked by
         // a slow teardown; reopen on the main thread afterwards.
         Threads.newThread({
             AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
-            main.post {
+            config.main.post {
                 try {
-                    if (isReleased()) return@post
+                    if (config.isReleased()) return@post
                     // Reset only the probe/fresh-open state; leave recoveryPolicy counters
                     // intact so the AA rebuild budget can fill and escalate to FullRebuild.
                     autoLaunchedAa = false
                     watchdogRestartStreak = 0
-                    if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
+                    if (CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) openAndroidAuto()
                 } finally {
                     rebuildInFlight = false
                 }
@@ -197,14 +214,14 @@ class AaSessionController(
     private fun fullRebuild(reason: String) {
         if (rebuildInFlight) return
         rebuildInFlight = true
-        logger.log("AA recovery: full car-link rebuild ($reason)")
+        config.logger.log("AA recovery: full car-link rebuild ($reason)")
         PerfStats.aaRecoveryActions++
         PerfStats.aaFullRebuilds++
         Threads.newThread({
             AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
-            main.post {
+            config.main.post {
                 try {
-                    if (isReleased()) return@post
+                    if (config.isReleased()) return@post
                     onFullRebuildRequested(reason)
                 } finally {
                     rebuildInFlight = false
@@ -215,10 +232,10 @@ class AaSessionController(
 
     /** Level 3: budgets exhausted -- stop auto retries and ask the driver to intervene. */
     private fun notifyRecovery(reason: String) {
-        logger.log("AA recovery: manual intervention needed ($reason)")
+        config.logger.log("AA recovery: manual intervention needed ($reason)")
         PerfStats.aaRecoveryActions++
-        display.showStatus(CarScreen.NOT_RESPONDING)
-        AndroidAutoServer.notifyNeedsTap(context, notResponding = true)
+        config.display.showStatus(CarScreen.NOT_RESPONDING)
+        AndroidAutoServer.notifyNeedsTap(config.context, notResponding = true)
         startServerPoll(NOT_RESPONDING_RETRY_MS)
     }
 
@@ -239,14 +256,14 @@ class AaSessionController(
      * so that's a separate, later piece of work.
      */
     fun openAndroidAuto() {
-        if (!isReleased()) {
+        if (!config.isReleased()) {
             if (AaSessionProbe.active != null) {
                 showAaSurface()
                 return
             }
             val claimed = synchronized(this) {
                 if (openingAa) {
-                    logger.log("openAndroidAuto: already opening -- ignoring concurrent call")
+                    config.logger.log("openAndroidAuto: already opening -- ignoring concurrent call")
                     false
                 } else {
                     openingAa = true
@@ -260,38 +277,38 @@ class AaSessionController(
     }
 
     private fun startOpeningAa() {
-        display.showStatus(CarScreen.STARTING)
-        logger.log("openAndroidAuto: checking 127.0.0.1:5277 before starting")
+        config.display.showStatus(CarScreen.STARTING)
+        config.logger.log("openAndroidAuto: checking 127.0.0.1:5277 before starting")
         Threads.newThread({
             // openingAa must clear on EVERY exit: an exception here used to leave
             // it true forever, so every later open was ignored and the car stayed
             // on STARTING with no session behind it.
             try {
                 if (!AndroidAutoServer.isRunning()) {
-                    logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
-                    main.post {
-                        if (isReleased()) return@post
-                        display.showStatus(CarScreen.WAITING)
-                        AndroidAutoServer.notifyNeedsTap(context)
+                    config.logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
+                    config.main.post {
+                        if (config.isReleased()) return@post
+                        config.display.showStatus(CarScreen.WAITING)
+                        AndroidAutoServer.notifyNeedsTap(config.context)
                         startServerPoll(CarSession.SERVER_POLL_MS)
                     }
                     return@newThread
                 }
                 // Gearhead tears down the previous session for ~2s after an exit; don't race it.
                 Thread.sleep(AA_REOPEN_SETTLE_MS)
-                if (!CarSession.mayAutoOpenAa(isReleased(), display.screen)) {
-                    logger.log("openAndroidAuto: unplugged or closed while starting -- not opening")
+                if (!CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) {
+                    config.logger.log("openAndroidAuto: unplugged or closed while starting -- not opening")
                     return@newThread
                 }
-                logger.log("openAndroidAuto: starting AA session probe")
-                val probe = AaSessionProbe(context, recoveryPolicy = recoveryPolicy)
+                config.logger.log("openAndroidAuto: starting AA session probe")
+                val probe = AaSessionProbe(config.context, recoveryPolicy = recoveryPolicy)
                 currentProbe = probe
-                probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
-                probe.onGaveUp = { main.post { onAaNotResponding() } }
+                probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(config.context) }
+                probe.onGaveUp = { config.main.post { onAaNotResponding() } }
                 probe.onRecoveryAction = { action -> handleRecoveryAction(action) }
                 probe.onConnectionActiveChanged = { active -> onAaSessionActiveChanged?.invoke(active) }
                 probe.start()
-                main.post { if (!isReleased()) showAaSurface() }
+                config.main.post { if (!config.isReleased()) showAaSurface() }
             } finally {
                 openingAa = false
             }
@@ -300,27 +317,27 @@ class AaSessionController(
 
     /** Server listening but every handshake failed: tell the driver, keep retrying. */
     private fun onAaNotResponding() {
-        if (!CarSession.mayAutoOpenAa(isReleased(), display.screen)) return
-        logger.log("AA handshake retries used up -- server not responding")
-        display.showStatus(CarScreen.NOT_RESPONDING)
-        AndroidAutoServer.notifyNeedsTap(context, notResponding = true)
+        if (!CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) return
+        config.logger.log("AA handshake retries used up -- server not responding")
+        config.display.showStatus(CarScreen.NOT_RESPONDING)
+        AndroidAutoServer.notifyNeedsTap(config.context, notResponding = true)
         startServerPoll(NOT_RESPONDING_RETRY_MS)
     }
 
     /** While the car waits on the server, check it off the main thread and reopen Android Auto once it's up. */
     private fun startServerPoll(intervalMs: Long) {
-        if (isReleased() || pollThread?.isAlive == true) return
+        if (config.isReleased() || pollThread?.isAlive == true) return
         pollThread = Threads.newThread({
             try {
                 while (true) {
                     Thread.sleep(intervalMs)
-                    val screen = display.screen
+                    val screen = config.display.screen
                     val waiting = screen == CarScreen.WAITING || screen == CarScreen.NOT_RESPONDING
-                    if (display.mode != CarDisplay.Mode.STATUS || !waiting) return@newThread
+                    if (config.display.mode != CarDisplay.Mode.STATUS || !waiting) return@newThread
                     if (AndroidAutoServer.shouldAutoOpen(screen, AndroidAutoServer.isRunning())) {
-                        main.post {
-                            if (!isReleased() && display.mode == CarDisplay.Mode.STATUS &&
-                                AndroidAutoServer.shouldAutoOpen(display.screen, true)
+                        config.main.post {
+                            if (!config.isReleased() && config.display.mode == CarDisplay.Mode.STATUS &&
+                                AndroidAutoServer.shouldAutoOpen(config.display.screen, true)
                             ) openAndroidAuto()
                         }
                         return@newThread
@@ -345,15 +362,15 @@ class AaSessionController(
 
     private fun watchdogTick() {
         // One stats line per tick so a drive log shows the rate at every stage.
-        val stats = frameStats()
-        logger.log(
+        val stats = config.frameStats()
+        config.logger.log(
             "stats 5s: requests=${stats.requests - statsAt.first} sent=${stats.sent - statsAt.second} " +
                 "encoded=${stats.encoded - statsAt.third} queued=${stats.queued} pending=${stats.pending} " +
                 "| ${PerfStats.summary()}",
         )
         statsAt = Triple(stats.requests, stats.sent, stats.encoded)
         val probe = AaSessionProbe.active
-        if (display.mode == CarDisplay.Mode.AA) {
+        if (config.display.mode == CarDisplay.Mode.AA) {
             val now = System.currentTimeMillis()
             if (probe == null) {
                 recoveryPolicy.recordUnhealthy(now)
@@ -364,14 +381,14 @@ class AaSessionController(
             }
             if (probe == null) {
                 // Session ended on its own (AA's Exit sends SHUTDOWN_REQUEST); don't leave a frozen frame up.
-                logger.log("AA watchdog: session ended on its own -- showing Closed")
+                config.logger.log("AA watchdog: session ended on its own -- showing Closed")
                 watchdogRestartStreak = 0
-                display.showStatus(CarScreen.CLOSED)
+                config.display.showStatus(CarScreen.CLOSED)
             } else if (!handleActiveProbe(probe)) {
                 return
             }
         }
-        main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
+        config.main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
     }
 
 
@@ -386,24 +403,24 @@ class AaSessionController(
             val now = System.currentTimeMillis()
             if (inactiveSince == 0L) inactiveSince = now
             if (CarSession.lostServer(connectionActive = false, inactiveForMs = now - inactiveSince)) {
-                logger.log("AA watchdog: no connection for ${now - inactiveSince}ms -- server lost")
+                config.logger.log("AA watchdog: no connection for ${now - inactiveSince}ms -- server lost")
                 inactiveSince = 0L
                 probe.stop()
-                if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
+                if (CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) openAndroidAuto()
             } else {
-                main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
+                config.main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
             }
             reschedule = false
         } else if (!probe.hasReceivedVideo) {
             val startupMs = staleMs
             if (startupMs > AA_WATCHDOG_STARTUP_MS) {
                 // The server accepts but never answers ("goes deaf"); say so instead of a black screen.
-                logger.log("AA watchdog: no video after ${startupMs}ms startup grace -- not responding")
+                config.logger.log("AA watchdog: no video after ${startupMs}ms startup grace -- not responding")
                 PerfStats.aaReconnects++
                 probe.stop()
                 onAaNotResponding()
             } else {
-                main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
+                config.main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
             }
             reschedule = false
         } else {
@@ -414,7 +431,7 @@ class AaSessionController(
             val silentMs = System.currentTimeMillis() - probe.lastMessageAt
             if (staleMs >= AA_WATCHDOG_CHECK_MS) probe.ping()
             if (CarSession.aaStalled(silentMs, staleMs, stallThreshold)) {
-                logger.log(
+                config.logger.log(
                     "AA watchdog: no video frame in ${staleMs}ms, " +
                         "silent for ${silentMs}ms (threshold ${stallThreshold}ms, " +
                         "streak $watchdogRestartStreak) -- restarting session",
@@ -422,7 +439,7 @@ class AaSessionController(
                 PerfStats.aaReconnects++
                 watchdogRestartStreak++
                 probe.stop()
-                if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
+                if (CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) openAndroidAuto()
             } else if (staleMs < AA_WATCHDOG_CHECK_MS) {
                 // A frame actually arrived since the last tick -- the
                 // session is genuinely healthy again, not just early
@@ -446,35 +463,35 @@ class AaSessionController(
         // The new resolution is not applied to the live session; the old one
         // stays negotiated until the driver restarts the head unit server, so
         // the notification below is the only signal.
-        logger.log(
+        config.logger.log(
             "AA video settings changed -- live session kept, old resolution stays negotiated until AA server restart",
         )
-        AndroidAutoServer.notifyNeedsTap(context, videoSettings = true)
+        AndroidAutoServer.notifyNeedsTap(config.context, videoSettings = true)
     }
 
     private fun showAaSurface() {
-        main.removeCallbacks(aaWatchdogTick)
-        main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
+        config.main.removeCallbacks(aaWatchdogTick)
+        config.main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
         // No mid-session resolution/DPI renegotiation exists in AA (confirmed,
         // see roadmap.md) -- the only way to apply a changed video setting is
         // a full reconnect, so arm the bus Settings signals through.
         AaReconnectBus.onVideoSettingsChanged = { onVideoSettingsChanged() }
-        val config = AaServiceDiscovery.configFromSettings(context)
-        aaResolution = config.resolution.width to config.resolution.height
-        val fillMode = VideoSettings.aaFillMode(context)
-        logger.log(
-            "AA config: resolution=${config.resolution.width}x${config.resolution.height} " +
-                "fps=${config.frameRate} density=${config.density} " +
-                "widthMargin=${config.widthMargin} heightMargin=${config.heightMargin} " +
-                "autoCrop=${VideoSettings.aaAutoCrop(context)} fillMode=$fillMode " +
+        val aaConfig = AaServiceDiscovery.configFromSettings(config.context)
+        aaResolution = aaConfig.resolution.width to aaConfig.resolution.height
+        val fillMode = VideoSettings.aaFillMode(config.context)
+        config.logger.log(
+            "AA config: resolution=${aaConfig.resolution.width}x${aaConfig.resolution.height} " +
+                "fps=${aaConfig.frameRate} density=${aaConfig.density} " +
+                "widthMargin=${aaConfig.widthMargin} heightMargin=${aaConfig.heightMargin} " +
+                "autoCrop=${VideoSettings.aaAutoCrop(config.context)} fillMode=$fillMode " +
                 "carScreen=${CarScreenInfo.width}x${CarScreenInfo.height}",
         )
         // A restart dismisses the old presentation while staying in AA; only a real exit
         // (showStatus sets mode away from AA first) should stop the probe in onSurface(null).
         val myProbe = AaSessionProbe.active
-        display.showAa(
-            videoSize = config.resolution.width to config.resolution.height,
-            margin = config.widthMargin to config.heightMargin,
+        config.display.showAa(
+            videoSize = aaConfig.resolution.width to aaConfig.resolution.height,
+            margin = aaConfig.widthMargin to aaConfig.heightMargin,
             onSurface = { surface ->
                 if (surface != null) {
                     // A new surface arriving means the keep-alive latch from a
@@ -485,7 +502,7 @@ class AaSessionController(
                     ensureDecoder(surface, myProbe)
                 } else {
                     // End the session for real when leaving AA, not on a restart's teardown.
-                    if (display.mode != CarDisplay.Mode.AA &&
+                    if (config.display.mode != CarDisplay.Mode.AA &&
                         AaSessionProbe.active === myProbe &&
                         !keepAaOnSurfaceRelease
                     ) {
@@ -512,7 +529,7 @@ class AaSessionController(
     private fun ensureDecoder(surface: Surface, probe: AaSessionProbe?) {
         if (aaDecoder != null) return
         val resolution = aaResolution
-            ?: AaServiceDiscovery.configFromSettings(context).resolution.let { it.width to it.height }
+            ?: AaServiceDiscovery.configFromSettings(config.context).resolution.let { it.width to it.height }
         val (w, h) = resolution
         val dec = AaVideoDecoder(w, h)
         if (!dec.start(surface)) {
