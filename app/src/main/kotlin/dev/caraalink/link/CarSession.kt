@@ -98,7 +98,7 @@ class CarSession(
                 logger = logger,
                 display = display,
                 main = main,
-                state = AaSessionController.Config.State(
+                callbacks = AaSessionController.Config.Callbacks(
                     isReleased = { released },
                     frameStats = { framePump.stats() },
                 ),

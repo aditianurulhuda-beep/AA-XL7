@@ -343,6 +343,8 @@ class AaRecoveryPolicy(private val config: RecoveryConfig = RecoveryConfig()) {
             lastRebuildAt = nowMs
             RecoveryAction.RebuildAa(reason)
         }
+        // Every path records the chosen action, so logs/metrics reflect the
+        // decision even when no state mutation happened on this call.
         lastAction = action
         return action
     }
