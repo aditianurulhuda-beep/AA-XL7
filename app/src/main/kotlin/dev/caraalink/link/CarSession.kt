@@ -10,6 +10,7 @@ import org.json.JSONObject
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.aa.AaReconnectBus
 import dev.caraalink.aa.AaSessionProbe
+import dev.caraalink.aa.RecoveryConfig
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionStateHolder
@@ -99,10 +100,13 @@ class CarSession(
                 main = main,
                 isReleased = { released },
                 frameStats = { framePump.stats() },
+                // keepAndroidAuto hands the AA session to the next car link, so the
+                // initial server start gets the longer grace instead of counting as a
+                // rebuild failure.
                 recoveryConfig = if (keepAndroidAuto) {
-                    dev.caraalink.aa.RecoveryConfig(preEstablishGraceMs = 90_000L)
+                    RecoveryConfig(preEstablishGraceMs = 90_000L)
                 } else {
-                    dev.caraalink.aa.RecoveryConfig()
+                    RecoveryConfig()
                 },
             ),
         ).also {
