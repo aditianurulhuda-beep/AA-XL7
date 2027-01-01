@@ -99,24 +99,28 @@ private data class SpeedometerGeometry(
 )
 
 private fun DrawScope.speedometerGeometry(): SpeedometerGeometry {
-    val scale = size.minDimension / (SCALE_REFERENCE_DP * density)
-    val inset = SPEEDOMETER_INSET * scale
+    // px per 200 dp reference, so the dp constants below scale with the ring
+    // instead of being interpreted as raw pixels.
+    val canvasScale = size.minDimension / SCALE_REFERENCE_DP
+    val inset = SPEEDOMETER_INSET_DP * canvasScale
     val diameter = size.minDimension - inset * 2f
     return SpeedometerGeometry(
         center = Offset(size.width / 2f, size.height / 2f),
         diameter = diameter,
-        trackWidth = TRACK_WIDTH * scale,
-        discRadius = diameter / 2f + (DISC_RADIUS_PADDING * scale) / 2f,
+        trackWidth = TRACK_WIDTH_DP * canvasScale,
+        // The disc is the dial itself: no extra padding, so its radius is
+        // diameter / 2 (90 dp at the 200 dp reference).
+        discRadius = diameter / 2f,
     )
 }
 
 /** Draw one lit/dim thin tick line per step (0..180 km/h). */
 private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors, speed: Float) {
-    val scale = size.minDimension / (SCALE_REFERENCE_DP * density)
-    val dotOffset = DOT_OFFSET_PX * scale
-    val tickLong = TICK_LINE_LENGTH_LONG_PX * scale
-    val tickShort = TICK_LINE_LENGTH_PX * scale
-    val tickStroke = TICK_LINE_STROKE_PX * scale
+    val canvasScale = size.minDimension / SCALE_REFERENCE_DP
+    val dotOffset = DOT_OFFSET_DP * canvasScale
+    val tickLong = TICK_LENGTH_MAJOR_DP * canvasScale
+    val tickShort = TICK_LENGTH_MINOR_DP * canvasScale
+    val tickStroke = TICK_STROKE_DP * canvasScale
     val radius = g.diameter / 2f - g.trackWidth / 2f - dotOffset
     for (i in 0..DOT_COUNT) {
         val tickKmh = (i * TICK_STEP_KMH).coerceAtMost(SPEEDOMETER_MAX_KMH)
@@ -200,10 +204,9 @@ internal val SPEEDOMETER_CIRCLE_LANDSCAPE = 260.dp
 internal fun speedometerCircleSize(isLandscape: Boolean): Dp =
     if (isLandscape) SPEEDOMETER_CIRCLE_LANDSCAPE else SPEEDOMETER_CIRCLE_PORTRAIT
 
-private const val SPEEDOMETER_INSET = 20f
-private const val TRACK_WIDTH = 12f
-private const val DISC_RADIUS_PADDING = 20f
-private const val DOT_OFFSET_PX = 2f
-private const val TICK_LINE_LENGTH_PX = 28f
-private const val TICK_LINE_LENGTH_LONG_PX = 40f
-private const val TICK_LINE_STROKE_PX = 6f
+private const val SPEEDOMETER_INSET_DP = 10f
+private const val TRACK_WIDTH_DP = 12f
+private const val DOT_OFFSET_DP = 2f
+private const val TICK_LENGTH_MINOR_DP = 6f
+private const val TICK_LENGTH_MAJOR_DP = 10f
+private const val TICK_STROKE_DP = 3.5f
