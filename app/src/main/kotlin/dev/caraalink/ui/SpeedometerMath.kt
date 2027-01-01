@@ -15,12 +15,12 @@ package dev.caraalink.ui
 internal const val SPEEDOMETER_MAX_KMH = 180f
 
 /**
- * Arc geometry: starts at 7 o'clock (120°) and sweeps clockwise through
- * 9, 12 and 3 o'clock to 5 o'clock (60°), leaving the bottom open.
- * 120° + 300° = 420° = 60°.
+ * Arc geometry: starts at 6 o'clock (90°) and sweeps clockwise through
+ * 9, 12 and 3 o'clock to 5 o'clock (60°), leaving a small gap at the bottom.
+ * 90° + 330° = 420° = 60°.
  */
-internal const val SPEEDOMETER_SWEEP_DEGREES = 300f
-internal const val SPEEDOMETER_START_ANGLE = 120f
+internal const val SPEEDOMETER_SWEEP_DEGREES = 330f
+internal const val SPEEDOMETER_START_ANGLE = 90f
 
 /** Cruise availability threshold (km/h); kept separate from the colour boundary
  *  (43 km/h). The car's speedometer reads 43 km/h when cruise control activates,
