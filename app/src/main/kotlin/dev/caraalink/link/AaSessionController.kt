@@ -30,16 +30,27 @@ import dev.caraalink.video.CarScreen
  * never removeCallbacksAndMessages(null), which would cancel unrelated
  * posts sharing the handler.
  */
-@Suppress("LongParameterList")
 class AaSessionController(
-    private val context: Context,
-    private val logger: DiagnosticLogger,
-    private val display: CarDisplay,
-    private val main: Handler,
-    private val isReleased: () -> Boolean,
-    private val frameStats: () -> MirrorFramePump.Stats,
-    private val recoveryConfig: dev.caraalink.aa.RecoveryConfig = dev.caraalink.aa.RecoveryConfig(),
+    config: Config,
 ) {
+    private val context: Context = config.context
+    private val logger: DiagnosticLogger = config.logger
+    private val display: CarDisplay = config.display
+    private val main: Handler = config.main
+    private val isReleased: () -> Boolean = config.isReleased
+    private val frameStats: () -> MirrorFramePump.Stats = config.frameStats
+    private val recoveryConfig: dev.caraalink.aa.RecoveryConfig = config.recoveryConfig
+
+    /** Construction parameters grouped into a single object to keep the constructor short. */
+    data class Config(
+        val context: Context,
+        val logger: DiagnosticLogger,
+        val display: CarDisplay,
+        val main: Handler,
+        val isReleased: () -> Boolean,
+        val frameStats: () -> MirrorFramePump.Stats,
+        val recoveryConfig: dev.caraalink.aa.RecoveryConfig = dev.caraalink.aa.RecoveryConfig(),
+    )
     /**
      * AA session up/down, forwarded to the service's foreground-type policy
      * (null: ignore). A settable property rather than a constructor parameter

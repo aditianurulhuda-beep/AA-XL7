@@ -92,17 +92,19 @@ class CarSession(
 
     init {
         aaController = AaSessionController(
-            context,
-            logger,
-            display,
-            main,
-            isReleased = { released },
-            frameStats = { framePump.stats() },
-            recoveryConfig = if (keepAndroidAuto) {
-                dev.caraalink.aa.RecoveryConfig(preEstablishGraceMs = 90_000L)
-            } else {
-                dev.caraalink.aa.RecoveryConfig()
-            },
+            AaSessionController.Config(
+                context = context,
+                logger = logger,
+                display = display,
+                main = main,
+                isReleased = { released },
+                frameStats = { framePump.stats() },
+                recoveryConfig = if (keepAndroidAuto) {
+                    dev.caraalink.aa.RecoveryConfig(preEstablishGraceMs = 90_000L)
+                } else {
+                    dev.caraalink.aa.RecoveryConfig()
+                },
+            ),
         ).also {
             it.onFullRebuildRequested = onFullRebuildRequested
             it.onAaSessionActiveChanged = onAaSessionActiveChanged
