@@ -33,6 +33,7 @@ import dev.caraalink.video.CarScreen
  */
 class AaSessionController(
     private val config: Config,
+    private val recoveryConfig: RecoveryConfig = RecoveryConfig(),
 ) {
     /**
      * The controller's dependencies and recovery policy, grouped so the
@@ -40,21 +41,19 @@ class AaSessionController(
      * session drives, the two callbacks back into [CarSession], and the recovery
      * policy.
      */
-    class Config @Suppress("LongParameterList") constructor(
+    class Config constructor(
         val context: Context,
         val logger: DiagnosticLogger,
         val display: CarDisplay,
         val main: Handler,
-        val isReleased: () -> Boolean,
-        val frameStats: () -> MirrorFramePump.Stats,
-        /**
-         * Recovery budgets/policy for this controller. Defaults to the standard
-         * policy; [CarSession] passes a 90s `preEstablishGraceMs` when
-         * `keepAndroidAuto` is on, so a wireless hand-off does not charge the
-         * in-flight server start against the rebuild budget.
-         */
-        val recoveryConfig: RecoveryConfig = RecoveryConfig(),
-    )
+        val state: State,
+    ) {
+        /** Callbacks back into the owning [CarSession] plus frame stats. */
+        data class State(
+            val isReleased: () -> Boolean,
+            val frameStats: () -> MirrorFramePump.Stats,
+        )
+    }
 
     /**
      * AA session up/down, forwarded to the service's foreground-type policy
@@ -108,7 +107,7 @@ class AaSessionController(
     private var statsAt = Triple(0L, 0L, 0L)
 
     /** Shared with every probe of this car session; survives probe restarts. */
-    private val recoveryPolicy = AaRecoveryPolicy(config.recoveryConfig)
+    private val recoveryPolicy = AaRecoveryPolicy(recoveryConfig)
 
     /** Full car-link rebuild requested by the AA recovery supervisor (level 2). */
     @Volatile
@@ -197,12 +196,12 @@ class AaSessionController(
             AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
             config.main.post {
                 try {
-                    if (config.isReleased()) return@post
+                    if (config.state.isReleased()) return@post
                     // Reset only the probe/fresh-open state; leave recoveryPolicy counters
                     // intact so the AA rebuild budget can fill and escalate to FullRebuild.
                     autoLaunchedAa = false
                     watchdogRestartStreak = 0
-                    if (CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) openAndroidAuto()
+                    if (CarSession.mayAutoOpenAa(config.state.isReleased(), config.display.screen)) openAndroidAuto()
                 } finally {
                     rebuildInFlight = false
                 }
@@ -221,7 +220,7 @@ class AaSessionController(
             AaSessionProbe.stopActiveAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
             config.main.post {
                 try {
-                    if (config.isReleased()) return@post
+                    if (config.state.isReleased()) return@post
                     onFullRebuildRequested(reason)
                 } finally {
                     rebuildInFlight = false
@@ -256,7 +255,7 @@ class AaSessionController(
      * so that's a separate, later piece of work.
      */
     fun openAndroidAuto() {
-        if (!config.isReleased()) {
+        if (!config.state.isReleased()) {
             if (AaSessionProbe.active != null) {
                 showAaSurface()
                 return
@@ -287,7 +286,7 @@ class AaSessionController(
                 if (!AndroidAutoServer.isRunning()) {
                     config.logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
                     config.main.post {
-                        if (config.isReleased()) return@post
+                        if (config.state.isReleased()) return@post
                         config.display.showStatus(CarScreen.WAITING)
                         AndroidAutoServer.notifyNeedsTap(config.context)
                         startServerPoll(CarSession.SERVER_POLL_MS)
@@ -296,7 +295,7 @@ class AaSessionController(
                 }
                 // Gearhead tears down the previous session for ~2s after an exit; don't race it.
                 Thread.sleep(AA_REOPEN_SETTLE_MS)
-                if (!CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) {
+                if (!CarSession.mayAutoOpenAa(config.state.isReleased(), config.display.screen)) {
                     config.logger.log("openAndroidAuto: unplugged or closed while starting -- not opening")
                     return@newThread
                 }
@@ -308,7 +307,7 @@ class AaSessionController(
                 probe.onRecoveryAction = { action -> handleRecoveryAction(action) }
                 probe.onConnectionActiveChanged = { active -> onAaSessionActiveChanged?.invoke(active) }
                 probe.start()
-                config.main.post { if (!config.isReleased()) showAaSurface() }
+                config.main.post { if (!config.state.isReleased()) showAaSurface() }
             } finally {
                 openingAa = false
             }
@@ -317,7 +316,7 @@ class AaSessionController(
 
     /** Server listening but every handshake failed: tell the driver, keep retrying. */
     private fun onAaNotResponding() {
-        if (!CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) return
+        if (!CarSession.mayAutoOpenAa(config.state.isReleased(), config.display.screen)) return
         config.logger.log("AA handshake retries used up -- server not responding")
         config.display.showStatus(CarScreen.NOT_RESPONDING)
         AndroidAutoServer.notifyNeedsTap(config.context, notResponding = true)
@@ -326,7 +325,7 @@ class AaSessionController(
 
     /** While the car waits on the server, check it off the main thread and reopen Android Auto once it's up. */
     private fun startServerPoll(intervalMs: Long) {
-        if (config.isReleased() || pollThread?.isAlive == true) return
+        if (config.state.isReleased() || pollThread?.isAlive == true) return
         pollThread = Threads.newThread({
             try {
                 while (true) {
@@ -336,7 +335,7 @@ class AaSessionController(
                     if (config.display.mode != CarDisplay.Mode.STATUS || !waiting) return@newThread
                     if (AndroidAutoServer.shouldAutoOpen(screen, AndroidAutoServer.isRunning())) {
                         config.main.post {
-                            if (!config.isReleased() && config.display.mode == CarDisplay.Mode.STATUS &&
+                            if (!config.state.isReleased() && config.display.mode == CarDisplay.Mode.STATUS &&
                                 AndroidAutoServer.shouldAutoOpen(config.display.screen, true)
                             ) openAndroidAuto()
                         }
@@ -362,7 +361,7 @@ class AaSessionController(
 
     private fun watchdogTick() {
         // One stats line per tick so a drive log shows the rate at every stage.
-        val stats = config.frameStats()
+        val stats = config.state.frameStats()
         config.logger.log(
             "stats 5s: requests=${stats.requests - statsAt.first} sent=${stats.sent - statsAt.second} " +
                 "encoded=${stats.encoded - statsAt.third} queued=${stats.queued} pending=${stats.pending} " +
@@ -406,7 +405,7 @@ class AaSessionController(
                 config.logger.log("AA watchdog: no connection for ${now - inactiveSince}ms -- server lost")
                 inactiveSince = 0L
                 probe.stop()
-                if (CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) openAndroidAuto()
+                if (CarSession.mayAutoOpenAa(config.state.isReleased(), config.display.screen)) openAndroidAuto()
             } else {
                 config.main.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
             }
@@ -439,7 +438,7 @@ class AaSessionController(
                 PerfStats.aaReconnects++
                 watchdogRestartStreak++
                 probe.stop()
-                if (CarSession.mayAutoOpenAa(config.isReleased(), config.display.screen)) openAndroidAuto()
+                if (CarSession.mayAutoOpenAa(config.state.isReleased(), config.display.screen)) openAndroidAuto()
             } else if (staleMs < AA_WATCHDOG_CHECK_MS) {
                 // A frame actually arrived since the last tick -- the
                 // session is genuinely healthy again, not just early

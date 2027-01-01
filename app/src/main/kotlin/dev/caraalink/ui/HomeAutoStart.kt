@@ -1,6 +1,5 @@
 package dev.caraalink.ui
 
-import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
@@ -62,8 +61,6 @@ internal fun AutoStartOnCarBluetoothEffect(
             onDispose { }
         } else {
             val receiver = object : BroadcastReceiver() {
-                // hasBluetoothConnect() is the permission gate; lint cannot resolve it.
-                @SuppressLint("MissingPermission")
                 override fun onReceive(ctx: Context, intent: Intent?) {
                     val action = intent?.action
                     val device = intent?.let {
@@ -73,9 +70,7 @@ internal fun AutoStartOnCarBluetoothEffect(
                     val prevState = intent?.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_STATE, -1) ?: -1
                     Log.d(
                         TAG,
-                        "onReceive action=$action state=$state prevState=$prevState deviceNull=${device == null} " +
-                            "deviceAddress=${runCatching { device?.address }.getOrNull()} " +
-                            "deviceName=${runCatching { device?.name }.getOrNull()}",
+                        "onReceive action=$action state=$state prevState=$prevState deviceNull=${device == null}",
                     )
 
                     val isConnected = when (action) {
@@ -104,7 +99,14 @@ internal fun AutoStartOnCarBluetoothEffect(
                     // as granted.
                     val savedAddress = CarBluetoothSettings.carBluetoothAddress(ctx)
                     val savedName = CarBluetoothSettings.carBluetoothName(ctx)
-                    val hasBtConnect = hasBluetoothConnect(ctx)
+                    val hasBtConnect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        ContextCompat.checkSelfPermission(
+                            ctx,
+                            android.Manifest.permission.BLUETOOTH_CONNECT,
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    } else {
+                        true
+                    }
                     val canReadDevice = hasBtConnect
                     val deviceAddress = if (canReadDevice) device.address else null
                     val deviceName = if (canReadDevice) device.name else null

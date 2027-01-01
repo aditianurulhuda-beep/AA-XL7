@@ -98,17 +98,19 @@ class CarSession(
                 logger = logger,
                 display = display,
                 main = main,
-                isReleased = { released },
-                frameStats = { framePump.stats() },
-                // keepAndroidAuto hands the AA session to the next car link, so the
-                // initial server start gets the longer grace instead of counting as a
-                // rebuild failure.
-                recoveryConfig = if (keepAndroidAuto) {
-                    RecoveryConfig(preEstablishGraceMs = 90_000L)
-                } else {
-                    RecoveryConfig()
-                },
+                state = AaSessionController.Config.State(
+                    isReleased = { released },
+                    frameStats = { framePump.stats() },
+                ),
             ),
+            // keepAndroidAuto hands the AA session to the next car link, so the
+            // initial server start gets the longer grace instead of counting as a
+            // rebuild failure.
+            recoveryConfig = if (keepAndroidAuto) {
+                RecoveryConfig(preEstablishGraceMs = 90_000L)
+            } else {
+                RecoveryConfig()
+            },
         ).also {
             it.onFullRebuildRequested = onFullRebuildRequested
             it.onAaSessionActiveChanged = onAaSessionActiveChanged
