@@ -1,7 +1,6 @@
 package dev.caraalink.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -14,18 +13,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -77,7 +72,6 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float, size: Dp = 200.dp) {
         drawCircle(palette.discBrush, center = geometry.center, radius = geometry.discRadius)
         val backdropRadius = (SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP * size.value / SCALE_REFERENCE_DP).dp.toPx()
         drawCircle(Color.Black.copy(alpha = 0.6f), center = geometry.center, radius = backdropRadius)
-        drawTrack(geometry, palette, displaySpeed)
         drawTickDots(geometry, palette, displaySpeed)
     }
 }
@@ -85,7 +79,6 @@ private fun SpeedometerDotsCanvas(displaySpeed: Float, size: Dp = 200.dp) {
 @Composable
 private fun speedometerPalette(): SpeedometerColors = SpeedometerColors(
     discBrush = Brush.radialGradient(listOf(COMPASS_BLUE_LIGHT, COMPASS_BLUE_DARK)),
-    trackColor = Dash.track.copy(alpha = TRACK_ALPHA),
     purple = Dash.purple,
     amber = Dash.amber,
     red = Dash.alert,
@@ -93,7 +86,6 @@ private fun speedometerPalette(): SpeedometerColors = SpeedometerColors(
 
 private data class SpeedometerColors(
     val discBrush: Brush,
-    val trackColor: Color,
     val purple: Color,
     val amber: Color,
     val red: Color,
@@ -101,75 +93,34 @@ private data class SpeedometerColors(
 
 private data class SpeedometerGeometry(
     val center: Offset,
-    val topLeft: Offset,
-    val arcSize: Size,
     val diameter: Float,
     val trackWidth: Float,
-    val strokeWidth: Float,
     val discRadius: Float,
 )
 
 private fun DrawScope.speedometerGeometry(): SpeedometerGeometry {
-    val scale = size.minDimension / (SCALE_REFERENCE_DP * density)
-    val inset = SPEEDOMETER_INSET * scale
+    // px per 200 dp reference, so the dp constants below scale with the ring
+    // instead of being interpreted as raw pixels.
+    val canvasScale = size.minDimension / SCALE_REFERENCE_DP
+    val inset = SPEEDOMETER_INSET_DP * canvasScale
     val diameter = size.minDimension - inset * 2f
     return SpeedometerGeometry(
         center = Offset(size.width / 2f, size.height / 2f),
-        topLeft = Offset((size.width - diameter) / 2f, inset),
-        arcSize = Size(diameter, diameter),
         diameter = diameter,
-        trackWidth = TRACK_WIDTH * scale,
-        strokeWidth = ARC_STROKE_WIDTH * scale,
-        discRadius = diameter / 2f + (ARC_STROKE_WIDTH * scale) / 2f,
+        trackWidth = TRACK_WIDTH_DP * canvasScale,
+        // The disc is the dial itself: no extra padding, so its radius is
+        // diameter / 2 (90 dp at the 200 dp reference).
+        discRadius = diameter / 2f,
     )
-}
-
-/** Draw dimmed track + progress arc. */
-private fun DrawScope.drawTrack(g: SpeedometerGeometry, p: SpeedometerColors, speed: Float) {
-    drawArc(
-        p.trackColor,
-        SPEEDOMETER_START_ANGLE,
-        SPEEDOMETER_SWEEP_DEGREES,
-        false,
-        g.topLeft,
-        g.arcSize,
-        style = Stroke(g.trackWidth, cap = StrokeCap.Round),
-    )
-    val sweep = speedArcFraction(speed) * SPEEDOMETER_SWEEP_DEGREES
-    val color = when (speedBand(speed)) {
-        SpeedBand.LOW -> p.purple
-        SpeedBand.AMBER -> p.amber
-        SpeedBand.RED -> p.red
-    }
-    if (sweep > MIN_SWEEP_ANGLE) {
-        drawArc(
-            Color.Black.copy(alpha = 0.5f),
-            SPEEDOMETER_START_ANGLE,
-            sweep,
-            false,
-            g.topLeft,
-            g.arcSize,
-            style = Stroke(g.strokeWidth + ARC_OUTLINE_EXTRA_WIDTH, cap = StrokeCap.Round),
-        )
-        drawArc(
-            color,
-            SPEEDOMETER_START_ANGLE,
-            sweep,
-            false,
-            g.topLeft,
-            g.arcSize,
-            style = Stroke(g.strokeWidth, cap = StrokeCap.Round),
-        )
-    }
 }
 
 /** Draw one lit/dim thin tick line per step (0..180 km/h). */
 private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors, speed: Float) {
-    val scale = size.minDimension / (SCALE_REFERENCE_DP * density)
-    val dotOffset = DOT_OFFSET_PX * scale
-    val tickLong = TICK_LINE_LENGTH_LONG_PX * scale
-    val tickShort = TICK_LINE_LENGTH_PX * scale
-    val tickStroke = TICK_LINE_STROKE_PX * scale
+    val canvasScale = size.minDimension / SCALE_REFERENCE_DP
+    val dotOffset = DOT_OFFSET_DP * canvasScale
+    val tickLong = TICK_LENGTH_MAJOR_DP * canvasScale
+    val tickShort = TICK_LENGTH_MINOR_DP * canvasScale
+    val tickStroke = TICK_STROKE_DP * canvasScale
     val radius = g.diameter / 2f - g.trackWidth / 2f - dotOffset
     for (i in 0..DOT_COUNT) {
         val tickKmh = (i * TICK_STEP_KMH).coerceAtMost(SPEEDOMETER_MAX_KMH)
@@ -239,8 +190,6 @@ private fun SpeedometerDotsLabel(speedKmh: Float, size: Dp = 200.dp) {
 }
 
 private const val SCALE_REFERENCE_DP = 200f
-private const val TRACK_ALPHA = 0.15f
-private const val MIN_SWEEP_ANGLE = 0.5f
 private const val LIT_ALPHA = 1f
 private const val DIM_ALPHA = 0.15f
 private const val MAJOR_TICK_STEP_KMH = 10f
@@ -255,11 +204,9 @@ internal val SPEEDOMETER_CIRCLE_LANDSCAPE = 260.dp
 internal fun speedometerCircleSize(isLandscape: Boolean): Dp =
     if (isLandscape) SPEEDOMETER_CIRCLE_LANDSCAPE else SPEEDOMETER_CIRCLE_PORTRAIT
 
-private const val SPEEDOMETER_INSET = 20f
-private const val TRACK_WIDTH = 12f
-private const val ARC_STROKE_WIDTH = 20f
-private const val ARC_OUTLINE_EXTRA_WIDTH = 4f
-private const val DOT_OFFSET_PX = 4f
-private const val TICK_LINE_LENGTH_PX = 16f
-private const val TICK_LINE_LENGTH_LONG_PX = 24f
-private const val TICK_LINE_STROKE_PX = 3.5f
+private const val SPEEDOMETER_INSET_DP = 10f
+private const val TRACK_WIDTH_DP = 12f
+private const val DOT_OFFSET_DP = 2f
+private const val TICK_LENGTH_MINOR_DP = 6f
+private const val TICK_LENGTH_MAJOR_DP = 8f
+private const val TICK_STROKE_DP = 3.5f
