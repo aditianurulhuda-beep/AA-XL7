@@ -208,5 +208,5 @@ private const val SPEEDOMETER_INSET_DP = 10f
 private const val TRACK_WIDTH_DP = 12f
 private const val DOT_OFFSET_DP = 2f
 private const val TICK_LENGTH_MINOR_DP = 6f
-private const val TICK_LENGTH_MAJOR_DP = 10f
+private const val TICK_LENGTH_MAJOR_DP = 8f
 private const val TICK_STROKE_DP = 3.5f
