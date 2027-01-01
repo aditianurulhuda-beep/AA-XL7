@@ -506,39 +506,45 @@ class AaSessionProbe(
      * exits. [onGaveUp] is only a fallback for an unexpected exit while still
      * running -- never for a policy action, which the controller handles.
      */
-    @Suppress("LoopWithTooManyJumpStatements")
     private fun retryLoop() {
         var attempt = 0
-        var escalated = false
         while (running.get()) {
             attempt++
-            logger.log(
-                if (recoveryPolicy.hasEstablished()) "--- reconnecting (auto-reconnect, session was live before)"
-                else "--- attempt $attempt",
-            )
-            val outcome = attemptOnce(attempt)
-            if (!running.get()) break
-            val action = recoveryPolicy.record(System.currentTimeMillis(), outcome)
-            logger.log(
-                "--- recovery: ${action.describe()} (attempt ${outcome.attempt}, stage=${outcome.stage}, " +
-                    "failure=${outcome.failure}, ${outcome.elapsedMs}ms, postEstablish=${outcome.postEstablish})",
-            )
-            when (action) {
-                RecoveryAction.Continue -> Unit
-                is RecoveryAction.Retry -> {
-                    if (!sleepBetweenAttempts(action.delayMs)) break
-                }
-                else -> {
-                    escalated = true
-                    lastRecoveryAction = action
-                    logger.log("--- recovery action: ${action.describe()}")
-                    onRecoveryAction?.invoke(action)
-                    break
-                }
-            }
+            if (!runCycle(attempt)) break
         }
         logger.log("probe loop ended after $attempt attempt(s)")
+        val escalated = lastRecoveryAction != null
         if (running.get() && !escalated) runCatching { onGaveUp?.invoke() }
+    }
+
+    /** Runs one probe attempt and applies the recovery policy's decision.
+     *  Returns true when the loop should continue, false when it should stop. */
+    private fun runCycle(attempt: Int): Boolean {
+        logger.log(
+            if (recoveryPolicy.hasEstablished()) "--- reconnecting (auto-reconnect, session was live before)"
+            else "--- attempt $attempt",
+        )
+        val outcome = attemptOnce(attempt)
+        if (!running.get()) return false
+        val action = recoveryPolicy.record(System.currentTimeMillis(), outcome)
+        logger.log(
+            "--- recovery: ${action.describe()} (attempt ${outcome.attempt}, stage=${outcome.stage}, " +
+                "failure=${outcome.failure}, ${outcome.elapsedMs}ms, postEstablish=${outcome.postEstablish})",
+        )
+        var continueLoop = true
+        when (action) {
+            RecoveryAction.Continue -> Unit
+            is RecoveryAction.Retry -> {
+                if (!sleepBetweenAttempts(action.delayMs)) continueLoop = false
+            }
+            else -> {
+                lastRecoveryAction = action
+                logger.log("--- recovery action: ${action.describe()}")
+                onRecoveryAction?.invoke(action)
+                continueLoop = false
+            }
+        }
+        return continueLoop
     }
 
     /** Sleeps [delayMs] between attempts; false if interrupted by stop(). */
@@ -562,103 +568,105 @@ class AaSessionProbe(
      * channel completing service discovery; TLS alone with the head unit
      * dropping the socket after AUTH is an incomplete attempt, not a session.
      */
-    @Suppress("TooGenericExceptionCaught", "ReturnCount")
     private fun attemptOnce(attempt: Int): AttemptOutcome {
         val startedAt = System.currentTimeMillis()
         val wasEstablished = recoveryPolicy.hasEstablished()
         discoveryThisAttempt = false
         var stage = ProbeStage.CONNECT
         var failure = ProbeFailure.NONE
-        return try {
-            val identity = AaIdentity.load(context)
-            stage = ProbeStage.CONNECT
-            val s = try {
-                connectSocket()
-            } catch (e: SocketTimeoutException) {
-                logger.log("TCP connect timed out after ${config.connectTimeoutMs}ms")
-                throw e
-            }
-            socket = s
-            val input = DataInputStream(s.getInputStream())
-            val output = s.getOutputStream()
-            logger.log("tcp connected ${s.localSocketAddress} -> ${s.remoteSocketAddress}")
+        val result = try {
+            runCatching {
+                val identity = AaIdentity.load(context)
+                stage = ProbeStage.CONNECT
+                val s = try {
+                    connectSocket()
+                } catch (e: SocketTimeoutException) {
+                    logger.log("TCP connect timed out after ${config.connectTimeoutMs}ms")
+                    throw e
+                }
+                socket = s
+                val input = DataInputStream(s.getInputStream())
+                val output = s.getOutputStream()
+                logger.log("tcp connected ${s.localSocketAddress} -> ${s.remoteSocketAddress}")
 
-            // --- rung 1: version exchange ---
-            stage = ProbeStage.VERSION
-            if (!exchangeVersion(input, output)) {
-                return AttemptOutcome(
+                // --- rung 1: version exchange ---
+                stage = ProbeStage.VERSION
+                if (!exchangeVersion(input, output)) {
+                    failure = ProbeFailure.WEDGE_PROTOCOL
+                    AttemptOutcome(
+                        attempt = attempt,
+                        success = false,
+                        postEstablish = wasEstablished,
+                        failure = failure,
+                        stage = stage,
+                        elapsedMs = System.currentTimeMillis() - startedAt,
+                    )
+                } else {
+                    // --- rung 2: TLS inside encapsulated-SSL control messages ---
+                    stage = ProbeStage.TLS
+                    val engine = createEngine(identity, config)
+                    logger.log(
+                        "TLS engine: client mode, ${engine.session.protocol} " +
+                            "max=${engine.session.packetBufferSize}",
+                    )
+                    AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
+                    if (!running.get()) {
+                        AttemptOutcome(
+                            attempt = attempt,
+                            success = false,
+                            postEstablish = wasEstablished,
+                            failure = ProbeFailure.NONE,
+                            stage = stage,
+                            elapsedMs = System.currentTimeMillis() - startedAt,
+                        )
+                    } else {
+                        val session = engine.session
+                        logger.log("TLS ESTABLISHED ${session.protocol} ${session.cipherSuite}")
+                        Log.i(TAG, "TLS established ${session.protocol} ${session.cipherSuite}")
+                        logPeer(engine)
+
+                        // --- rung 3: control channel is live, wait for the phone ---
+                        stage = ProbeStage.OBSERVE
+                        val channel = AaTlsChannel(engine, input, output, logger)
+                        activeChannel = channel
+                        nightModeSender.reset()
+
+                        val authResponse = statusOk()
+                        logger.log("TX AUTH_COMPLETE status=0")
+                        channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
+                        lastVideoFrameAt = System.currentTimeMillis()
+                        lastMessageAt = lastVideoFrameAt
+                        videoThisConnection = false
+                        setConnectionActive(true)
+
+                        sessionObserver.observe(channel)
+                        val success = discoveryThisAttempt
+                        if (!success) {
+                            failure = ProbeFailure.TRANSIENT_INCOMPLETE
+                        }
+                        AttemptOutcome(
+                            attempt = attempt,
+                            success = success,
+                            postEstablish = wasEstablished,
+                            failure = if (success) ProbeFailure.NONE else failure,
+                            stage = stage,
+                            elapsedMs = System.currentTimeMillis() - startedAt,
+                        )
+                    }
+                }
+            }.getOrElse { e ->
+                failure = classifyProbeFailure(e, stage)
+                logger.log("attempt $attempt failed at $stage: $failure (${e.javaClass.simpleName}: ${e.message})")
+                Log.w(TAG, "session failed", e)
+                AttemptOutcome(
                     attempt = attempt,
                     success = false,
                     postEstablish = wasEstablished,
-                    failure = ProbeFailure.WEDGE_PROTOCOL,
+                    failure = failure,
                     stage = stage,
                     elapsedMs = System.currentTimeMillis() - startedAt,
                 )
             }
-
-            // --- rung 2: TLS inside encapsulated-SSL control messages ---
-            stage = ProbeStage.TLS
-            val engine = createEngine(identity, config)
-            logger.log("TLS engine: client mode, ${engine.session.protocol} max=${engine.session.packetBufferSize}")
-            AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
-            if (!running.get()) {
-                return AttemptOutcome(
-                    attempt = attempt,
-                    success = false,
-                    postEstablish = wasEstablished,
-                    failure = ProbeFailure.NONE,
-                    stage = stage,
-                    elapsedMs = System.currentTimeMillis() - startedAt,
-                )
-            }
-            val session = engine.session
-            logger.log("TLS ESTABLISHED ${session.protocol} ${session.cipherSuite}")
-            Log.i(TAG, "TLS established ${session.protocol} ${session.cipherSuite}")
-            logPeer(engine)
-
-            // --- rung 3: control channel is live, wait for the phone ---
-            stage = ProbeStage.OBSERVE
-            val channel = AaTlsChannel(engine, input, output, logger)
-            activeChannel = channel
-            nightModeSender.reset()
-
-            val authResponse = statusOk() // AuthResponse.status = MessageStatus::STATUS_SUCCESS
-            logger.log("TX AUTH_COMPLETE status=0")
-            channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
-            // grace period before the watchdog can call this stale
-            lastVideoFrameAt = System.currentTimeMillis()
-            lastMessageAt = lastVideoFrameAt
-            videoThisConnection = false
-            setConnectionActive(true)
-
-            sessionObserver.observe(channel)
-            val success = discoveryThisAttempt
-            if (!success) {
-                // TLS + AUTH are up but the head unit never completed service
-                // discovery (or the loop exited on maxMessages): incomplete,
-                // not a healthy session.
-                failure = ProbeFailure.TRANSIENT_INCOMPLETE
-            }
-            AttemptOutcome(
-                attempt = attempt,
-                success = success,
-                postEstablish = wasEstablished,
-                failure = if (success) ProbeFailure.NONE else failure,
-                stage = stage,
-                elapsedMs = System.currentTimeMillis() - startedAt,
-            )
-        } catch (e: Exception) {
-            failure = classifyProbeFailure(e, stage)
-            logger.log("attempt $attempt failed at $stage: $failure (${e.javaClass.simpleName}: ${e.message})")
-            Log.w(TAG, "session failed", e)
-            AttemptOutcome(
-                attempt = attempt,
-                success = false,
-                postEstablish = wasEstablished,
-                failure = failure,
-                stage = stage,
-                elapsedMs = System.currentTimeMillis() - startedAt,
-            )
         } finally {
             lastAttemptFailure = failure
             setConnectionActive(false)
@@ -669,6 +677,7 @@ class AaSessionProbe(
             socket?.closeQuietly()
             socket = null
         }
+        return result
     }
 
     private fun connectSocket(): Socket =
