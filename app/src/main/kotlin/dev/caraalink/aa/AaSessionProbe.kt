@@ -581,16 +581,7 @@ class AaSessionProbe(
             run {
                 val identity = AaIdentity.load(context)
                 stage = ProbeStage.CONNECT
-                val s = try {
-                    connectSocket()
-                } catch (e: SocketTimeoutException) {
-                    logger.log("TCP connect timed out after ${config.connectTimeoutMs}ms")
-                    throw e
-                }
-                socket = s
-                val input = DataInputStream(s.getInputStream())
-                val output = s.getOutputStream()
-                logger.log("tcp connected ${s.localSocketAddress} -> ${s.remoteSocketAddress}")
+                val (input, output) = connectSocketPhase()
 
                 // --- rung 1: version exchange ---
                 stage = ProbeStage.VERSION
@@ -608,13 +599,8 @@ class AaSessionProbe(
 
                 // --- rung 2: TLS inside encapsulated-SSL control messages ---
                 stage = ProbeStage.TLS
-                val engine = createEngine(identity, config)
-                logger.log(
-                    "TLS engine: client mode, ${engine.session.protocol} " +
-                        "max=${engine.session.packetBufferSize}",
-                )
-                AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
-                if (!running.get()) {
+                val engine = runTlsPhase(identity, input, output)
+                if (engine == null) {
                     return@run AttemptOutcome(
                         attempt = attempt,
                         success = false,
@@ -624,28 +610,10 @@ class AaSessionProbe(
                         elapsedMs = System.currentTimeMillis() - startedAt,
                     )
                 }
-                val session = engine.session
-                logger.log("TLS ESTABLISHED ${session.protocol} ${session.cipherSuite}")
-                Log.i(TAG, "TLS established ${session.protocol} ${session.cipherSuite}")
-                logPeer(engine)
 
                 // --- rung 3: control channel is live, wait for the phone ---
                 stage = ProbeStage.OBSERVE
-                val channel = AaTlsChannel(engine, input, output, logger)
-                activeChannel = channel
-                nightModeSender.reset()
-
-                val authResponse = statusOk() // AuthResponse.status = MessageStatus::STATUS_SUCCESS
-                logger.log("TX AUTH_COMPLETE status=0")
-                channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
-                // grace period before the watchdog can call this stale
-                lastVideoFrameAt = System.currentTimeMillis()
-                lastMessageAt = lastVideoFrameAt
-                videoThisConnection = false
-                setConnectionActive(true)
-
-                sessionObserver.observe(channel)
-                val success = discoveryThisAttempt
+                val success = runObservePhase(engine, input, output)
                 if (!success) {
                     // TLS + AUTH are up but the head unit never completed service
                     // discovery (or the loop exited on maxMessages): incomplete,
@@ -684,6 +652,65 @@ class AaSessionProbe(
             socket = null
         }
         return result
+    }
+
+    /**
+     * CONNECT phase: opens the TCP socket, sets the [socket] field, and returns
+     * the streams.
+     */
+    private fun connectSocketPhase(): Pair<DataInputStream, OutputStream> {
+        val s = try {
+            connectSocket()
+        } catch (e: SocketTimeoutException) {
+            logger.log("TCP connect timed out after ${config.connectTimeoutMs}ms")
+            throw e
+        }
+        socket = s
+        val input = DataInputStream(s.getInputStream())
+        val output = s.getOutputStream()
+        logger.log("tcp connected ${s.localSocketAddress} -> ${s.remoteSocketAddress}")
+        return input to output
+    }
+
+    /**
+     * TLS phase: builds the engine, runs the in-band handshake, logs the peer.
+     * Returns null if stop() was requested mid-handshake.
+     */
+    private fun runTlsPhase(identity: AaIdentity.Loaded, input: DataInputStream, output: OutputStream): SSLEngine? {
+        val engine = createEngine(identity, config)
+        logger.log(
+            "TLS engine: client mode, ${engine.session.protocol} " +
+                "max=${engine.session.packetBufferSize}",
+        )
+        AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
+        if (!running.get()) return null
+        val session = engine.session
+        logger.log("TLS ESTABLISHED ${session.protocol} ${session.cipherSuite}")
+        Log.i(TAG, "TLS established ${session.protocol} ${session.cipherSuite}")
+        logPeer(engine)
+        return engine
+    }
+
+    /**
+     * OBSERVE phase: wires the control channel, sends AUTH_COMPLETE, and blocks
+     * until the observer exits. Returns whether service discovery completed.
+     */
+    private fun runObservePhase(engine: SSLEngine, input: DataInputStream, output: OutputStream): Boolean {
+        val channel = AaTlsChannel(engine, input, output, logger)
+        activeChannel = channel
+        nightModeSender.reset()
+
+        val authResponse = statusOk() // AuthResponse.status = MessageStatus::STATUS_SUCCESS
+        logger.log("TX AUTH_COMPLETE status=0")
+        channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
+        // grace period before the watchdog can call this stale
+        lastVideoFrameAt = System.currentTimeMillis()
+        lastMessageAt = lastVideoFrameAt
+        videoThisConnection = false
+        setConnectionActive(true)
+
+        sessionObserver.observe(channel)
+        return discoveryThisAttempt
     }
 
     private fun connectSocket(): Socket =
