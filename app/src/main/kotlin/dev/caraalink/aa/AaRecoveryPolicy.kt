@@ -290,33 +290,32 @@ class AaRecoveryPolicy(private val config: RecoveryConfig = RecoveryConfig()) {
         val lastAction: String,
     )
 
-    @Suppress("ReturnCount")
     private fun decide(nowMs: Long): RecoveryAction {
-        if (stopped) return RecoveryAction.Stop(stopReason)
-        val wedgeCount = countInWindow(wedgeTimes, nowMs, config.wedgeWindowMs)
-        if (wedgeCount >= config.wedgeConnectFailures) {
-            return escalate(
-                nowMs,
-                "wedge: $wedgeCount/$config.wedgeWindowMs ms (${lastFailure.describe()})",
-            )
-        }
-        if (everEstablished) {
-            val flapping = countInWindow(postEstablishFailures, nowMs, config.restartWindowMs)
-            if (flapping >= config.maxPostEstablishFailures) {
-                return escalate(
-                    nowMs,
-                    "no recovery: $flapping/${config.restartWindowMs} ms post-establish failures",
-                )
+        val action = if (stopped) {
+            RecoveryAction.Stop(stopReason)
+        } else {
+            val wedgeCount = countInWindow(wedgeTimes, nowMs, config.wedgeWindowMs)
+            if (wedgeCount >= config.wedgeConnectFailures) {
+                escalate(nowMs, "wedge: $wedgeCount/$config.wedgeWindowMs ms (${lastFailure.describe()})")
+            } else if (everEstablished) {
+                val flapping = countInWindow(postEstablishFailures, nowMs, config.restartWindowMs)
+                if (flapping >= config.maxPostEstablishFailures) {
+                    escalate(nowMs, "no recovery: $flapping/${config.restartWindowMs} ms post-establish failures")
+                } else {
+                    retry(consecutiveFailures, "post-establish retry")
+                }
+            } else {
+                val first = preEstablishFailures.firstOrNull() ?: nowMs
+                val elapsed = nowMs - first
+                val count = preEstablishFailures.size
+                if (count >= config.maxPreEstablishFailures || elapsed >= config.preEstablishGraceMs) {
+                    escalate(nowMs, "no handshake: $count attempts, ${elapsed} ms")
+                } else {
+                    retry((consecutiveFailures - 1).coerceAtLeast(0), "pre-establish retry")
+                }
             }
-            return retry(consecutiveFailures, "post-establish retry")
         }
-        val first = preEstablishFailures.firstOrNull() ?: nowMs
-        val elapsed = nowMs - first
-        val count = preEstablishFailures.size
-        if (count >= config.maxPreEstablishFailures || elapsed >= config.preEstablishGraceMs) {
-            return escalate(nowMs, "no handshake: $count attempts, ${elapsed} ms")
-        }
-        return retry((consecutiveFailures - 1).coerceAtLeast(0), "pre-establish retry")
+        return action
     }
 
     private fun retry(failureCount: Int, reason: String): RecoveryAction {
@@ -325,31 +324,29 @@ class AaRecoveryPolicy(private val config: RecoveryConfig = RecoveryConfig()) {
         return action
     }
 
-    @Suppress("ReturnCount")
     private fun escalate(nowMs: Long, reason: String): RecoveryAction {
         everEstablished = true
-        if (countInWindow(fullRebuildTimes, nowMs, config.fullRebuildWindowMs) >= config.maxFullRebuilds) {
-            lastAction = RecoveryAction.NotifyUser("$reason; full rebuild budget exhausted")
-            return lastAction
-        }
-        if (countInWindow(rebuildTimes, nowMs, config.rebuildWindowMs) >= config.maxAaRebuilds) {
+        val action = if (countInWindow(fullRebuildTimes, nowMs, config.fullRebuildWindowMs) >= config.maxFullRebuilds) {
+            RecoveryAction.NotifyUser("$reason; full rebuild budget exhausted")
+        } else if (countInWindow(rebuildTimes, nowMs, config.rebuildWindowMs) >= config.maxAaRebuilds) {
             if (inCooldown(nowMs, lastFullRebuildAt)) {
-                lastAction = RecoveryAction.Retry(cooldownRemaining(nowMs), "cooldown before full rebuild")
-                return lastAction
+                RecoveryAction.Retry(cooldownRemaining(nowMs), "cooldown before full rebuild")
+            } else {
+                fullRebuildTimes.add(nowMs)
+                lastFullRebuildAt = nowMs
+                RecoveryAction.FullRebuild(reason)
             }
-            fullRebuildTimes.add(nowMs)
-            lastFullRebuildAt = nowMs
-            lastAction = RecoveryAction.FullRebuild(reason)
-            return lastAction
+        } else if (inCooldown(nowMs, lastRebuildAt)) {
+            RecoveryAction.Retry(cooldownRemaining(nowMs), "cooldown before AA rebuild")
+        } else {
+            rebuildTimes.add(nowMs)
+            lastRebuildAt = nowMs
+            RecoveryAction.RebuildAa(reason)
         }
-        if (inCooldown(nowMs, lastRebuildAt)) {
-            lastAction = RecoveryAction.Retry(cooldownRemaining(nowMs), "cooldown before AA rebuild")
-            return lastAction
-        }
-        rebuildTimes.add(nowMs)
-        lastRebuildAt = nowMs
-        lastAction = RecoveryAction.RebuildAa(reason)
-        return lastAction
+        // Every path records the chosen action, so logs/metrics reflect the
+        // decision even when no state mutation happened on this call.
+        lastAction = action
+        return action
     }
 
     /** 5, 10, 20, 40, 60 s for the first five consecutive failures, capped. */

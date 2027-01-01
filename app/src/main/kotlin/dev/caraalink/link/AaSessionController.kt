@@ -30,31 +30,43 @@ import dev.caraalink.video.CarScreen
  * looper) -- watchdog cancellation therefore removes only [aaWatchdogTick]
  * by identity, never removeCallbacksAndMessages(null), which would cancel
  * unrelated posts sharing the handler.
+ *
+ * [recoveryConfig] is a constructor parameter (not part of [Config]) because
+ * it is the only dependency with a real default and it varies per car link
+ * (the 90 s pre-establish grace when `keepAndroidAuto` is on).
  */
 class AaSessionController(
     private val config: Config,
+    private val recoveryConfig: RecoveryConfig = RecoveryConfig(),
 ) {
     /**
-     * The controller's dependencies and recovery policy, grouped so the
-     * constructor stays short: the context/logger/display/Handler objects the
-     * session drives, the two callbacks back into [CarSession], and the recovery
-     * policy.
+     * The controller's four dependencies plus the owner callbacks: the
+     * context/logger/display/Handler objects the session drives, and the
+     * callbacks back into the owning [CarSession] (release check + frame
+     * stats). The recovery policy is *not* here: it is a constructor
+     * parameter of [AaSessionController] because it is the only dependency
+     * with a real default and it varies per car link, so it does not belong
+     * in this value object.
      */
-    class Config @Suppress("LongParameterList") constructor(
+    class Config constructor(
         val context: Context,
         val logger: DiagnosticLogger,
         val display: CarDisplay,
         val main: Handler,
-        val isReleased: () -> Boolean,
-        val frameStats: () -> MirrorFramePump.Stats,
-        /**
-         * Recovery budgets/policy for this controller. Defaults to the standard
-         * policy; [CarSession] passes a 90s `preEstablishGraceMs` when
-         * `keepAndroidAuto` is on, so a wireless hand-off does not charge the
-         * in-flight server start against the rebuild budget.
-         */
-        val recoveryConfig: RecoveryConfig = RecoveryConfig(),
-    )
+        val callbacks: Callbacks,
+    ) {
+        /** Callbacks back into the owning [CarSession] plus frame stats. */
+        class Callbacks(
+            val isReleased: () -> Boolean,
+            val frameStats: () -> MirrorFramePump.Stats,
+        )
+
+        /** Convenience accessor: reads better than `callbacks.isReleased()`. */
+        fun isReleased(): Boolean = callbacks.isReleased()
+
+        /** Convenience accessor: reads better than `callbacks.frameStats()`. */
+        fun frameStats(): MirrorFramePump.Stats = callbacks.frameStats()
+    }
 
     /**
      * AA session up/down, forwarded to the service's foreground-type policy
@@ -108,7 +120,7 @@ class AaSessionController(
     private var statsAt = Triple(0L, 0L, 0L)
 
     /** Shared with every probe of this car session; survives probe restarts. */
-    private val recoveryPolicy = AaRecoveryPolicy(config.recoveryConfig)
+    private val recoveryPolicy = AaRecoveryPolicy(recoveryConfig)
 
     /** Full car-link rebuild requested by the AA recovery supervisor (level 2). */
     @Volatile
