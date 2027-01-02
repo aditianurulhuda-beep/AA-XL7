@@ -94,7 +94,6 @@ private data class SpeedometerColors(
 private data class SpeedometerGeometry(
     val center: Offset,
     val diameter: Float,
-    val trackWidth: Float,
     val discRadius: Float,
 )
 
@@ -107,7 +106,6 @@ private fun DrawScope.speedometerGeometry(): SpeedometerGeometry {
     return SpeedometerGeometry(
         center = Offset(size.width / 2f, size.height / 2f),
         diameter = diameter,
-        trackWidth = TRACK_WIDTH_DP * canvasScale,
         // The disc is the dial itself: no extra padding, so its radius is
         // diameter / 2 (90 dp at the 200 dp reference).
         discRadius = diameter / 2f,
@@ -122,16 +120,18 @@ private fun DrawScope.drawTickDots(g: SpeedometerGeometry, p: SpeedometerColors,
     val tickShort = TICK_LENGTH_MINOR_DP * canvasScale
     val tickStrokeThick = TICK_STROKE_THICK_DP * canvasScale
     val tickStrokeThin = TICK_STROKE_THIN_DP * canvasScale
-    val radius = g.diameter / 2f - dotOffset
+    // Keep round caps inside the disc: subtract half the thick stroke too.
+    val radius = g.diameter / 2f - dotOffset - tickStrokeThick / 2f
     for (i in 0..DOT_COUNT) {
         val tickKmh = (i * TICK_STEP_KMH).coerceAtMost(SPEEDOMETER_MAX_KMH)
         val angle = speedArcAngleDeg(tickKmh)
         val radians = Math.toRadians(angle.toDouble())
         val cosR = Math.cos(radians).toFloat()
         val sinR = Math.sin(radians).toFloat()
+        // Major (20 km/h) drives tick length; thick stroke (10 km/h) drives stroke width.
         val isMajor = tickKmh % MAJOR_TICK_STEP_KMH == 0f
         val lineLength = if (isMajor) tickLong else tickShort
-        val stroke = if (tickKmh % MEDIUM_TICK_STEP_KMH == 0f) tickStrokeThick else tickStrokeThin
+        val stroke = if (tickKmh % TICK_STROKE_THICK_STEP_KMH == 0f) tickStrokeThick else tickStrokeThin
         val outerX = g.center.x + radius * cosR
         val outerY = g.center.y + radius * sinR
         val innerX = g.center.x + (radius - lineLength) * cosR
@@ -196,9 +196,10 @@ private const val SCALE_REFERENCE_DP = 200f
 private const val LIT_ALPHA = 1f
 private const val DIM_ALPHA = 0.15f
 private const val MAJOR_TICK_STEP_KMH = 20f
-private const val MEDIUM_TICK_STEP_KMH = 10f
+private const val TICK_STROKE_THICK_STEP_KMH = 10f
 private const val TICK_STEP_KMH = 2f
-private const val DOT_COUNT = 110 // = SPEEDOMETER_MAX_KMH / TICK_STEP_KMH
+// Drawn with `0..DOT_COUNT`, i.e. DOT_COUNT + 1 ticks (both endpoints).
+private val DOT_COUNT = (SPEEDOMETER_MAX_KMH / TICK_STEP_KMH).toInt()
 
 /** Ring diameter used by the dashboard speedometer (and the home ring when connected). */
 internal val SPEEDOMETER_CIRCLE_PORTRAIT = 200.dp
@@ -209,9 +210,8 @@ internal fun speedometerCircleSize(isLandscape: Boolean): Dp =
     if (isLandscape) SPEEDOMETER_CIRCLE_LANDSCAPE else SPEEDOMETER_CIRCLE_PORTRAIT
 
 private const val SPEEDOMETER_INSET_DP = 10f
-private const val TRACK_WIDTH_DP = 12f
 private const val DOT_OFFSET_DP = 2f
 private const val TICK_LENGTH_MINOR_DP = 10f
-private const val TICK_LENGTH_MAJOR_DP = 18f
+private const val TICK_LENGTH_MAJOR_DP = 16f
 private const val TICK_STROKE_THIN_DP = 1.2f
 private const val TICK_STROKE_THICK_DP = 2f

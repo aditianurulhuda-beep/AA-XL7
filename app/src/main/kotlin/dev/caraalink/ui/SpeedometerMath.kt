@@ -37,7 +37,7 @@ internal const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 70f
 /** Shared cruise icon size (dp). */
 internal const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 60f
 
-/** Debug mock cycle: 0 → 180 → 0 km/h over [MOCK_CYCLE_DURATION_MS]. */
+/** Debug mock cycle: 0 → 220 → 0 km/h over [MOCK_CYCLE_DURATION_MS]. */
 internal const val MOCK_MAX_SPEED_KMH = 220f
 internal const val MOCK_CYCLE_DURATION_MS = 20_000L
 
