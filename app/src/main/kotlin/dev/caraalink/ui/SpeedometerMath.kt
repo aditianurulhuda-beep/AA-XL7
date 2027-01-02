@@ -12,14 +12,14 @@ package dev.caraalink.ui
  * Upper bound of the speedometer scale, km/h. Speeds above this still show their real
  * number in the readout; only the dial saturates.
  */
-internal const val SPEEDOMETER_MAX_KMH = 180f
+internal const val SPEEDOMETER_MAX_KMH = 220f
 
 /**
  * Dial geometry: starts at 6 o'clock (90°) and sweeps clockwise through
- * 9, 12 and 3 o'clock to 5 o'clock (60°), leaving a 30° gap as the last
- * 30 degrees before 6 o'clock. 90° + 330° = 420° = 60°.
+ * 9, 12 and 3 o'clock, ending at 3 o'clock (360°/0°); a 90° gap remains
+ * between 3 and 6 o'clock. 90° + 270° = 360°.
  */
-internal const val SPEEDOMETER_SWEEP_DEGREES = 330f
+internal const val SPEEDOMETER_SWEEP_DEGREES = 270f
 internal const val SPEEDOMETER_START_ANGLE = 90f
 
 /** Cruise availability threshold (km/h); kept separate from the colour boundary
@@ -37,8 +37,8 @@ internal const val SPEEDOMETER_READOUT_BACKDROP_RADIUS_DP = 70f
 /** Shared cruise icon size (dp). */
 internal const val SPEEDOMETER_CRUISE_ICON_SIZE_DP = 60f
 
-/** Debug mock cycle: 0 → 180 → 0 km/h over [MOCK_CYCLE_DURATION_MS]. */
-internal const val MOCK_MAX_SPEED_KMH = 180f
+/** Debug mock cycle: 0 → 220 → 0 km/h over [MOCK_CYCLE_DURATION_MS]. */
+internal const val MOCK_MAX_SPEED_KMH = 220f
 internal const val MOCK_CYCLE_DURATION_MS = 20_000L
 
 /** Colour band of the dial for a speed reading. */

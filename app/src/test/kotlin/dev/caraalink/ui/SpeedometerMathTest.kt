@@ -13,6 +13,12 @@ class SpeedometerMathTest {
     }
 
     @Test
+    fun sweepIs270AndMaxMapsTo360() {
+        assertEquals(270f, SPEEDOMETER_SWEEP_DEGREES, DELTA)
+        assertEquals(360f, speedArcAngleDeg(SPEEDOMETER_MAX_KMH), DELTA)
+    }
+
+    @Test
     fun arcAngleMapsScaleEndpoints() {
         assertEquals(SPEEDOMETER_START_ANGLE, speedArcAngleDeg(0f), DELTA)
         assertEquals(
